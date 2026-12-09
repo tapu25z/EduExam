@@ -49,10 +49,19 @@ class ProfilePageController {
   }
 
   render() {
-    const name = (this.user.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || 'Giảng viên';
+    const roleLabels = {
+      admin: 'Quản trị viên',
+      quanly: 'Quản lý tổ chức',
+      giangvien: 'Giảng viên',
+      pending: 'Chưa chọn vai trò'
+    };
+    const roleText = roleLabels[this.user.vaiTro] || 'Người dùng';
+    const name = (this.user.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || roleText;
     const initials = this.initials(name);
     document.getElementById('profile-name-summary').textContent = name;
-    document.getElementById('profile-role-summary').textContent = this.user.vaiTro === 'admin' ? 'Quản trị viên' : 'Giảng viên';
+    document.getElementById('profile-role-summary').textContent = this.user.toChuc?.tenToChuc
+      ? `${roleText} · ${this.user.toChuc.tenToChuc}`
+      : roleText;
     document.getElementById('profile-username').textContent = this.user.tenDangNhap || '—';
     document.getElementById('profile-initials').textContent = initials;
     document.getElementById('avatar-preview-initials').textContent = initials;

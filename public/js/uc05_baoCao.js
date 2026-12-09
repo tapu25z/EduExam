@@ -1,5 +1,6 @@
 /**
  * Controller cho UC05: Lập báo cáo năm học (BM5) & Biểu đồ thống kê
+ * Hỗ trợ báo cáo cá nhân (Giảng viên) và báo cáo toàn tổ chức / lọc theo GV (Quản lý)
  */
 
 class UC05Controller {
@@ -13,14 +14,24 @@ class UC05Controller {
     this.lapBaoCao();
   }
 
+  async onFilterChange() {
+    await this.taiDanhSachNam();
+    await this.lapBaoCao();
+  }
+
   async taiDanhSachNam() {
     const sel = document.getElementById('bc-select-nam');
     if (!sel) return;
 
+    const giangVienId = window.app.user?.vaiTro === 'quanly' ? document.getElementById('bc-select-gv')?.value || '' : '';
+    const params = new URLSearchParams();
+    if (giangVienId) params.append('giangVienId', giangVienId);
+
     try {
-      const res = await fetch('/api/bao-cao/danh-sach-nam');
+      const res = await fetch(`/api/bao-cao/danh-sach-nam?${params.toString()}`);
       const data = await res.json();
       if (data.success && data.data.length > 0) {
+        const current = sel.value;
         sel.innerHTML = '';
         data.data.forEach((nam, idx) => {
           const opt = document.createElement('option');
@@ -29,6 +40,9 @@ class UC05Controller {
           if (idx === 0) opt.selected = true;
           sel.appendChild(opt);
         });
+        if (current && data.data.includes(current)) {
+          sel.value = current;
+        }
       }
     } catch (err) {
       console.warn('Lỗi tải danh sách năm:', err);
@@ -42,8 +56,14 @@ class UC05Controller {
       return;
     }
 
+    const params = new URLSearchParams({ namHoc });
+    if (window.app.user?.vaiTro === 'quanly') {
+      const gvId = document.getElementById('bc-select-gv')?.value || '';
+      if (gvId) params.append('giangVienId', gvId);
+    }
+
     try {
-      const res = await fetch(`/api/bao-cao?namHoc=${namHoc}`);
+      const res = await fetch(`/api/bao-cao?${params.toString()}`);
       const data = await res.json();
       if (data.success) {
         this.renderBaoCao(data.data);
@@ -58,17 +78,28 @@ class UC05Controller {
   renderBaoCao(reportData) {
     const { namHoc, tongSoDeThi, tongSoBaiCham, chiTiet } = reportData;
 
-    document.getElementById('bc-table-subtitle').textContent = 
-      `Năm học: ${namHoc} • Tổng số đề: ${tongSoDeThi} • Tổng số bài chấm: ${tongSoBaiCham}`;
+    const gvSel = document.getElementById('bc-select-gv');
+    const gvLabel =
+      window.app.user?.vaiTro === 'quanly' && gvSel?.value
+        ? ` • ${gvSel.options[gvSel.selectedIndex]?.text || ''}`
+        : window.app.user?.vaiTro === 'quanly'
+          ? ' • Toàn tổ chức'
+          : '';
+
+    document.getElementById('bc-table-subtitle').textContent =
+      `Năm học: ${namHoc}${gvLabel} • Tổng số đề: ${tongSoDeThi} • Tổng số bài chấm: ${tongSoBaiCham}`;
 
     const tbody = document.getElementById('bc-table-body');
     if (tbody) {
-      tbody.innerHTML = chiTiet.map(item => `
+      tbody.innerHTML = chiTiet.length
+        ? chiTiet
+            .map(
+              (item) => `
         <tr class="hover:bg-slate-50 transition">
           <td class="py-3 px-4 text-center font-mono text-slate-400">${item.stt}</td>
           <td class="py-3 px-4">
-            <span class="font-bold text-slate-800">${item.tenMon}</span>
-            <span class="text-[11px] text-slate-400 block font-mono">${item.maMon}</span>
+            <span class="font-bold text-slate-800">${window.app.escapeHtml(item.tenMon)}</span>
+            <span class="text-[11px] text-slate-400 block font-mono">${window.app.escapeHtml(item.maMon)}</span>
           </td>
           <td class="py-3 px-4 text-center font-bold text-amber-700">${item.soLuongDeThi}</td>
           <td class="py-3 px-4 text-center font-bold text-emerald-700">${item.soLuongBaiCham}</td>
@@ -93,33 +124,38 @@ class UC05Controller {
             </div>
           </td>
         </tr>
-      `).join('');
+      `
+            )
+            .join('')
+        : '<tr><td colspan="6" class="py-8 text-center text-slate-400">Chưa có môn học nào để thống kê.</td></tr>';
     }
 
     this.renderCharts(chiTiet);
   }
 
   renderCharts(chiTiet) {
-    const labels = chiTiet.map(c => `${c.maMon}`);
-    const dataDeThi = chiTiet.map(c => c.soLuongDeThi);
-    const dataBaiCham = chiTiet.map(c => c.soLuongBaiCham);
+    const labels = chiTiet.map((c) => `${c.maMon}`);
+    const dataDeThi = chiTiet.map((c) => c.soLuongDeThi);
+    const dataBaiCham = chiTiet.map((c) => c.soLuongBaiCham);
 
-    const colors = ['#d99a00', '#8b5cf6', '#10b981', '#f59e0b'];
+    const palette = ['#b77900', '#0f6e56', '#625abf', '#daa342', '#ec4899', '#14b8a6', '#ef4444', '#6366f1'];
+    const colors = chiTiet.map((_, i) => palette[i % palette.length]);
 
-    // 1. Chart Đề thi (Doughnut)
     const ctxDe = document.getElementById('chart-de-thi')?.getContext('2d');
     if (ctxDe) {
       if (this.chartDeThi) this.chartDeThi.destroy();
       this.chartDeThi = new Chart(ctxDe, {
         type: 'doughnut',
         data: {
-          labels: chiTiet.map(c => `${c.maMon} (${c.tenMon})`),
-          datasets: [{
-            data: dataDeThi,
-            backgroundColor: colors,
-            borderWidth: 3,
-            borderColor: '#ffffff'
-          }]
+          labels: chiTiet.map((c) => `${c.maMon} (${c.tenMon})`),
+          datasets: [
+            {
+              data: dataDeThi,
+              backgroundColor: colors,
+              borderWidth: 3,
+              borderColor: '#ffffff'
+            }
+          ]
         },
         options: {
           responsive: true,
@@ -134,20 +170,21 @@ class UC05Controller {
       });
     }
 
-    // 2. Chart Bài chấm (Bar)
     const ctxBai = document.getElementById('chart-bai-cham')?.getContext('2d');
     if (ctxBai) {
       if (this.chartBaiCham) this.chartBaiCham.destroy();
       this.chartBaiCham = new Chart(ctxBai, {
         type: 'bar',
         data: {
-          labels: labels,
-          datasets: [{
-            label: 'Số lượng bài chấm',
-            data: dataBaiCham,
-            backgroundColor: '#b77900',
-            borderRadius: 8
-          }]
+          labels,
+          datasets: [
+            {
+              label: 'Số lượng bài chấm',
+              data: dataBaiCham,
+              backgroundColor: '#b77900',
+              borderRadius: 8
+            }
+          ]
         },
         options: {
           responsive: true,

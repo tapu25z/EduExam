@@ -618,12 +618,19 @@
 
             if (currentUser) {
                 if (heroCtaText) heroCtaText.textContent = 'Vào ứng dụng';
-                const cleanName = (currentUser.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || (currentUser.vaiTro === 'admin' ? 'Quản trị viên' : 'Giảng viên');
+                const roleNames = {
+                    admin: 'Quản trị viên',
+                    quanly: 'Quản lý tổ chức',
+                    giangvien: 'Giảng viên',
+                    pending: 'Chưa chọn vai trò'
+                };
+                const roleText = roleNames[currentUser.vaiTro] || 'Người dùng';
+                const cleanName = (currentUser.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || roleText;
                 navArea.innerHTML = `
                     <div class="flex items-center gap-2">
                         <div class="hidden sm:flex flex-col text-right">
                             <span class="text-xs font-bold text-slate-800">${cleanName}</span>
-                            <span class="text-[10px] text-slate-400">${currentUser.vaiTro === 'admin' ? 'Quản trị viên' : 'Giảng viên'}</span>
+                            <span class="text-[10px] text-slate-400">${roleText}</span>
                         </div>
                         <a href="/app" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-all flex items-center gap-1.5">
                             <span>Vào ứng dụng</span>

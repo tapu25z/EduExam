@@ -1,19 +1,28 @@
 const express = require('express');
 const router = express.Router();
 const { query } = require('../database/db');
+const { requireRole, requireApprovedOrg } = require('../middleware_auth');
 
-/**
- * Lấy danh sách các năm học hiện có trong hệ thống
- */
+router.use(requireRole('giangvien', 'quanly'), requireApprovedOrg);
+
 router.get('/danh-sach-nam', async (req, res) => {
   try {
-    const rows = await query(`
-      SELECT DISTINCT namHoc 
-      FROM DeThi WHERE accountId = ?
-      ORDER BY namHoc DESC
-    `, [req.user.accountId]);
-    const danhSach = rows.map(r => r.namHoc);
-    // Nếu chưa có năm nào, cung cấp các năm học mặc định
+    const isManager = req.user.vaiTro === 'quanly';
+    const { giangVienId } = req.query;
+    let sql = 'SELECT DISTINCT namHoc FROM DeThi WHERE toChucId = ?';
+    const params = [req.toChucId];
+
+    if (!isManager) {
+      sql += ' AND accountId = ?';
+      params.push(req.user.accountId);
+    } else if (giangVienId) {
+      sql += ' AND accountId = ?';
+      params.push(giangVienId);
+    }
+    sql += ' ORDER BY namHoc DESC';
+
+    const rows = await query(sql, params);
+    const danhSach = rows.map((r) => r.namHoc);
     if (danhSach.length === 0) {
       danhSach.push('2024-2025', '2023-2024');
     }
@@ -23,16 +32,10 @@ router.get('/danh-sach-nam', async (req, res) => {
   }
 });
 
-/**
- * UC05: Lập báo cáo năm học (BM5)
- * Áp dụng công thức (1.1) và (1.2) trong Báo cáo Stage 1:
- * - Tỷ lệ đề thi môn = Số đề môn / Tổng số đề thi năm học * 100%
- * - Tỷ lệ bài chấm môn = Số bài chấm môn / Tổng số bài chấm năm học * 100%
- * - Nếu mẫu số = 0 thì tỷ lệ hiển thị 0%
- */
 router.get('/', async (req, res) => {
   try {
-    const { namHoc } = req.query;
+    const { namHoc, giangVienId } = req.query;
+    const isManager = req.user.vaiTro === 'quanly';
 
     if (!namHoc) {
       return res.status(400).json({
@@ -41,46 +44,58 @@ router.get('/', async (req, res) => {
       });
     }
 
-    // 1. Tính tổng số đề thi của năm học đã chọn
-    const tongDeRow = await query(`
-      SELECT COUNT(*) AS tongDe
-      FROM DeThi
-      WHERE namHoc = ? AND accountId = ?
-    `, [namHoc, req.user.accountId]);
-    const tongSoDeThi = tongDeRow[0].tongDe || 0;
+    const filterByAcc = !isManager ? req.user.accountId : (giangVienId ? Number(giangVienId) : null);
 
-    // 2. Tính tổng số bài chấm gắn với các đề thuộc năm học đó
-    const tongBaiChamRow = await query(`
+    let tongDeSql = 'SELECT COUNT(*) AS tongDe FROM DeThi WHERE namHoc = ? AND toChucId = ?';
+    const tongDeParams = [namHoc, req.toChucId];
+    if (filterByAcc) {
+      tongDeSql += ' AND accountId = ?';
+      tongDeParams.push(filterByAcc);
+    }
+    const [tongDeRow] = await query(tongDeSql, tongDeParams);
+    const tongSoDeThi = tongDeRow?.tongDe || 0;
+
+    let tongBaiSql = `
       SELECT COUNT(kqt.mssv) AS tongBaiCham
       FROM KetQuaThi kqt
       JOIN DeThi dt ON kqt.maDe = dt.maDe
-      WHERE dt.namHoc = ? AND dt.accountId = ?
-    `, [namHoc, req.user.accountId]);
-    const tongSoBaiCham = tongBaiChamRow[0].tongBaiCham || 0;
+      WHERE dt.namHoc = ? AND dt.toChucId = ?
+    `;
+    const tongBaiParams = [namHoc, req.toChucId];
+    if (filterByAcc) {
+      tongBaiSql += ' AND dt.accountId = ?';
+      tongBaiParams.push(filterByAcc);
+    }
+    const [tongBaiChamRow] = await query(tongBaiSql, tongBaiParams);
+    const tongSoBaiCham = tongBaiChamRow?.tongBaiCham || 0;
 
-    // 3. Thống kê chi tiết theo từng môn học (bao gồm tất cả môn học trong bảng MonHoc)
-    const thongKeMon = await query(`
-      SELECT 
-        mh.maMon,
-        mh.tenMon,
-        COUNT(DISTINCT dt.maDe) AS soLuongDeThi,
-        COUNT(kqt.mssv) AS soLuongBaiCham
+    let monSql = `
+      SELECT mh.maMon,
+             mh.tenMon,
+             COUNT(DISTINCT dt.maDe) AS soLuongDeThi,
+             COUNT(kqt.mssv) AS soLuongBaiCham
       FROM MonHoc mh
-      LEFT JOIN DeThi dt ON mh.maMon = dt.maMon AND dt.namHoc = ? AND dt.accountId = ?
+      LEFT JOIN DeThi dt ON mh.toChucId = dt.toChucId AND mh.maMon = dt.maMon AND dt.namHoc = ?
+    `;
+    const monParams = [namHoc];
+    if (filterByAcc) {
+      monSql += ' AND dt.accountId = ?';
+      monParams.push(filterByAcc);
+    }
+    monSql += `
       LEFT JOIN KetQuaThi kqt ON dt.maDe = kqt.maDe
-      GROUP BY mh.maMon, mh.tenMon
+      WHERE mh.toChucId = ?
+      GROUP BY mh.toChucId, mh.maMon, mh.tenMon
       ORDER BY mh.maMon ASC
-    `, [namHoc, req.user.accountId]);
+    `;
+    monParams.push(req.toChucId);
 
-    // 4. Áp dụng công thức (1.1) và (1.2) để tính tỉ lệ phần trăm
+    const thongKeMon = await query(monSql, monParams);
+
     const chiTietMon = thongKeMon.map((item, index) => {
       const soDe = Number(item.soLuongDeThi) || 0;
       const soBai = Number(item.soLuongBaiCham) || 0;
-
-      // Công thức (1.1): Tỷ lệ đề thi môn = Số đề môn / Tổng số đề thi năm học * 100%
       const tiLeDeThi = tongSoDeThi > 0 ? (soDe / tongSoDeThi) * 100 : 0;
-
-      // Công thức (1.2): Tỷ lệ bài chấm môn = Số bài chấm môn / Tổng số bài chấm năm học * 100%
       const tiLeBaiCham = tongSoBaiCham > 0 ? (soBai / tongSoBaiCham) * 100 : 0;
 
       return {

@@ -1,8 +1,9 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
-const fs = require('fs');
 
-const DB_PATH = path.join(__dirname, 'database.sqlite');
+const DB_PATH = process.env.EDUEXAM_DB_PATH
+  ? path.resolve(process.env.EDUEXAM_DB_PATH)
+  : path.join(__dirname, 'database.sqlite');
 
 const db = new sqlite3.Database(DB_PATH, (err) => {
   if (err) {
@@ -15,7 +16,6 @@ const db = new sqlite3.Database(DB_PATH, (err) => {
 // Bật hỗ trợ ràng buộc khóa ngoại (Foreign Keys) trong SQLite
 db.run('PRAGMA foreign_keys = ON');
 
-// Các hàm tiện ích Wrapper Promise giúp viết code Controller async/await cực kỳ gọn gàng và dễ giải thích
 const query = (sql, params = []) => {
   return new Promise((resolve, reject) => {
     db.all(sql, params, (err, rows) => {

@@ -57,6 +57,30 @@
     </div>
   </div>
 
+  <!-- ==================== ONBOARDING SCREEN (CHỌN ROLE / TẠO TỔ CHỨC / CHỜ DUYỆT) ==================== -->
+  <div id="onboarding-screen" class="fixed inset-0 z-[95] hidden flex-col items-center justify-center p-4 overflow-y-auto" style="background: #f8f7f5;">
+    <div class="w-full max-w-2xl space-y-4 my-auto animate-fade-in">
+      <div class="flex items-center justify-between px-1">
+        <a href="/app" class="flex items-center gap-2.5" title="EduExam">
+          <img src="assets/eduexam-logo.svg?v=7" alt="EduExam" class="h-8 w-auto object-contain">
+        </a>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <p class="text-xs font-bold text-slate-800" id="onboarding-user-name">Người dùng</p>
+            <p class="text-[11px] text-slate-400" id="onboarding-user-role">Chưa hoàn tất thiết lập</p>
+          </div>
+          <button onclick="window.app.logout()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:text-rose-600 hover:border-rose-200 transition cursor-pointer">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i>Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      <div id="onboarding-content" class="app-card p-6 sm:p-8 space-y-5 bg-white">
+        <!-- Rendered dynamically by uc08_toChuc.js -->
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== ANIMATED LIQUID MESH BACKGROUND (iOS VISION LIQUID GLASS) ==================== -->
   <div class="liquid-bg-container pointer-events-none fixed inset-0 overflow-hidden z-0">
     <div class="liquid-blob liquid-blob-1"></div>
@@ -78,39 +102,61 @@
 
       <!-- Navigation Links -->
       <div class="p-3 space-y-1">
-        <div data-lecturer-only class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Khảo thí</div>
+        <div class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider" id="sidebar-section-label">Khảo thí</div>
 
-        <button data-lecturer-only onclick="window.app.switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full">
+        <button data-roles="admin,quanly,giangvien" onclick="window.app.switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full">
           <i class="fa-solid fa-house w-5 text-amber-600"></i>
           <span>Tổng quan</span>
         </button>
 
-        <button data-lecturer-only onclick="window.app.switchTab('cauhoi')" data-tab="cauhoi" class="nav-item w-full">
+        <button data-roles="giangvien" onclick="window.app.switchTab('cauhoi')" data-tab="cauhoi" class="nav-item w-full hidden">
           <i class="fa-solid fa-circle-question w-5 text-emerald-600"></i>
           <span>Câu hỏi</span>
         </button>
 
-        <button data-lecturer-only onclick="window.app.switchTab('dethi')" data-tab="dethi" class="nav-item w-full">
+        <button data-roles="giangvien" onclick="window.app.switchTab('dethi')" data-tab="dethi" class="nav-item w-full hidden">
           <i class="fa-solid fa-file-pen w-5 text-amber-600"></i>
           <span>Đề thi</span>
         </button>
 
-        <button data-lecturer-only onclick="window.app.switchTab('chamthi')" data-tab="chamthi" class="nav-item w-full">
+        <button data-roles="giangvien" onclick="window.app.switchTab('chamthi')" data-tab="chamthi" class="nav-item w-full hidden">
           <i class="fa-solid fa-square-check w-5 text-amber-600"></i>
           <span>Chấm thi</span>
         </button>
 
-        <button data-lecturer-only onclick="window.app.switchTab('tracuu')" data-tab="tracuu" class="nav-item w-full">
+        <button data-roles="giangvien,quanly" onclick="window.app.switchTab('tracuu')" data-tab="tracuu" class="nav-item w-full hidden">
           <i class="fa-solid fa-magnifying-glass w-5 text-amber-600"></i>
-          <span>Tra cứu</span>
+          <span id="nav-label-tracuu">Tra cứu</span>
         </button>
 
-        <button data-lecturer-only onclick="window.app.switchTab('lophoc')" data-tab="lophoc" class="nav-item w-full"><i class="fa-solid fa-users w-5 text-cyan-600"></i><span>Lớp học</span></button>
-        <button onclick="window.app.switchTab('taikhoan')" data-tab="taikhoan" data-admin-only class="nav-item w-full hidden"><i class="fa-solid fa-user-shield w-5 text-rose-600"></i><span>Tài khoản</span></button>
+        <button data-roles="quanly" onclick="window.app.switchTab('monhoc')" data-tab="monhoc" class="nav-item w-full hidden">
+          <i class="fa-solid fa-book-open w-5 text-amber-600"></i>
+          <span>Môn học</span>
+        </button>
 
-        <button data-lecturer-only onclick="window.app.switchTab('baocao')" data-tab="baocao" class="nav-item w-full">
+        <button data-roles="quanly,giangvien" onclick="window.app.switchTab('lophoc')" data-tab="lophoc" class="nav-item w-full hidden">
+          <i class="fa-solid fa-users w-5 text-cyan-600"></i>
+          <span id="nav-label-lophoc">Lớp học</span>
+        </button>
+
+        <button data-roles="quanly" onclick="window.app.switchTab('thanhvien')" data-tab="thanhvien" class="nav-item w-full hidden">
+          <i class="fa-solid fa-building-user w-5 text-emerald-600"></i>
+          <span>Giảng viên & Tổ chức</span>
+        </button>
+
+        <button data-roles="quanly,giangvien" onclick="window.app.switchTab('baocao')" data-tab="baocao" class="nav-item w-full hidden">
           <i class="fa-solid fa-chart-pie w-5 text-amber-600"></i>
           <span>Báo cáo</span>
+        </button>
+
+        <button data-roles="admin" onclick="window.app.switchTab('taikhoan')" data-tab="taikhoan" class="nav-item w-full hidden">
+          <i class="fa-solid fa-user-shield w-5 text-rose-600"></i>
+          <span>Tài khoản</span>
+        </button>
+
+        <button data-roles="admin" onclick="window.app.switchTab('tochuc')" data-tab="tochuc" class="nav-item w-full hidden">
+          <i class="fa-solid fa-school w-5 text-amber-600"></i>
+          <span>Tổ chức</span>
         </button>
       </div>
 
@@ -119,20 +165,23 @@
   </aside>
 
   <nav class="mobile-bottom-nav no-print" aria-label="Điều hướng chính">
-    <button data-lecturer-only data-tab="dashboard" onclick="window.app.switchTab('dashboard')" aria-label="Tổng quan"><i class="fa-solid fa-house"></i><span>Tổng quan</span></button>
-    <button data-lecturer-only data-tab="cauhoi" onclick="window.app.switchTab('cauhoi')" aria-label="Câu hỏi"><i class="fa-regular fa-circle-question"></i><span>Câu hỏi</span></button>
-    <button data-lecturer-only data-tab="dethi" onclick="window.app.switchTab('dethi')" aria-label="Đề thi"><i class="fa-regular fa-file-lines"></i><span>Đề thi</span></button>
-    <button data-lecturer-only data-tab="chamthi" onclick="window.app.switchTab('chamthi')" aria-label="Chấm thi"><i class="fa-solid fa-check"></i><span>Chấm thi</span></button>
-    <button data-lecturer-only onclick="window.app.toggleMobileMenu()" aria-label="Thêm mục"><i class="fa-solid fa-ellipsis"></i><span>Thêm</span></button>
-    <button data-admin-only data-tab="taikhoan" class="hidden" onclick="window.app.switchTab('taikhoan')" aria-label="Tài khoản"><i class="fa-solid fa-user-shield"></i><span>Tài khoản</span></button>
+    <button data-roles="admin,quanly,giangvien" data-tab="dashboard" onclick="window.app.switchTab('dashboard')" aria-label="Tổng quan"><i class="fa-solid fa-house"></i><span>Tổng quan</span></button>
+    <button data-roles="giangvien" class="hidden" data-tab="cauhoi" onclick="window.app.switchTab('cauhoi')" aria-label="Câu hỏi"><i class="fa-regular fa-circle-question"></i><span>Câu hỏi</span></button>
+    <button data-roles="giangvien" class="hidden" data-tab="dethi" onclick="window.app.switchTab('dethi')" aria-label="Đề thi"><i class="fa-regular fa-file-lines"></i><span>Đề thi</span></button>
+    <button data-roles="giangvien" class="hidden" data-tab="chamthi" onclick="window.app.switchTab('chamthi')" aria-label="Chấm thi"><i class="fa-solid fa-check"></i><span>Chấm thi</span></button>
+    <button data-roles="quanly" class="hidden" data-tab="lophoc" onclick="window.app.switchTab('lophoc')" aria-label="Lớp học"><i class="fa-solid fa-users"></i><span>Lớp học</span></button>
+    <button data-roles="quanly" class="hidden" data-tab="thanhvien" onclick="window.app.switchTab('thanhvien')" aria-label="Giảng viên"><i class="fa-solid fa-building-user"></i><span>Giảng viên</span></button>
+    <button data-roles="quanly" class="hidden" data-tab="monhoc" onclick="window.app.switchTab('monhoc')" aria-label="Môn học"><i class="fa-solid fa-book-open"></i><span>Môn học</span></button>
+    <button data-roles="admin" class="hidden" data-tab="taikhoan" onclick="window.app.switchTab('taikhoan')" aria-label="Tài khoản"><i class="fa-solid fa-user-shield"></i><span>Tài khoản</span></button>
+    <button data-roles="admin" class="hidden" data-tab="tochuc" onclick="window.app.switchTab('tochuc')" aria-label="Tổ chức"><i class="fa-solid fa-school"></i><span>Tổ chức</span></button>
+    <button onclick="window.app.toggleMobileMenu()" aria-label="Thêm mục"><i class="fa-solid fa-ellipsis"></i><span>Thêm</span></button>
   </nav>
   <div id="mobile-more-menu" class="mobile-more-menu hidden no-print">
     <a href="/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-amber-50 hover:text-amber-800"><i class="fa-solid fa-user-pen w-4"></i>Hồ sơ cá nhân</a>
-    <button data-lecturer-only onclick="window.app.switchTab('tracuu')"><i class="fa-solid fa-magnifying-glass"></i>Tra cứu đề thi</button>
-    <button data-lecturer-only onclick="window.app.switchTab('lophoc')"><i class="fa-solid fa-users"></i>Lớp học</button>
-    <button data-lecturer-only onclick="window.app.switchTab('baocao')"><i class="fa-solid fa-chart-pie"></i>Báo cáo</button>
-    <button data-admin-only class="hidden" onclick="window.app.switchTab('taikhoan')"><i class="fa-solid fa-user-shield"></i>Tài khoản</button>
-    <button onclick="window.app.logout()"><i class="fa-solid fa-right-from-bracket"></i>Đăng xuất</button>
+    <button data-roles="giangvien,quanly" class="hidden" onclick="window.app.switchTab('tracuu')"><i class="fa-solid fa-magnifying-glass"></i><span>Tra cứu / Giám sát</span></button>
+    <button data-roles="giangvien" class="hidden" onclick="window.app.switchTab('lophoc')"><i class="fa-solid fa-users"></i><span>Lớp học</span></button>
+    <button data-roles="giangvien,quanly" class="hidden" onclick="window.app.switchTab('baocao')"><i class="fa-solid fa-chart-pie"></i><span>Báo cáo</span></button>
+    <button onclick="window.app.logout()"><i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span></button>
   </div>
 
   <!-- ==================== MAIN CONTENT AREA ==================== -->
@@ -140,8 +189,12 @@
     
     <!-- Top Header Bar (Liquid Glass) -->
     <header class="h-16 glass-header px-6 flex items-center justify-between gap-2 shrink-0 no-print z-10">
-      <div class="flex min-w-0 flex-1 items-center space-x-4">
+      <div class="flex min-w-0 flex-1 items-center space-x-3">
         <h2 id="topbar-title" class="truncate text-base font-extrabold text-slate-900 tracking-tight">Tổng quan</h2>
+        <div id="topbar-org-pill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-semibold max-w-[260px]">
+          <i class="fa-solid fa-building-columns text-[10px]"></i>
+          <span id="topbar-org-name" class="truncate">--</span>
+        </div>
       </div>
       <div class="account-menu group relative z-30 shrink-0">
         <button type="button" class="flex items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500" aria-haspopup="true" aria-label="Mở menu tài khoản">
@@ -157,8 +210,9 @@
         </button>
         <div class="account-dropdown invisible absolute right-0 top-full z-50 w-64 translate-y-1 pt-2 opacity-0 transition duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
           <nav class="overflow-hidden rounded-xl border border-slate-100 bg-white py-2 shadow-xl" aria-label="Menu tài khoản">
-            <a href="/profile" role="menuitem" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-amber-800"><i class="fa-regular fa-user w-5 text-center text-slate-500"></i>Tài khoản</a>
-            <button data-admin-only class="hidden flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-amber-800" onclick="window.app.switchTab('taikhoan')"><i class="fa-solid fa-user-shield w-5 text-center text-slate-500"></i>Quản lý tài khoản</button>
+            <a href="/profile" role="menuitem" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-amber-800"><i class="fa-regular fa-user w-5 text-center text-slate-500"></i>Tài khoản & Hồ sơ</a>
+            <button data-roles="admin" class="hidden flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-amber-800" onclick="window.app.switchTab('taikhoan')"><i class="fa-solid fa-user-shield w-5 text-center text-slate-500"></i>Quản lý tài khoản</button>
+            <button data-roles="admin" class="hidden flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-amber-800" onclick="window.app.switchTab('tochuc')"><i class="fa-solid fa-school w-5 text-center text-slate-500"></i>Quản lý tổ chức</button>
             <button class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-amber-800" onclick="window.location.reload()"><i class="fa-solid fa-rotate-right w-5 text-center text-slate-500"></i>Làm mới</button>
             <div class="my-2 border-t border-slate-200"></div>
             <button class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-rose-50 hover:text-rose-700" onclick="window.app.logout()"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i>Đăng xuất</button>
@@ -171,33 +225,27 @@
     <main class="flex-1 overflow-y-auto p-6 space-y-6">
 
       <!-- ==================== TAB 0: TỔNG QUAN (DASHBOARD) ==================== -->
-      <section id="view-dashboard" data-lecturer-only class="tab-view animate-fade-in dashboard-view">
+      <section id="view-dashboard" data-roles="admin,quanly,giangvien" class="tab-view animate-fade-in dashboard-view">
         <div class="dashboard-heading">
-          <div><p class="eyebrow">EduExam · Giảng viên</p><h1>Tổng quan</h1><p class="subtle">Xin chào, <span id="dashboard-name">Giảng viên</span></p></div>
+          <div><p class="eyebrow" id="dash-eyebrow">EduExam</p><h1>Tổng quan</h1><p class="subtle">Xin chào, <span id="dashboard-name">Người dùng</span></p></div>
         </div>
 
-        <div class="dashboard-metrics">
-          <button class="metric-card" onclick="window.app.switchTab('cauhoi')"><span class="metric-icon blue"><i class="fa-regular fa-circle-question"></i></span><span class="metric-number" id="dash-cauhoi">0</span><span class="metric-label">Câu hỏi</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
-          <button class="metric-card" onclick="window.app.switchTab('dethi')"><span class="metric-icon violet"><i class="fa-regular fa-file-lines"></i></span><span class="metric-number" id="dash-dethi">0</span><span class="metric-label">Đề thi</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
-          <button class="metric-card" onclick="window.app.switchTab('chamthi')"><span class="metric-icon green"><i class="fa-solid fa-check"></i></span><span class="metric-number" id="dash-baicham">0</span><span class="metric-label">Bài đã chấm</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
-          <button class="metric-card" onclick="window.app.switchTab('lophoc')"><span class="metric-icon amber"><i class="fa-solid fa-users"></i></span><span class="metric-number" id="dash-sinhvien">0</span><span class="metric-label">Sinh viên</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
+        <div class="dashboard-metrics" id="dash-metrics-grid">
+          <!-- Rendered dynamically by app.js -->
         </div>
 
         <div class="dashboard-lower">
-          <section class="surface-panel subject-panel">
-            <div class="section-heading"><div><h2>Môn học</h2><p class="subtle">Chọn môn để xem câu hỏi và đề thi</p></div><span class="section-icon"><i class="fa-solid fa-book-open"></i></span></div>
-            <div class="subject-list">
-              <button class="subject-row" onclick="window.app.locTheoMon('IT001')"><span class="subject-dot amber-dot"></span><span class="subject-code">IT001</span><span class="subject-name">Nhập môn lập trình</span><span class="subject-count" id="dash-count-it001">0 câu · 0 đề</span><span class="subject-open"><i class="fa-solid fa-arrow-up-right-from-square"></i></span></button>
-              <button class="subject-row" onclick="window.app.locTheoMon('IT002')"><span class="subject-dot violet-dot"></span><span class="subject-code">IT002</span><span class="subject-name">Lập trình hướng đối tượng</span><span class="subject-count" id="dash-count-it002">0 câu · 0 đề</span><span class="subject-open"><i class="fa-solid fa-arrow-up-right-from-square"></i></span></button>
-              <button class="subject-row" onclick="window.app.locTheoMon('IT003')"><span class="subject-dot green-dot"></span><span class="subject-code">IT003</span><span class="subject-name">Cấu trúc dữ liệu</span><span class="subject-count" id="dash-count-it003">0 câu · 0 đề</span><span class="subject-open"><i class="fa-solid fa-arrow-up-right-from-square"></i></span></button>
-              <button class="subject-row" onclick="window.app.locTheoMon('SE104')"><span class="subject-dot amber-dot"></span><span class="subject-code">SE104</span><span class="subject-name">Nhập môn công nghệ phần mềm</span><span class="subject-count" id="dash-count-se104">0 câu · 0 đề</span><span class="subject-open"><i class="fa-solid fa-arrow-up-right-from-square"></i></span></button>
-            </div>
+          <section class="surface-panel subject-panel" id="dash-lower-left">
+            <!-- Rendered dynamically by app.js -->
+          </section>
+          <section class="surface-panel quick-panel" id="dash-lower-right">
+            <!-- Rendered dynamically by app.js -->
           </section>
         </div>
       </section>
 
       <!-- ==================== TAB 1: NGÂN HÀNG CÂU HỎI ==================== -->
-      <section id="view-cauhoi" data-lecturer-only class="tab-view hidden space-y-5 animate-fade-in">
+      <section id="view-cauhoi" data-roles="giangvien" class="tab-view hidden space-y-5 animate-fade-in">
         
         <!-- Action & Filter Bar -->
         <div class="app-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -271,7 +319,7 @@
       </section>
 
       <!-- ==================== TAB 2: QUẢN LÝ ĐỀ THI ==================== -->
-      <section id="view-dethi" data-lecturer-only class="tab-view hidden space-y-5 animate-fade-in">
+      <section id="view-dethi" data-roles="giangvien" class="tab-view hidden space-y-5 animate-fade-in">
         
         <!-- Action & Filter Bar -->
         <div class="app-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -329,7 +377,7 @@
       </section>
 
       <!-- ==================== TAB 3: CHẤM ĐIỂM & SỔ ĐIỂM ==================== -->
-      <section id="view-chamthi" data-lecturer-only class="tab-view hidden space-y-5 animate-fade-in">
+      <section id="view-chamthi" data-roles="giangvien" class="tab-view hidden space-y-5 animate-fade-in">
         
         <!-- Selectors Bar -->
         <div class="app-card p-4 space-y-3">
@@ -417,12 +465,12 @@
         </div>
       </section>
 
-      <!-- ==================== TAB: TRA CỨU ĐỀ THI (UC04) ==================== -->
-      <section id="view-tracuu" data-lecturer-only class="tab-view hidden space-y-5 animate-fade-in">
+      <!-- ==================== TAB: TRA CỨU / GIÁM SÁT ĐỀ THI (UC04) ==================== -->
+      <section id="view-tracuu" data-roles="giangvien,quanly" class="tab-view hidden space-y-5 animate-fade-in">
         <div class="app-card p-4 space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
             <label class="text-xs font-bold text-slate-700">Từ khóa
-              <input id="tc-keyword" oninput="window.uc04.traCuu()" type="search" placeholder="Mã đề hoặc tên môn" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none">
+              <input id="tc-keyword" oninput="window.uc04.traCuu()" type="search" placeholder="Mã đề, tên môn hoặc GV" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none">
             </label>
             <label class="text-xs font-bold text-slate-700">Môn học
               <select id="tc-mon" onchange="window.uc04.traCuu()" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"><option value="">Tất cả môn học</option></select>
@@ -435,6 +483,9 @@
             <label class="text-xs font-bold text-slate-700">Năm học
               <select id="tc-namhoc" onchange="window.uc04.traCuu()" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"><option value="">Tất cả năm học</option></select>
             </label>
+            <label id="tc-giangvien-wrap" data-roles="quanly" class="hidden text-xs font-bold text-slate-700">Giảng viên
+              <select id="tc-giangvien" onchange="window.uc04.traCuu()" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"><option value="">Tất cả giảng viên</option></select>
+            </label>
           </div>
           <div class="flex items-center justify-between border-t border-slate-100 pt-3">
             <span id="tc-result-count" class="text-xs text-slate-500">Đang tải danh sách...</span>
@@ -443,10 +494,10 @@
         </div>
 
         <div class="app-card overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex items-center gap-2"><i class="fa-solid fa-list text-amber-600"></i><h3 class="text-sm font-extrabold text-slate-800">Danh sách đề thi</h3></div>
+          <div class="p-4 border-b border-slate-100 flex items-center gap-2"><i class="fa-solid fa-list text-amber-600"></i><h3 class="text-sm font-extrabold text-slate-800" id="tc-list-title">Danh sách đề thi</h3></div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs min-w-[780px]">
-              <thead><tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase"><th class="py-3 px-4 text-center">STT</th><th class="py-3 px-4">Mã đề</th><th class="py-3 px-4">Môn thi</th><th class="py-3 px-4 text-center">Thời lượng</th><th class="py-3 px-4 text-center">Ngày thi</th><th class="py-3 px-4 text-center">Số câu</th><th class="py-3 px-4 text-center">Trạng thái</th><th class="py-3 px-4 text-center">Thao tác</th></tr></thead>
+            <table class="w-full text-left border-collapse text-xs min-w-[820px]">
+              <thead id="tc-table-head"><tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase"><th class="py-3 px-4 text-center">STT</th><th class="py-3 px-4">Mã đề</th><th class="py-3 px-4">Môn thi</th><th class="py-3 px-4 text-center">Thời lượng</th><th class="py-3 px-4 text-center">Ngày thi</th><th class="py-3 px-4 text-center">Số câu</th><th class="py-3 px-4 text-center">Trạng thái</th><th class="py-3 px-4 text-center">Thao tác</th></tr></thead>
               <tbody id="tc-table-body" class="divide-y divide-slate-100"><tr><td colspan="8" class="py-8 text-center text-slate-400">Chọn tiêu chí để tra cứu đề thi.</td></tr></tbody>
             </table>
           </div>
@@ -454,14 +505,17 @@
       </section>
 
       <!-- ==================== TAB 4: THỐNG KÊ & BÁO CÁO ==================== -->
-      <section id="view-baocao" data-lecturer-only class="tab-view hidden space-y-5 animate-fade-in">
+      <section id="view-baocao" data-roles="giangvien,quanly" class="tab-view hidden space-y-5 animate-fade-in">
         <div class="app-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="font-extrabold text-sm text-slate-800">Báo cáo khảo thí năm học</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Tổng hợp cơ cấu đề thi và kết quả chấm điểm</p>
+            <h3 class="font-extrabold text-sm text-slate-800" id="bc-heading-title">Báo cáo khảo thí năm học</h3>
+            <p class="text-xs text-slate-400 mt-0.5" id="bc-heading-subtitle">Tổng hợp cơ cấu đề thi và kết quả chấm điểm</p>
           </div>
 
-          <div class="flex items-center space-x-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bc-select-gv" data-roles="quanly" onchange="window.uc05.onFilterChange()" class="hidden p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-semibold bg-white">
+              <option value="">Toàn tổ chức</option>
+            </select>
             <select id="bc-select-nam" class="p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-bold bg-white">
               <!-- Loaded dynamically -->
             </select>
@@ -525,14 +579,185 @@
         </div>
       </section>
 
-      <section id="view-lophoc" data-lecturer-only class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-5 flex items-center justify-between gap-4"><div><h2 class="text-lg font-extrabold text-slate-900">Quản lý lớp học</h2><p class="text-xs text-slate-500 mt-1">Quản lý lớp và danh sách sinh viên của tài khoản đang đăng nhập.</p></div><button onclick="window.uc07.openCreate()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl"><i class="fa-solid fa-plus mr-1"></i>Tạo lớp</button></div>
+      <!-- ==================== TAB: MÔN HỌC (QUẢN LÝ) ==================== -->
+      <section id="view-monhoc" data-roles="quanly" class="tab-view hidden space-y-5 animate-fade-in">
+        <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Quản lý môn học</h2>
+            <p class="text-xs text-slate-500 mt-1">Thiết lập danh mục môn học riêng của tổ chức cho giảng viên soạn câu hỏi và đề thi.</p>
+          </div>
+          <button onclick="window.uc09.openCreate()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
+            <i class="fa-solid fa-plus mr-1"></i>Thêm môn học
+          </button>
+        </div>
+
+        <div class="app-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                  <th class="py-3 px-4 w-12 text-center">STT</th>
+                  <th class="py-3 px-4 w-32">Mã môn</th>
+                  <th class="py-3 px-4">Tên môn học</th>
+                  <th class="py-3 px-4 w-28 text-center">Số câu hỏi</th>
+                  <th class="py-3 px-4 w-28 text-center">Số đề thi</th>
+                  <th class="py-3 px-4 w-32 text-center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="subject-list" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: LỚP HỌC & SINH VIÊN ==================== -->
+      <section id="view-lophoc" data-roles="quanly,giangvien" class="tab-view hidden space-y-5 animate-fade-in">
+        <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900" id="lophoc-title">Quản lý lớp học</h2>
+            <p class="text-xs text-slate-500 mt-1" id="lophoc-subtitle">Quản lý lớp, danh sách sinh viên và phân công nhiều giảng viên phụ trách.</p>
+          </div>
+          <button data-roles="quanly" onclick="window.uc07.openCreate()" class="hidden liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
+            <i class="fa-solid fa-plus mr-1"></i>Tạo lớp
+          </button>
+        </div>
         <div id="class-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
       </section>
 
-      <section id="view-taikhoan" class="tab-view hidden space-y-5 animate-fade-in" data-admin-only>
-        <div class="app-card p-5 flex items-center justify-between gap-4"><div><h2 class="text-lg font-extrabold text-slate-900">Quản lý tài khoản giảng viên</h2><p class="text-xs text-slate-500 mt-1">Tạo tài khoản, cập nhật hồ sơ, khóa/mở và đặt lại mật khẩu.</p></div><button onclick="window.uc06.openCreate()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl"><i class="fa-solid fa-plus mr-1"></i>Tạo tài khoản</button></div>
-        <div class="app-card overflow-x-auto"><table class="w-full text-xs"><thead><tr class="bg-slate-100 text-left"><th class="p-3">Tên đăng nhập</th><th class="p-3">Họ tên</th><th class="p-3">Trạng thái</th><th class="p-3">Thao tác</th></tr></thead><tbody id="account-list" class="divide-y"></tbody></table></div>
+      <!-- ==================== TAB: GIẢNG VIÊN & TỔ CHỨC (QUẢN LÝ) ==================== -->
+      <section id="view-thanhvien" data-roles="quanly" class="tab-view hidden space-y-5 animate-fade-in">
+        <div class="app-card p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Tổ chức của bạn</p>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-0.5" id="org-info-name">--</h2>
+              <p class="text-xs text-slate-500 mt-1">Chia sẻ mã tham gia để giảng viên gửi yêu cầu gia nhập và được bạn phê duyệt.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-2.5">
+                <span class="text-[11px] text-amber-800 font-semibold">Mã tham gia:</span>
+                <span id="org-join-code" class="font-mono font-extrabold text-sm text-amber-800 tracking-wider">--------</span>
+                <button type="button" onclick="window.uc08.copyJoinCode()" class="text-xs text-amber-700 hover:text-amber-900" title="Sao chép mã">
+                  <i class="fa-regular fa-copy"></i>
+                </button>
+              </div>
+              <button type="button" onclick="window.uc08.regenerateCode()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">
+                <i class="fa-solid fa-rotate mr-1"></i>Tạo mã mới
+              </button>
+              <button type="button" onclick="window.uc08.renameOrgPrompt()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200">
+                <i class="fa-solid fa-pen mr-1"></i>Đổi tên
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-card overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800">Danh sách Giảng viên & Yêu cầu gia nhập</h3>
+              <p class="text-xs text-slate-400 mt-0.5" id="member-summary-text">Đang tải danh sách...</p>
+            </div>
+            <button type="button" onclick="window.uc08.loadMembers()" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 self-start sm:self-auto">
+              <i class="fa-solid fa-arrows-rotate mr-1"></i>Làm mới
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs min-w-[680px]">
+              <thead>
+                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                  <th class="p-3">Giảng viên</th>
+                  <th class="p-3">Tên đăng nhập</th>
+                  <th class="p-3 text-center">Lớp phụ trách</th>
+                  <th class="p-3 text-center">Đề thi</th>
+                  <th class="p-3 text-center">Trạng thái</th>
+                  <th class="p-3 text-center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="member-list" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: QUẢN LÝ TÀI KHOẢN (ADMIN) ==================== -->
+      <section id="view-taikhoan" data-roles="admin" class="tab-view hidden space-y-5 animate-fade-in">
+        <div class="app-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Quản lý tài khoản hệ thống</h2>
+            <p class="text-xs text-slate-500 mt-1">Tạo tài khoản Quản lý / Giảng viên, khóa/mở khóa và đặt lại mật khẩu.</p>
+          </div>
+          <button onclick="window.uc06.openCreate()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
+            <i class="fa-solid fa-plus mr-1"></i>Tạo tài khoản
+          </button>
+        </div>
+
+        <div class="app-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input type="search" id="account-filter-search" oninput="window.uc06.load()" placeholder="Tìm theo tên đăng nhập, họ tên, tổ chức..." class="p-2.5 text-xs border border-slate-200 rounded-xl bg-white">
+          <select id="account-filter-role" onchange="window.uc06.load()" class="p-2.5 text-xs border border-slate-200 rounded-xl bg-white">
+            <option value="">Tất cả vai trò</option>
+            <option value="quanly">Quản lý tổ chức</option>
+            <option value="giangvien">Giảng viên</option>
+            <option value="pending">Chưa chọn vai trò</option>
+            <option value="admin">Quản trị viên</option>
+          </select>
+          <select id="account-filter-status" onchange="window.uc06.load()" class="p-2.5 text-xs border border-slate-200 rounded-xl bg-white">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="disabled">Đã khóa</option>
+          </select>
+        </div>
+
+        <div class="app-card overflow-x-auto">
+          <table class="w-full text-xs min-w-[760px]">
+            <thead>
+              <tr class="bg-slate-100 text-left text-slate-600 font-semibold uppercase">
+                <th class="p-3">Tên đăng nhập</th>
+                <th class="p-3">Họ tên</th>
+                <th class="p-3">Vai trò</th>
+                <th class="p-3">Tổ chức</th>
+                <th class="p-3">Trạng thái</th>
+                <th class="p-3">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="account-list" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: QUẢN LÝ TỔ CHỨC (ADMIN) ==================== -->
+      <section id="view-tochuc" data-roles="admin" class="tab-view hidden space-y-5 animate-fade-in">
+        <div class="app-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Quản lý tổ chức / trường học</h2>
+            <p class="text-xs text-slate-500 mt-1">Theo dõi các tổ chức do Quản lý tạo lập và khóa/mở khóa hoạt động khi cần.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="search" id="org-filter-search" oninput="window.uc08.loadAdminOrgs()" placeholder="Tìm tổ chức, mã, quản lý..." class="p-2 text-xs border border-slate-200 rounded-xl bg-white">
+            <select id="org-filter-status" onchange="window.uc08.loadAdminOrgs()" class="p-2 text-xs border border-slate-200 rounded-xl bg-white">
+              <option value="">Tất cả trạng thái</option>
+              <option value="active">Đang hoạt động</option>
+              <option value="locked">Đang tạm khóa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="app-card overflow-x-auto">
+          <table class="w-full text-xs min-w-[780px]">
+            <thead>
+              <tr class="bg-slate-100 text-left text-slate-600 font-semibold uppercase">
+                <th class="p-3">Tổ chức</th>
+                <th class="p-3">Mã tham gia</th>
+                <th class="p-3">Quản lý sở hữu</th>
+                <th class="p-3 text-center">Giảng viên</th>
+                <th class="p-3 text-center">Môn / Lớp / Đề</th>
+                <th class="p-3 text-center">Trạng thái</th>
+                <th class="p-3 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="admin-org-list" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
       </section>
 
     </main>
@@ -852,27 +1077,115 @@
   </div>
 
   <!-- ==================== MODAL: XÁC NHẬN XÓA ==================== -->
+  <!-- ==================== MODAL: LỚP HỌC & PHÂN CÔNG NHIỀU GIẢNG VIÊN ==================== -->
   <div id="modal-class" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <form onsubmit="window.uc07.saveClass(event)" class="glass-modal bg-white w-full max-w-lg p-6 space-y-4">
-      <div class="flex justify-between"><h3 class="font-bold" id="class-modal-title">Tạo lớp học</h3><button type="button" onclick="window.uc07.closeClass()">✕</button></div>
-      <input id="class-mode" type="hidden" value="create"><label class="block text-xs font-bold">Mã lớp<input id="class-code" required class="mt-1 w-full p-2.5 border rounded-xl"></label>
-      <label class="block text-xs font-bold">Tên lớp<input id="class-name" required class="mt-1 w-full p-2.5 border rounded-xl"></label>
-      <label id="class-students-input" class="block text-xs font-bold">Danh sách sinh viên (mỗi dòng: MSSV | Họ tên)<textarea id="class-students" rows="5" class="mt-1 w-full p-2.5 border rounded-xl" placeholder="24520001 | Nguyễn Văn A"></textarea></label>
-      <div class="flex justify-end gap-2"><button type="button" onclick="window.uc07.closeClass()" class="px-4 py-2 bg-slate-100 rounded-xl">Hủy</button><button class="px-4 py-2 liquid-btn-primary text-white rounded-xl font-bold">Lưu lớp</button></div>
+    <form onsubmit="window.uc07.saveClass(event)" class="glass-modal bg-white w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-100/70 border-b border-slate-200/80 flex justify-between items-center">
+        <h3 class="font-bold text-slate-800 text-sm" id="class-modal-title">Tạo lớp học</h3>
+        <button type="button" onclick="window.uc07.closeClass()" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <div class="p-6 space-y-4 overflow-y-auto flex-1">
+        <input id="class-mode" type="hidden" value="create">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block text-xs font-bold text-slate-700">Mã lớp<input id="class-code" required placeholder="VD: SE104.R13" class="mt-1 w-full p-2.5 border rounded-xl font-mono"></label>
+          <label class="block text-xs font-bold text-slate-700">Tên lớp<input id="class-name" required placeholder="VD: Nhập môn CNPM - R13" class="mt-1 w-full p-2.5 border rounded-xl"></label>
+        </div>
+
+        <div id="class-lecturer-wrap" class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">Giảng viên phụ trách (chọn 1 hoặc nhiều)</span>
+            <span id="class-lecturers-count" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Đã chọn: 0</span>
+          </div>
+          <div id="class-lecturers-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+            <!-- Checkboxes rendered by uc07_lopHoc.js -->
+          </div>
+        </div>
+
+        <label id="class-students-input" class="block text-xs font-bold text-slate-700">Danh sách sinh viên (mỗi dòng: MSSV | Họ tên)<textarea id="class-students" rows="4" class="mt-1 w-full p-2.5 border rounded-xl" placeholder="24520001 | Nguyễn Văn A"></textarea></label>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button type="button" onclick="window.uc07.closeClass()" class="px-4 py-2 text-xs bg-slate-100 rounded-xl">Hủy</button>
+        <button class="px-4 py-2 text-xs liquid-btn-primary text-white rounded-xl font-bold">Lưu lớp</button>
+      </div>
     </form>
   </div>
+
   <div id="modal-students" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <div class="glass-modal bg-white w-full max-w-2xl p-6 space-y-4"><div class="flex justify-between"><h3 class="font-bold" id="students-title">Danh sách sinh viên</h3><button onclick="window.uc07.closeStudents()">✕</button></div>
-      <form onsubmit="window.uc07.addStudent(event)" class="flex flex-wrap gap-2"><input id="student-mssv" required placeholder="MSSV" class="flex-1 min-w-32 p-2 border rounded-xl"><input id="student-name" required placeholder="Họ tên" class="flex-1 min-w-48 p-2 border rounded-xl"><button class="px-4 py-2 bg-amber-600 text-white rounded-xl">Thêm</button></form>
-      <div class="max-h-80 overflow-auto"><table class="w-full text-xs"><thead><tr class="text-left bg-slate-100"><th class="p-2">MSSV</th><th class="p-2">Họ tên</th><th class="p-2">Thao tác</th></tr></thead><tbody id="student-list" class="divide-y"></tbody></table></div>
+    <div class="glass-modal bg-white w-full max-w-2xl p-6 space-y-4">
+      <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800" id="students-title">Danh sách sinh viên</h3><button onclick="window.uc07.closeStudents()" class="text-slate-400 hover:text-slate-700">✕</button></div>
+      <form data-roles="quanly" onsubmit="window.uc07.addStudent(event)" class="hidden flex flex-wrap gap-2">
+        <input id="student-mssv" required placeholder="MSSV" class="flex-1 min-w-32 p-2 text-xs border rounded-xl">
+        <input id="student-name" required placeholder="Họ tên" class="flex-1 min-w-48 p-2 text-xs border rounded-xl">
+        <button class="px-4 py-2 text-xs bg-amber-600 text-white rounded-xl font-bold">Thêm</button>
+      </form>
+      <div class="max-h-80 overflow-auto"><table class="w-full text-xs"><thead><tr class="text-left bg-slate-100"><th class="p-2">MSSV</th><th class="p-2">Họ tên</th><th class="p-2" id="student-action-col">Thao tác</th></tr></thead><tbody id="student-list" class="divide-y"></tbody></table></div>
     </div>
   </div>
+
+  <!-- ==================== MODAL: MÔN HỌC (QUẢN LÝ) ==================== -->
+  <div id="modal-monhoc" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <form onsubmit="window.uc09.save(event)" class="glass-modal bg-white w-full max-w-md p-6 space-y-4">
+      <div class="flex justify-between items-center"><h3 id="subject-modal-title" class="font-bold text-slate-800">Thêm môn học</h3><button type="button" onclick="window.uc09.close()" class="text-slate-400 hover:text-slate-700">✕</button></div>
+      <input id="subject-mode" type="hidden" value="create">
+      <label class="block text-xs font-bold text-slate-700">Mã môn học<input id="subject-code" required placeholder="VD: SE104" class="mt-1 w-full p-2.5 border rounded-xl font-mono uppercase"></label>
+      <label class="block text-xs font-bold text-slate-700">Tên môn học<input id="subject-name" required placeholder="VD: Nhập môn công nghệ phần mềm" class="mt-1 w-full p-2.5 border rounded-xl"></label>
+      <div class="flex justify-end gap-2"><button type="button" onclick="window.uc09.close()" class="px-4 py-2 text-xs bg-slate-100 rounded-xl">Hủy</button><button class="px-4 py-2 text-xs liquid-btn-primary text-white rounded-xl font-bold">Lưu môn học</button></div>
+    </form>
+  </div>
+
+  <!-- ==================== MODAL: XEM ĐIỂM THI (CHỈ ĐỌC CHO QUẢN LÝ) ==================== -->
+  <div id="modal-view-scores" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="glass-modal bg-white w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-100/80 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="scores-exam-title" class="font-extrabold text-sm text-slate-800">Bảng điểm đề thi</h3>
+          <p id="scores-exam-subtitle" class="text-xs text-slate-500 mt-0.5">Chế độ xem giám sát của Quản lý</p>
+        </div>
+        <button type="button" onclick="window.uc04.closeScoresModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <label class="text-xs font-bold text-slate-700 flex items-center gap-2">
+            <span>Chọn lớp đã chấm / trong tổ chức:</span>
+            <select id="scores-class-select" onchange="window.uc04.loadScoresForClass()" class="p-2 text-xs border border-slate-200 rounded-xl bg-white font-semibold"></select>
+          </label>
+          <span id="scores-summary" class="text-xs text-slate-500 font-semibold">--</span>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 font-semibold uppercase">
+                <th class="p-3 text-center w-12">STT</th>
+                <th class="p-3 w-28">MSSV</th>
+                <th class="p-3">Họ tên</th>
+                <th class="p-3 text-center w-24">Điểm số</th>
+                <th class="p-3 text-center w-24">Điểm chữ</th>
+                <th class="p-3">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody id="scores-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TÀI KHOẢN (ADMIN) ==================== -->
   <div id="modal-account" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <form onsubmit="window.uc06.save(event)" class="glass-modal bg-white w-full max-w-md p-6 space-y-4"><div class="flex justify-between"><h3 id="account-modal-title" class="font-bold">Tạo tài khoản giảng viên</h3><button type="button" onclick="window.uc06.close()">✕</button></div>
-      <input id="account-id" type="hidden"><label class="block text-xs font-bold">Tên đăng nhập<input id="account-username" required class="mt-1 w-full p-2.5 border rounded-xl"></label><label class="block text-xs font-bold">Họ tên<input id="account-fullname" required class="mt-1 w-full p-2.5 border rounded-xl"></label>
-      <label class="block text-xs font-bold">Mật khẩu <span id="account-password-hint" class="font-normal text-slate-400">(tối thiểu 8 ký tự)</span><input id="account-password" type="password" class="mt-1 w-full p-2.5 border rounded-xl"></label>
-      <label id="account-status-wrap" class="hidden text-xs font-bold">Trạng thái<select id="account-status" class="mt-1 w-full p-2.5 border rounded-xl"><option value="active">Đang hoạt động</option><option value="disabled">Đã vô hiệu hóa</option></select></label>
-      <div class="flex justify-end gap-2"><button type="button" onclick="window.uc06.close()" class="px-4 py-2 bg-slate-100 rounded-xl">Hủy</button><button class="px-4 py-2 bg-amber-600 text-white rounded-xl">Lưu</button></div>
+    <form onsubmit="window.uc06.save(event)" class="glass-modal bg-white w-full max-w-md p-6 space-y-4">
+      <div class="flex justify-between items-center"><h3 id="account-modal-title" class="font-bold text-slate-800">Tạo tài khoản mới</h3><button type="button" onclick="window.uc06.close()" class="text-slate-400 hover:text-slate-700">✕</button></div>
+      <input id="account-id" type="hidden">
+      <label class="block text-xs font-bold text-slate-700">Tên đăng nhập<input id="account-username" required class="mt-1 w-full p-2.5 border rounded-xl"></label>
+      <label class="block text-xs font-bold text-slate-700">Họ tên<input id="account-fullname" required class="mt-1 w-full p-2.5 border rounded-xl"></label>
+      <label id="account-role-wrap" class="block text-xs font-bold text-slate-700">Vai trò
+        <select id="account-role" class="mt-1 w-full p-2.5 border rounded-xl bg-white">
+          <option value="giangvien">Giảng viên</option>
+          <option value="quanly">Quản lý tổ chức</option>
+        </select>
+      </label>
+      <label class="block text-xs font-bold text-slate-700">Mật khẩu <span id="account-password-hint" class="font-normal text-slate-400">(tối thiểu 8 ký tự)</span><input id="account-password" type="password" class="mt-1 w-full p-2.5 border rounded-xl"></label>
+      <label id="account-status-wrap" class="hidden text-xs font-bold text-slate-700">Trạng thái<select id="account-status" class="mt-1 w-full p-2.5 border rounded-xl bg-white"><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option></select></label>
+      <div class="flex justify-end gap-2"><button type="button" onclick="window.uc06.close()" class="px-4 py-2 text-xs bg-slate-100 rounded-xl">Hủy</button><button class="px-4 py-2 text-xs bg-amber-600 text-white rounded-xl font-bold">Lưu</button></div>
     </form>
   </div>
 
@@ -904,5 +1217,7 @@
   <script src="js/uc05_baoCao.js"></script>
   <script src="js/uc06_taiKhoan.js"></script>
   <script src="js/uc07_lopHoc.js"></script>
+  <script src="js/uc08_toChuc.js"></script>
+  <script src="js/uc09_monHoc.js"></script>
 </body>
 </html>

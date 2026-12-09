@@ -1,16 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { query, get, run } = require('../database/db');
+const { requireRole, requireApprovedOrg } = require('../middleware_auth');
 
-/**
- * Hàm quy đổi điểm chữ theo Bảng 1.5 trong Báo cáo Stage 1:
- * - 9,0; 9,5; 10 -> A
- * - 8,0; 8,5     -> B
- * - 7,0; 7,5     -> C
- * - 6,0; 6,5     -> D
- * - 5,0; 5,5     -> E
- * - < 5          -> F
- */
+router.use(requireRole('giangvien', 'quanly'), requireApprovedOrg);
+
 function quyDoiDiemChu(diemSo) {
   if (diemSo >= 9.0) return 'A';
   if (diemSo >= 8.0) return 'B';
@@ -20,12 +14,6 @@ function quyDoiDiemChu(diemSo) {
   return 'F';
 }
 
-/**
- * Kiểm tra tính hợp lệ của điểm số theo QĐ3:
- * - Nằm trong khoảng từ 0 đến 10
- * - Phải là bội số của 0,5
- * Trả về { isValid: boolean, message?: string }
- */
 function kiemTraDiemQD3(diemSo) {
   if (typeof diemSo !== 'number' || isNaN(diemSo)) {
     return { isValid: false, message: 'Điểm số phải là một số hợp lệ!' };
@@ -33,7 +21,6 @@ function kiemTraDiemQD3(diemSo) {
   if (diemSo < 0 || diemSo > 10) {
     return { isValid: false, message: `Điểm số ${diemSo} không hợp lệ! Điểm phải nằm trong khoảng từ 0 đến 10.` };
   }
-  // Kiểm tra bội số của 0.5 (nhân 2 lên phải là số nguyên)
   const nhanHai = Math.round(diemSo * 10) / 10 * 2;
   if (Math.abs(nhanHai - Math.round(nhanHai)) > 1e-6) {
     return {
@@ -44,43 +31,62 @@ function kiemTraDiemQD3(diemSo) {
   return { isValid: true };
 }
 
-/**
- * UC03: Lấy danh sách sinh viên của lớp và điểm số đã chấm (nếu có) theo đề thi
- */
 router.get('/sinh-vien-lop', async (req, res) => {
   try {
     const { maDe, maLop } = req.query;
+    const isManager = req.user.vaiTro === 'quanly';
 
     if (!maLop) {
       return res.status(400).json({ success: false, message: 'Vui lòng cung cấp mã lớp (maLop)!' });
     }
 
-    // Lấy thông tin lớp
-    const lop = await get('SELECT * FROM Lop WHERE maLop = ? AND accountId = ?', [maLop, req.user.accountId]);
+    const lop = isManager
+      ? await get('SELECT * FROM Lop WHERE maLop = ? AND toChucId = ?', [maLop, req.toChucId])
+      : await get(
+          `SELECT l.*
+           FROM Lop l
+           WHERE l.maLop = ? AND l.toChucId = ?
+             AND EXISTS (SELECT 1 FROM Lop_GiangVien lg WHERE lg.maLop = l.maLop AND lg.accountId = ?)`,
+          [maLop, req.toChucId, req.user.accountId]
+        );
+
     if (!lop) {
-      return res.status(404).json({ success: false, message: 'Lớp học không tồn tại!' });
+      return res.status(404).json({
+        success: false,
+        message: isManager
+          ? 'Lớp học không tồn tại trong tổ chức!'
+          : 'Lớp học không tồn tại hoặc chưa được phân công cho bạn!'
+      });
     }
 
-    // Lấy thông tin đề thi nếu có
     let deThi = null;
     if (maDe) {
-      deThi = await get(`
-        SELECT dt.*, mh.tenMon 
-        FROM DeThi dt 
-        JOIN MonHoc mh ON dt.maMon = mh.maMon 
-        WHERE dt.maDe = ? AND dt.accountId = ?
-      `, [maDe, req.user.accountId]);
+      deThi = isManager
+        ? await get(
+            `SELECT dt.*, mh.tenMon
+             FROM DeThi dt
+             JOIN MonHoc mh ON mh.toChucId = dt.toChucId AND mh.maMon = dt.maMon
+             WHERE dt.maDe = ? AND dt.toChucId = ?`,
+            [maDe, req.toChucId]
+          )
+        : await get(
+            `SELECT dt.*, mh.tenMon
+             FROM DeThi dt
+             JOIN MonHoc mh ON mh.toChucId = dt.toChucId AND mh.maMon = dt.maMon
+             WHERE dt.maDe = ? AND dt.toChucId = ? AND dt.accountId = ?`,
+            [maDe, req.toChucId, req.user.accountId]
+          );
     }
 
-    // Lấy danh sách sinh viên của lớp kèm kết quả chấm thi tương ứng với đề này
-    const danhSachSinhVien = await query(`
-      SELECT sv.mssv, sv.hoTen, sv.maLop,
-             kqt.diemSo, kqt.diemChu, kqt.ghiChu
-      FROM SinhVien sv
-      LEFT JOIN KetQuaThi kqt ON sv.mssv = kqt.mssv AND kqt.maDe = ?
-      WHERE sv.maLop = ? AND EXISTS (SELECT 1 FROM Lop l WHERE l.maLop=sv.maLop AND l.accountId = ?)
-      ORDER BY sv.mssv ASC
-    `, [maDe || '', maLop, req.user.accountId]);
+    const danhSachSinhVien = await query(
+      `SELECT sv.mssv, sv.hoTen, sv.maLop,
+              kqt.diemSo, kqt.diemChu, kqt.ghiChu
+       FROM SinhVien sv
+       LEFT JOIN KetQuaThi kqt ON sv.mssv = kqt.mssv AND kqt.maDe = ?
+       WHERE sv.maLop = ?
+       ORDER BY sv.mssv ASC`,
+      [maDe || '', maLop]
+    );
 
     res.json({
       success: true,
@@ -95,14 +101,7 @@ router.get('/sinh-vien-lop', async (req, res) => {
   }
 });
 
-/**
- * UC03: Ghi nhận kết quả chấm thi (BM3, QĐ3)
- * Nhận vào:
- * - maDe
- * - maLop
- * - danhSachDiem: Array<{ mssv: string, diemSo: number | null, ghiChu: string }>
- */
-router.post('/luu', async (req, res) => {
+router.post('/luu', requireRole('giangvien'), async (req, res) => {
   try {
     const { maDe, maLop, danhSachDiem } = req.body;
 
@@ -113,25 +112,35 @@ router.post('/luu', async (req, res) => {
       });
     }
 
-    const lop = await get('SELECT maLop FROM Lop WHERE maLop = ? AND accountId = ?', [maLop, req.user.accountId]);
-    if (!lop) return res.status(404).json({ success: false, message: 'Lớp không thuộc tài khoản.' });
-
-    // Kiểm tra đề thi tồn tại
-    const deThi = await get('SELECT * FROM DeThi WHERE maDe = ? AND accountId = ?', [maDe, req.user.accountId]);
-    if (!deThi) {
-      return res.status(404).json({ success: false, message: `Đề thi '${maDe}' không tồn tại trong tài khoản.` });
+    const lop = await get(
+      `SELECT l.maLop
+       FROM Lop l
+       WHERE l.maLop = ? AND l.toChucId = ?
+         AND EXISTS (SELECT 1 FROM Lop_GiangVien lg WHERE lg.maLop = l.maLop AND lg.accountId = ?)`,
+      [maLop, req.toChucId, req.user.accountId]
+    );
+    if (!lop) {
+      return res.status(403).json({ success: false, message: 'Lớp học không thuộc phạm vi phân công của bạn.' });
     }
 
-    // Kiểm tra dữ liệu từng sinh viên trước khi lưu
+    const deThi = await get(
+      'SELECT * FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?',
+      [maDe, req.toChucId, req.user.accountId]
+    );
+    if (!deThi) {
+      return res.status(404).json({ success: false, message: `Đề thi '${maDe}' không tồn tại trong tài khoản của bạn.` });
+    }
+
     const hopLeList = [];
     for (const item of danhSachDiem) {
-      // Nếu không nhập điểm (null hoặc '') thì bỏ qua
       if (item.diemSo === null || item.diemSo === undefined || item.diemSo === '') {
         continue;
       }
 
       const student = await get('SELECT mssv FROM SinhVien WHERE mssv = ? AND maLop = ?', [item.mssv, maLop]);
-      if (!student) return res.status(400).json({ success: false, message: `MSSV ${item.mssv} không thuộc lớp đã chọn.` });
+      if (!student) {
+        return res.status(400).json({ success: false, message: `MSSV ${item.mssv} không thuộc lớp đã chọn.` });
+      }
       const diemNum = Number(item.diemSo);
       const checkResult = kiemTraDiemQD3(diemNum);
       if (!checkResult.isValid) {
@@ -159,20 +168,18 @@ router.post('/luu', async (req, res) => {
       });
     }
 
-    // Lưu vào CSDL (nếu đã có thì UPDATE, chưa có thì INSERT)
     for (const sv of hopLeList) {
       const existing = await get('SELECT * FROM KetQuaThi WHERE maDe = ? AND mssv = ?', [maDe, sv.mssv]);
       if (existing) {
-        await run(`
-          UPDATE KetQuaThi
-          SET diemSo = ?, diemChu = ?, ghiChu = ?
-          WHERE maDe = ? AND mssv = ?
-        `, [sv.diemSo, sv.diemChu, sv.ghiChu, maDe, sv.mssv]);
+        await run(
+          'UPDATE KetQuaThi SET diemSo = ?, diemChu = ?, ghiChu = ? WHERE maDe = ? AND mssv = ?',
+          [sv.diemSo, sv.diemChu, sv.ghiChu, maDe, sv.mssv]
+        );
       } else {
-        await run(`
-          INSERT INTO KetQuaThi (maDe, mssv, diemSo, diemChu, ghiChu)
-          VALUES (?, ?, ?, ?, ?)
-        `, [maDe, sv.mssv, sv.diemSo, sv.diemChu, sv.ghiChu]);
+        await run(
+          'INSERT INTO KetQuaThi (maDe, mssv, diemSo, diemChu, ghiChu) VALUES (?, ?, ?, ?, ?)',
+          [maDe, sv.mssv, sv.diemSo, sv.diemChu, sv.ghiChu]
+        );
       }
     }
 
@@ -186,14 +193,29 @@ router.post('/luu', async (req, res) => {
   }
 });
 
-/**
- * Xóa điểm của một sinh viên trong đề thi
- */
-router.delete('/:maDe/:mssv', async (req, res) => {
+router.delete('/:maDe/:mssv', requireRole('giangvien'), async (req, res) => {
   try {
     const { maDe, mssv } = req.params;
-    const owned = await get('SELECT maDe FROM DeThi WHERE maDe = ? AND accountId = ?', [maDe, req.user.accountId]);
-    if (!owned) return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi trong tài khoản.' });
+    const owned = await get(
+      'SELECT maDe FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?',
+      [maDe, req.toChucId, req.user.accountId]
+    );
+    if (!owned) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi trong tài khoản.' });
+    }
+
+    const assignedStudent = await get(
+      `SELECT sv.mssv
+       FROM SinhVien sv
+       JOIN Lop l ON l.maLop = sv.maLop
+       WHERE sv.mssv = ? AND l.toChucId = ?
+         AND EXISTS (SELECT 1 FROM Lop_GiangVien lg WHERE lg.maLop = l.maLop AND lg.accountId = ?)`,
+      [mssv, req.toChucId, req.user.accountId]
+    );
+    if (!assignedStudent) {
+      return res.status(403).json({ success: false, message: 'Sinh viên không thuộc lớp được phân công cho bạn.' });
+    }
+
     await run('DELETE FROM KetQuaThi WHERE maDe = ? AND mssv = ?', [maDe, mssv]);
     res.json({ success: true, message: `Đã xóa kết quả thi của sinh viên ${mssv} trong đề ${maDe}!` });
   } catch (err) {
