@@ -19,13 +19,13 @@
         extend: {
           colors: {
             brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-              800: '#1e40af',
-              900: '#1e3a8a',
+              50: '#e1f5ee',
+              100: '#9fe1cb',
+              500: '#1d9e75',
+              600: '#168663',
+              700: '#0f6e56',
+              800: '#0c5f4c',
+              900: '#085041',
             }
           }
         }
@@ -50,7 +50,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4 relative bg-slate-950 font-sans antialiased text-slate-900 selection:bg-blue-500 selection:text-white">
+<body class="auth-page min-h-screen flex flex-col items-center justify-center p-4 relative font-sans antialiased text-slate-900 selection:bg-blue-500 selection:text-white">
 
   <!-- ==================== ANIMATED LIQUID MESH BACKGROUND ==================== -->
   <div class="liquid-bg-container pointer-events-none fixed inset-0 overflow-hidden z-0">
@@ -59,17 +59,54 @@
     <div class="liquid-blob liquid-blob-3"></div>
   </div>
 
-  <!-- Ambient Backdrop Overlay -->
-  <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-2xl z-0 pointer-events-none"></div>
+  <!-- ==================== AUTH LAYOUT ==================== -->
+  <main class="auth-layout relative z-10 w-full animate-fade-in transition-all">
+    <aside class="auth-visual" aria-label="Giới thiệu EduExam">
+      <div class="auth-visual-inner">
+      <a href="/" class="auth-visual-logo inline-block hover:opacity-90 transition-opacity" title="Về trang chủ EduExam">
+        <img src="assets/eduexam-logo.png" alt="EduExam" class="h-10 sm:h-11 w-auto mx-auto object-contain">
+      </a>
+      <div class="auth-computer" aria-hidden="true">
+        <svg viewBox="0 0 180 130" role="presentation">
+          <ellipse class="computer-shadow" cx="90" cy="117" rx="55" ry="6" />
+          <g class="computer-float">
+            <rect x="36" y="16" width="108" height="79" rx="9" fill="#174d40" />
+            <rect x="41" y="21" width="98" height="69" rx="5" fill="#fcf9f3" />
+            <path d="M46 21h88a5 5 0 0 1 5 5v9H41v-9a5 5 0 0 1 5-5Z" fill="#0f6e56" />
+            <circle cx="48" cy="28" r="1.5" fill="#bdebd6" />
+            <circle cx="54" cy="28" r="1.5" fill="#bdebd6" opacity=".75" />
+            <circle cx="60" cy="28" r="1.5" fill="#bdebd6" opacity=".5" />
+            <rect x="49" y="42" width="82" height="11" rx="3" fill="#fff" stroke="#e7e4dc" />
+            <circle cx="56" cy="47.5" r="2.5" fill="#1d9e75" />
+            <rect x="62" y="45.5" width="27" height="2" rx="1" fill="#69766d" />
+            <rect x="62" y="49" width="18" height="1.5" rx=".75" fill="#d3d1c7" />
+            <rect x="49" y="57" width="48" height="25" rx="3" fill="#fff" stroke="#e7e4dc" />
+            <rect x="54" y="62" width="22" height="2" rx="1" fill="#69766d" />
+            <rect x="54" y="67" width="33" height="1.5" rx=".75" fill="#e4e1d8" />
+            <rect x="54" y="71" width="25" height="1.5" rx=".75" fill="#e4e1d8" />
+            <rect x="54" y="76" width="27" height="3" rx="1.5" fill="#e1f5ee" />
+            <rect class="computer-chart-bar bar-one" x="103" y="72" width="5" height="7" rx="2" fill="#9fe1cb" />
+            <rect class="computer-chart-bar bar-two" x="111" y="65" width="5" height="14" rx="2" fill="#5dcaa5" />
+            <rect class="computer-chart-bar bar-three" x="119" y="59" width="5" height="20" rx="2" fill="#1d9e75" />
+            <path d="M25 98h130l10 9H15l10-9Z" fill="#d3d1c7" />
+            <path d="M76 100h28l3 3H73l3-3Z" fill="#b4b2a9" />
+          </g>
+          <g class="computer-badge">
+            <circle cx="143" cy="77" r="14" fill="#fff" />
+            <circle cx="143" cy="77" r="10" fill="#1d9e75" />
+            <path d="m138.5 77 3 3 6-6" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+          </g>
+          <path class="computer-sparkle sparkle-one" d="M28 45v8m-4-4h8" stroke="#d85a30" stroke-linecap="round" stroke-width="2" />
+          <path class="computer-sparkle sparkle-two" d="M153 34v6m-3-3h6" stroke="#1d9e75" stroke-linecap="round" stroke-width="1.7" />
+        </svg>
+      </div>
 
-  <!-- ==================== SAAS AUTH CARD ==================== -->
-  <main class="relative z-10 w-full max-w-[420px] bg-white rounded-3xl shadow-2xl border border-slate-100 p-8 sm:p-9 animate-fade-in transition-all">
+      </div>
+    </aside>
+    <section class="auth-card">
     
     <!-- Brand Header -->
     <div class="text-center mb-6">
-      <a href="/" class="inline-block mb-3.5 hover:opacity-90 transition-opacity" title="Về trang chủ EduExam">
-        <img src="assets/eduexam-logo.jpg" alt="EduExam" class="h-10 sm:h-11 w-auto mx-auto object-contain">
-      </a>
       <h1 id="page-title" class="text-xl font-bold text-slate-900 tracking-tight">Đăng nhập tài khoản</h1>
       <p id="page-subtitle" class="text-xs text-slate-500 mt-1">Chào mừng bạn quay lại với hệ thống</p>
     </div>
@@ -190,6 +227,11 @@
         </div>
       </div>
 
+      <p class="register-legal-note">
+        <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+        <span>Vui lòng đọc <a href="http://127.0.0.1:5173/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="http://127.0.0.1:5173/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a> trước khi tạo tài khoản.</span>
+      </p>
+
       <button id="register-submit-btn" type="submit"
         class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-blue-600 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
         <span>Tạo tài khoản</span>
@@ -205,6 +247,7 @@
       <span>EduExam</span>
     </div>
 
+    </section>
   </main>
 
   <p class="relative z-10 text-[11px] text-slate-500 mt-6">

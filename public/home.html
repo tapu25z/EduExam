@@ -10,7 +10,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -19,19 +19,19 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
+                        sans: ['Be Vietnam Pro', 'sans-serif'],
                         display: ['Plus Jakarta Sans', 'sans-serif'],
                     },
                     colors: {
                         brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            200: '#c7d2fe',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            800: '#3730a3',
-                            900: '#312e81'
+                            50: '#e1f5ee',
+                            100: '#9fe1cb',
+                            200: '#5dcaa5',
+                            500: '#1d9e75',
+                            600: '#168663',
+                            700: '#0f6e56',
+                            800: '#0c5f4c',
+                            900: '#085041'
                         }
                     }
                 }
@@ -41,20 +41,27 @@
 
     <style>
         body {
-            background-color: #FFFFFF;
-            color: #0F172A;
+            background-color: #fcf9f3;
+            color: #444441;
             overflow-x: hidden;
         }
         .glass-nav {
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(252, 249, 243, 0.94);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
         }
         .subtle-grid {
             background-size: 40px 40px;
             background-image: 
-                linear-gradient(to right, rgba(226, 232, 240, 0.5) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(226, 232, 240, 0.5) 1px, transparent 1px);
+                linear-gradient(to right, rgba(211, 209, 199, 0.34) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(211, 209, 199, 0.34) 1px, transparent 1px);
+        }
+        button, a {
+            transition-duration: 180ms;
+        }
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid rgba(29, 158, 117, .26);
+            outline-offset: 2px;
         }
     </style>
 </head>
@@ -68,7 +75,7 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <!-- Brand -->
             <a href="/" class="flex items-center group">
-                <img src="assets/eduexam-logo.jpg" alt="EduExam" class="h-9 w-auto object-contain">
+                <img src="assets/eduexam-logo.png" alt="EduExam" class="h-9 w-auto object-contain">
             </a>
 
             <!-- Links -->
@@ -437,7 +444,7 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6">
             <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-100">
                 <div class="space-y-2 text-center md:text-left">
-                    <img src="assets/eduexam-logo.jpg" alt="EduExam" class="h-8 w-auto object-contain mx-auto md:mx-0">
+                    <img src="assets/eduexam-logo.png" alt="EduExam" class="h-8 w-auto object-contain mx-auto md:mx-0">
                     <p class="text-xs text-slate-500 leading-relaxed max-w-sm">
                         Nền tảng hỗ trợ ra đề thi, ngân hàng câu hỏi và tự động hóa tính điểm trực tuyến.
                     </p>
