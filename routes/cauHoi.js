@@ -27,19 +27,77 @@ router.get('/:maCauHoi', async (req,res)=>{
   if(!item)return res.status(404).json({success:false,message:'Không tìm thấy câu hỏi trong tài khoản.'});
   res.json({success:true,data:{...item,daDungTrongDe:item.soLanDung>0}});
 });
-router.post('/', async(req,res)=>{
-  let {maCauHoi,maMon,doKho,noiDung,dapAn}=req.body||{};
-  if(!maMon||!DO_KHO_HOP_LE.includes(doKho)||!noiDung?.trim()||!dapAn?.trim())return res.status(400).json({success:false,message:'Môn học, độ khó, nội dung và đáp án đúng là bắt buộc.'});
-  if(!(await get('SELECT maMon FROM MonHoc WHERE maMon=?',[maMon])))return res.status(400).json({success:false,message:'Môn học không tồn tại.'});
-  if(!maCauHoi?.trim()){
-    const last=await get('SELECT maCauHoi FROM CauHoi WHERE maMon=? AND accountId=? ORDER BY maCauHoi DESC LIMIT 1',[maMon,req.user.accountId]);
-    const n=last?((parseInt(last.maCauHoi.split('_').pop(),10)||0)+1):1;
-    maCauHoi=`CH_${maMon}_${String(n).padStart(2,'0')}`;
+
+router.post('/', async (req, res) => {
+  let { maCauHoi, maMon, doKho, noiDung, dapAn } = req.body || {};
+
+  if (typeof maCauHoi !== 'string' || !maCauHoi.trim()) {
+    return res.status(400).json({
+      success: false,
+      message: 'Vui lòng nhập mã câu hỏi.'
+    });
   }
-  maCauHoi=maCauHoi.trim();
-  try{await run('INSERT INTO CauHoi(maCauHoi,maMon,doKho,noiDung,dapAn,accountId) VALUES(?,?,?,?,?,?)',[maCauHoi,maMon,doKho,noiDung.trim(),dapAn.trim(),req.user.accountId]);res.status(201).json({success:true,message:'Đã lưu câu hỏi và đáp án đúng.',data:{maCauHoi}});}
-  catch(err){res.status(400).json({success:false,message:err.message.includes('UNIQUE')?'Mã câu hỏi đã tồn tại.':'Không thể lưu câu hỏi.'});}
+
+  maCauHoi = maCauHoi.trim();
+
+  if (
+    !maMon ||
+    !DO_KHO_HOP_LE.includes(doKho) ||
+    typeof noiDung !== 'string' ||
+    !noiDung.trim() ||
+    typeof dapAn !== 'string' ||
+    !dapAn.trim()
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Môn học, độ khó, nội dung và đáp án đúng là bắt buộc.'
+    });
+  }
+
+  try {
+    const monHoc = await get(
+      'SELECT maMon FROM MonHoc WHERE maMon=?',
+      [maMon]
+    );
+
+    if (!monHoc) {
+      return res.status(400).json({
+        success: false,
+        message: 'Môn học không tồn tại.'
+      });
+    }
+
+    await run(
+      `INSERT INTO CauHoi
+        (maCauHoi, maMon, doKho, noiDung, dapAn, accountId)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        maCauHoi,
+        maMon,
+        doKho,
+        noiDung.trim(),
+        dapAn.trim(),
+        req.user.accountId
+      ]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: 'Đã lưu câu hỏi và đáp án đúng.',
+      data: { maCauHoi }
+    });
+  } catch (err) {
+    const trungMa = err.message.includes('UNIQUE');
+
+    return res.status(trungMa ? 400 : 500).json({
+      success: false,
+      message: trungMa
+        ? 'Mã câu hỏi đã tồn tại.'
+        : 'Không thể lưu câu hỏi.'
+    });
+  }
 });
+
 router.put('/:maCauHoi',async(req,res)=>{
   const {maMon,doKho,noiDung,dapAn}=req.body||{}; const id=req.params.maCauHoi;
   const current=await get('SELECT * FROM CauHoi WHERE maCauHoi=? AND accountId=?',[id,req.user.accountId]);
