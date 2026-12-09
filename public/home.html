@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EduExam — Nền tảng Ra đề & Chấm thi Trực tuyến</title>
-    <link rel="icon" type="image/jpeg" href="assets/eduexam-icon.jpg">
+    <link rel="icon" type="image/svg+xml" href="assets/eduexam-icon.svg?v=5">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts -->
@@ -24,14 +24,14 @@
                     },
                     colors: {
                         brand: {
-                            50: '#e1f5ee',
-                            100: '#9fe1cb',
-                            200: '#5dcaa5',
-                            500: '#1d9e75',
-                            600: '#168663',
-                            700: '#0f6e56',
-                            800: '#0c5f4c',
-                            900: '#085041'
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            500: '#b77900',
+                            600: '#9a6700',
+                            700: '#805400',
+                            800: '#664400',
+                            900: '#523600'
                         }
                     }
                 }
@@ -40,6 +40,9 @@
     </script>
 
     <style>
+        .session-check-pending body {
+            visibility: hidden;
+        }
         body {
             background-color: #fcf9f3;
             color: #444441;
@@ -60,10 +63,32 @@
             transition-duration: 180ms;
         }
         button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-            outline: 3px solid rgba(29, 158, 117, .26);
+            outline: 3px solid rgba(217, 154, 0, .26);
             outline-offset: 2px;
         }
     </style>
+    <script>
+        (() => {
+            const token = localStorage.getItem('eduexam-token');
+            if (!token) return;
+
+            document.documentElement.classList.add('session-check-pending');
+            fetch('/api/auth/me', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+                .then((response) => response.json())
+                .then((result) => {
+                    if (result.success && result.data) {
+                        window.location.replace('/app');
+                        return;
+                    }
+                    document.documentElement.classList.remove('session-check-pending');
+                })
+                .catch(() => {
+                    document.documentElement.classList.remove('session-check-pending');
+                });
+        })();
+    </script>
 </head>
 <body class="antialiased selection:bg-brand-600 selection:text-white">
 
@@ -75,7 +100,7 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <!-- Brand -->
             <a href="/" class="flex items-center group">
-                <img src="assets/eduexam-logo.png" alt="EduExam" class="h-9 w-auto object-contain">
+                <img src="assets/eduexam-logo.svg?v=7" alt="EduExam" class="h-9 w-auto object-contain">
             </a>
 
             <!-- Links -->
@@ -318,7 +343,7 @@
                 </div>
 
                 <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
                         <i data-lucide="clock" class="w-5 h-5"></i>
                     </div>
                     <h4 class="font-display font-bold text-base text-slate-900">Tiết kiệm 80% thời gian</h4>
@@ -444,7 +469,7 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6">
             <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-100">
                 <div class="space-y-2 text-center md:text-left">
-                    <img src="assets/eduexam-logo.png" alt="EduExam" class="h-8 w-auto object-contain mx-auto md:mx-0">
+                    <img src="assets/eduexam-logo.svg?v=7" alt="EduExam" class="h-8 w-auto object-contain mx-auto md:mx-0">
                     <p class="text-xs text-slate-500 leading-relaxed max-w-sm">
                         Nền tảng hỗ trợ ra đề thi, ngân hàng câu hỏi và tự động hóa tính điểm trực tuyến.
                     </p>
@@ -487,12 +512,12 @@
             } else if (num >= 8.0) {
                 letter = 'B';
                 rank = 'Giỏi';
-                badgeBg = 'bg-indigo-600';
+                badgeBg = 'bg-amber-600';
                 note = `Điểm ${num.toFixed(1)} thuộc khoảng [8.0 - 8.5]: Đạt loại Giỏi, quy đổi điểm chữ B.`;
             } else if (num >= 7.0) {
                 letter = 'C';
                 rank = 'Khá';
-                badgeBg = 'bg-blue-600';
+                badgeBg = 'bg-amber-600';
                 note = `Điểm ${num.toFixed(1)} thuộc khoảng [7.0 - 7.5]: Đạt loại Khá, quy đổi điểm chữ C.`;
             } else if (num >= 6.0) {
                 letter = 'D';

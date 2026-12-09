@@ -16,12 +16,12 @@ class UC01Controller {
     const tableContainer = document.getElementById('ch-table-container');
 
     if (mode === 'card') {
-      cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-blue-700';
+      cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700';
       tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
       cardContainer.classList.remove('hidden');
       tableContainer.classList.add('hidden');
     } else {
-      tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-blue-700';
+      tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700';
       cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
       tableContainer.classList.remove('hidden');
       cardContainer.classList.add('hidden');
@@ -78,7 +78,7 @@ class UC01Controller {
     }
 
     const subThemes = {
-      'IT001': { border: 'border-t-4 border-t-blue-500', tagBg: 'bg-blue-50 text-blue-700 border-blue-200', glow: 'rgba(59, 130, 246, 0.22)' },
+      'IT001': { border: 'border-t-4 border-t-amber-500', tagBg: 'bg-amber-50 text-amber-700 border-amber-200', glow: 'rgba(217, 154, 0, 0.22)' },
       'IT002': { border: 'border-t-4 border-t-purple-500', tagBg: 'bg-purple-50 text-purple-700 border-purple-200', glow: 'rgba(168, 85, 247, 0.22)' },
       'IT003': { border: 'border-t-4 border-t-emerald-500', tagBg: 'bg-emerald-50 text-emerald-700 border-emerald-200', glow: 'rgba(16, 185, 129, 0.22)' },
       'SE104': { border: 'border-t-4 border-t-amber-500', tagBg: 'bg-amber-50 text-amber-700 border-amber-200', glow: 'rgba(245, 158, 11, 0.22)' }
@@ -91,7 +91,7 @@ class UC01Controller {
       else if (item.doKho === 'Khó') badgeClass = 'badge-hard';
 
       const isLocked = item.daDungTrongDe;
-      const theme = subThemes[item.maMon] || { border: 'border-t-4 border-t-blue-500', tagBg: 'bg-blue-50 text-blue-700 border-blue-200', glow: 'rgba(59, 130, 246, 0.22)' };
+      const theme = subThemes[item.maMon] || { border: 'border-t-4 border-t-amber-500', tagBg: 'bg-amber-50 text-amber-700 border-amber-200', glow: 'rgba(217, 154, 0, 0.22)' };
 
       return `
         <div class="glass-card app-card-lift p-4 flex flex-col justify-between space-y-3 ${theme.border} relative overflow-hidden group">
@@ -110,7 +110,7 @@ class UC01Controller {
             <p class="text-xs text-slate-800 leading-relaxed font-medium line-clamp-4">
               ${this.escapeHtml(item.noiDung)}
             </p>
-            <details class="mt-2 text-xs"><summary class="cursor-pointer text-blue-700 font-bold">Đáp án chuẩn</summary><p class="mt-1 whitespace-pre-line text-slate-600">${this.escapeHtml(item.dapAn || 'Chưa cập nhật đáp án')}</p></details>
+            <details class="mt-2 text-xs"><summary class="cursor-pointer text-amber-700 font-bold">Đáp án chuẩn</summary><p class="mt-1 whitespace-pre-line text-slate-600">${this.escapeHtml(item.dapAn || 'Chưa cập nhật đáp án')}</p></details>
           </div>
 
           <!-- Footer -->
@@ -130,7 +130,7 @@ class UC01Controller {
             </div>
 
             <div class="flex items-center space-x-1">
-              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Sửa câu hỏi"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Sửa câu hỏi"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
               ${isLocked ? `
                 <button onclick="window.uc01.thongBaoKhoa('${item.maCauHoi}', '${item.danhSachMaDe}')" class="p-1.5 text-slate-400 hover:text-amber-600 rounded-lg transition" title="Không thể xóa vì đang dùng trong đề">
                   <i class="fa-solid fa-trash-can text-xs opacity-50"></i>
@@ -181,7 +181,7 @@ class UC01Controller {
           </td>
           <td class="py-3 px-4 text-center">
             <div class="flex items-center justify-center space-x-1">
-              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="p-1 text-blue-600 hover:text-blue-800" title="Sửa câu hỏi"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="p-1 text-amber-600 hover:text-amber-800" title="Sửa câu hỏi"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
               ${isLocked ? `<button onclick="window.uc01.thongBaoKhoa('${item.maCauHoi}', '${item.danhSachMaDe}')" class="p-1 text-slate-400 hover:text-amber-600" title="Không thể xóa vì đang dùng trong đề"><i class="fa-solid fa-lock text-xs"></i></button>` : `<button onclick="window.uc01.xacNhanXoa('${item.maCauHoi}')" class="p-1 text-rose-600 hover:text-rose-800" title="Xóa câu hỏi"><i class="fa-solid fa-trash-can text-xs"></i></button>`}
             </div>
           </td>

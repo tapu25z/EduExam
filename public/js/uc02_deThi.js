@@ -20,12 +20,12 @@ class UC02Controller {
     const tableContainer = document.getElementById('dt-table-container');
 
     if (mode === 'card') {
-      cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-blue-700 transition';
+      cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700 transition';
       tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
       cardContainer.classList.remove('hidden');
       tableContainer.classList.add('hidden');
     } else {
-      tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-blue-700 transition';
+      tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700 transition';
       cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
       tableContainer.classList.remove('hidden');
       cardContainer.classList.add('hidden');
@@ -75,9 +75,9 @@ class UC02Controller {
     const subThemes = {
       'IT001': { 
         img: 'assets/illustrations/sub-it001.svg', 
-        border: 'border-t-4 border-t-blue-500', 
-        badge: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
-        glow: 'rgba(59, 130, 246, 0.25)'
+        border: 'border-t-4 border-t-amber-500',
+        badge: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
+        glow: 'rgba(217, 154, 0, 0.25)'
       },
       'IT002': { 
         img: 'assets/illustrations/sub-it002.svg', 
@@ -93,7 +93,7 @@ class UC02Controller {
       },
       'SE104': { 
         img: 'assets/illustrations/sub-se104.svg', 
-        border: 'border-t-4 border-t-amber-500', 
+        border: 'border-t-4 border-t-amber-500',
         badge: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
         glow: 'rgba(245, 158, 11, 0.25)'
       }
@@ -103,9 +103,9 @@ class UC02Controller {
       const isGraded = item.daCoKetQuaCham;
       const theme = subThemes[item.maMon] || { 
         img: 'assets/illustrations/exam.svg', 
-        border: 'border-t-4 border-t-blue-500', 
-        badge: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
-        glow: 'rgba(59, 130, 246, 0.25)'
+        border: 'border-t-4 border-t-amber-500',
+        badge: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
+        glow: 'rgba(217, 154, 0, 0.25)'
       };
 
       return `
@@ -129,7 +129,7 @@ class UC02Controller {
 
               <!-- Thời lượng thi (iOS Time Pill) -->
               <div class="glass-pill px-2.5 py-1 rounded-full text-xs font-bold text-slate-700 flex items-center space-x-1 shrink-0 shadow-2xs">
-                <i class="fa-regular fa-clock text-blue-500 text-[11px]"></i>
+                <i class="fa-regular fa-clock text-amber-500 text-[11px]"></i>
                 <span>${item.thoiLuong}p</span>
               </div>
             </div>
@@ -164,7 +164,7 @@ class UC02Controller {
 
           <!-- Card Footer Actions -->
           <div class="pt-3 border-t border-slate-100/80 flex items-center justify-between">
-            <button onclick="window.uc04.xemChiTietDe('${item.maDe}')" class="text-xs font-bold text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 shadow-2xs">
+            <button onclick="window.uc04.xemChiTietDe('${item.maDe}')" class="text-xs font-bold text-amber-600 hover:text-white bg-amber-50 hover:bg-amber-600 px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 shadow-2xs">
               <i class="fa-solid fa-eye text-xs"></i>
               <span>Xem & In đề</span>
             </button>
@@ -178,7 +178,7 @@ class UC02Controller {
                   <i class="fa-solid fa-trash-can text-xs opacity-50"></i>
                 </button>
               ` : `
-                <button onclick="window.uc02.openEditModal('${item.maDe}')" class="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition" title="Sửa đề thi">
+                <button onclick="window.uc02.openEditModal('${item.maDe}')" class="p-2 text-amber-600 hover:bg-amber-50 rounded-xl transition" title="Sửa đề thi">
                   <i class="fa-solid fa-pen-to-square text-xs"></i>
                 </button>
                 <button onclick="window.uc02.xacNhanXoa('${item.maDe}')" class="p-2 text-rose-600 hover:bg-rose-50 rounded-xl transition" title="Xóa đề thi">
@@ -218,18 +218,18 @@ class UC02Controller {
             <span class="text-[11px] text-slate-400 block">${item.namHoc}</span>
           </td>
           <td class="py-3 px-4 text-center text-slate-600 font-mono">${item.ngayThi}</td>
-          <td class="py-3 px-4 text-center font-bold font-mono text-blue-700">${item.thoiLuong}p</td>
+          <td class="py-3 px-4 text-center font-bold font-mono text-amber-700">${item.thoiLuong}p</td>
           <td class="py-3 px-4 text-center font-bold text-slate-700">${item.soCauHoi}/5</td>
           <td class="py-3 px-4 text-center">
             ${isGraded ? `<span class="bg-emerald-50 text-emerald-700 text-[10px] px-2 py-0.5 rounded-full font-bold border border-emerald-200">Đã chấm (${item.soBaiCham})</span>` : `<span class="bg-slate-100 text-slate-500 text-[10px] px-2 py-0.5 rounded-full font-medium">Chưa chấm</span>`}
           </td>
           <td class="py-3 px-4 text-center">
             <div class="flex items-center justify-center space-x-1">
-              <button onclick="window.uc04.xemChiTietDe('${item.maDe}')" class="p-1 text-indigo-600 hover:text-indigo-800" title="Xem đề"><i class="fa-solid fa-eye text-xs"></i></button>
+              <button onclick="window.uc04.xemChiTietDe('${item.maDe}')" class="p-1 text-amber-600 hover:text-amber-800" title="Xem đề"><i class="fa-solid fa-eye text-xs"></i></button>
               ${isGraded ? `
                 <button onclick="window.uc02.thongBaoKhoaQD2('${item.maDe}', ${item.soBaiCham})" class="p-1 text-slate-400 hover:text-amber-600"><i class="fa-solid fa-lock text-xs"></i></button>
               ` : `
-                <button onclick="window.uc02.openEditModal('${item.maDe}')" class="p-1 text-blue-600 hover:text-blue-800"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                <button onclick="window.uc02.openEditModal('${item.maDe}')" class="p-1 text-amber-600 hover:text-amber-800"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
                 <button onclick="window.uc02.xacNhanXoa('${item.maDe}')" class="p-1 text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash-can text-xs"></i></button>
               `}
             </div>
@@ -240,7 +240,7 @@ class UC02Controller {
   }
 
   async openCreateModal() {
-    document.getElementById('modal-dt-title').innerHTML = '<i class="fa-solid fa-plus text-blue-600"></i><span>Tạo đề thi mới</span>';
+    document.getElementById('modal-dt-title').innerHTML = '<i class="fa-solid fa-plus text-amber-600"></i><span>Tạo đề thi mới</span>';
     document.getElementById('modal-dt-mode').value = 'create';
     document.getElementById('modal-dt-made').value = '';
     document.getElementById('modal-dt-made').removeAttribute('readonly');
@@ -280,7 +280,7 @@ class UC02Controller {
         return;
       }
 
-      document.getElementById('modal-dt-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-blue-600"></i><span>Chỉnh sửa đề thi</span>';
+      document.getElementById('modal-dt-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-600"></i><span>Chỉnh sửa đề thi</span>';
       document.getElementById('modal-dt-mode').value = 'edit';
       document.getElementById('modal-dt-made').value = item.maDe;
       document.getElementById('modal-dt-made').setAttribute('readonly', 'true');
@@ -352,9 +352,9 @@ class UC02Controller {
 
       return `
         <label class="flex items-start space-x-2.5 p-2 rounded-xl border transition cursor-pointer ${
-          isChecked ? 'bg-blue-50/80 border-blue-300' : 'bg-white border-slate-200 hover:border-slate-300'
+          isChecked ? 'bg-amber-50/80 border-amber-300' : 'bg-white border-slate-200 hover:border-slate-300'
         }">
-          <input type="checkbox" value="${ch.maCauHoi}" ${isChecked ? 'checked' : ''} onchange="window.uc02.toggleQuestion('${ch.maCauHoi}', this.checked)" class="mt-1 text-blue-600 rounded focus:ring-blue-500">
+          <input type="checkbox" value="${ch.maCauHoi}" ${isChecked ? 'checked' : ''} onchange="window.uc02.toggleQuestion('${ch.maCauHoi}', this.checked)" class="mt-1 text-amber-600 rounded focus:ring-amber-500">
           <div class="flex-1 text-xs">
             <div class="flex items-center space-x-2 mb-1">
               <span class="font-mono font-bold text-slate-800">${ch.maCauHoi}</span>

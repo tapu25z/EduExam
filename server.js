@@ -26,6 +26,11 @@ app.get(['/app', '/app.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// Trang cài đặt hồ sơ cá nhân
+app.get('/profile', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'profile.html'));
+});
+
 // Phục vụ tệp tĩnh giao diện người dùng (Frontend)
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -46,11 +51,11 @@ const { router: chamThiRouter } = require('./routes/chamThi');
 const baoCaoRouter = require('./routes/baoCao');
 const metadataRouter = require('./routes/metadata');
 const lopRouter = require('./routes/lop');
-const { router: authRouter, accountsRouter, requireAuth } = require('./middleware_auth');
+const { router: authRouter, accountsRouter, requireAuth, requireLecturer } = require('./middleware_auth');
 
 app.use('/api/auth', authRouter);
 app.use('/api/accounts', accountsRouter);
-app.use('/api', requireAuth);
+app.use('/api', requireAuth, requireLecturer);
 
 app.use('/api/cau-hoi', cauHoiRouter);   // UC01: Soạn câu hỏi & QĐ1
 app.use('/api/de-thi', deThiRouter);     // UC02: Soạn đề thi & QĐ2, UC04: Tra cứu đề thi (BM4)

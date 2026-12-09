@@ -17,6 +17,9 @@ async function migrateDatabase() {
       tenDangNhap TEXT NOT NULL UNIQUE,
       matKhauHash TEXT NOT NULL,
       hoTen TEXT NOT NULL,
+      email TEXT,
+      soDienThoai TEXT,
+      avatarData TEXT,
       vaiTro TEXT NOT NULL CHECK (vaiTro IN ('admin', 'giangvien')) DEFAULT 'giangvien',
       trangThai TEXT NOT NULL CHECK (trangThai IN ('active', 'disabled')) DEFAULT 'active',
       ngayTao TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -26,6 +29,9 @@ async function migrateDatabase() {
   for (const [table, column, type] of [
     ['CauHoi', 'dapAn', "TEXT NOT NULL DEFAULT ''"],
     ['CauHoi', 'accountId', 'INTEGER'],
+    ['TaiKhoan', 'email', 'TEXT'],
+    ['TaiKhoan', 'soDienThoai', 'TEXT'],
+    ['TaiKhoan', 'avatarData', 'TEXT'],
     ['DeThi', 'accountId', 'INTEGER'],
     ['Lop', 'accountId', 'INTEGER'],
     ['DeThi_CauHoi', 'diemToiDa', 'REAL NOT NULL DEFAULT 0']

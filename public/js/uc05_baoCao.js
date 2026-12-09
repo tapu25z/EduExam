@@ -70,14 +70,14 @@ class UC05Controller {
             <span class="font-bold text-slate-800">${item.tenMon}</span>
             <span class="text-[11px] text-slate-400 block font-mono">${item.maMon}</span>
           </td>
-          <td class="py-3 px-4 text-center font-bold text-blue-700">${item.soLuongDeThi}</td>
+          <td class="py-3 px-4 text-center font-bold text-amber-700">${item.soLuongDeThi}</td>
           <td class="py-3 px-4 text-center font-bold text-emerald-700">${item.soLuongBaiCham}</td>
           <td class="py-3 px-4 min-w-[140px]">
             <div class="flex items-center space-x-2">
               <div class="flex-1 liquid-progress-bg h-2.5">
                 <div class="liquid-progress-fill liquid-bar-blue" style="width: ${item.tiLeDeThi}%"></div>
               </div>
-              <span class="font-mono font-bold text-xs text-blue-700 shrink-0 w-12 text-right">
+              <span class="font-mono font-bold text-xs text-amber-700 shrink-0 w-12 text-right">
                 ${item.tiLeDeThiText}
               </span>
             </div>
@@ -104,7 +104,7 @@ class UC05Controller {
     const dataDeThi = chiTiet.map(c => c.soLuongDeThi);
     const dataBaiCham = chiTiet.map(c => c.soLuongBaiCham);
 
-    const colors = ['#2563eb', '#8b5cf6', '#10b981', '#f59e0b'];
+    const colors = ['#d99a00', '#8b5cf6', '#10b981', '#f59e0b'];
 
     // 1. Chart Đề thi (Doughnut)
     const ctxDe = document.getElementById('chart-de-thi')?.getContext('2d');
@@ -145,7 +145,7 @@ class UC05Controller {
           datasets: [{
             label: 'Số lượng bài chấm',
             data: dataBaiCham,
-            backgroundColor: '#0d9488',
+            backgroundColor: '#b77900',
             borderRadius: 8
           }]
         },

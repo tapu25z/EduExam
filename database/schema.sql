@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS TaiKhoan (
     tenDangNhap TEXT NOT NULL UNIQUE,
     matKhauHash TEXT NOT NULL,
     hoTen TEXT NOT NULL,
+    email TEXT,
+    soDienThoai TEXT,
+    avatarData TEXT,
     vaiTro TEXT NOT NULL CHECK (vaiTro IN ('admin', 'giangvien')) DEFAULT 'giangvien',
     trangThai TEXT NOT NULL CHECK (trangThai IN ('active', 'disabled')) DEFAULT 'active',
     ngayTao TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hồ sơ cá nhân • EduExam</title>
+  <link rel="icon" type="image/svg+xml" href="assets/eduexam-icon.svg?v=5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Be Vietnam Pro', 'sans-serif'], display: ['Plus Jakarta Sans', 'sans-serif'] } } } };
+  </script>
+  <style>
+    body { font-family: 'Be Vietnam Pro', sans-serif; background: radial-gradient(ellipse at 5% 0%, #fff3cf 0, transparent 34%), #f8f7f5; }
+    .profile-nav.active { color: #805400; background: #fffbeb; box-shadow: inset 0 0 0 1px #f5dfa1; }
+    .profile-input:focus { border-color: #b77900; box-shadow: 0 0 0 3px rgba(183,121,0,.12); outline: none; }
+    .profile-input { transition: border-color .16s, box-shadow .16s; }
+    @media (max-width: 640px) { .profile-nav { justify-content: center; } }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased">
+  <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+    <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <a href="/app" class="inline-flex items-center rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="Về EduExam">
+        <img src="assets/eduexam-logo.svg?v=7" alt="EduExam" class="h-9 w-auto sm:h-10">
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="/app" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-800"><i class="fa-solid fa-arrow-left"></i>Quay lại</a>
+      </div>
+    </header>
+
+    <div class="mb-6">
+      <p class="mb-2 text-[11px] font-bold uppercase tracking-[.16em] text-amber-700">Tài khoản</p>
+      <h1 class="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Cài đặt hồ sơ</h1>
+      <p class="mt-2 text-sm text-slate-500">Quản lý thông tin cá nhân, mật khẩu và ảnh đại diện của bạn.</p>
+    </div>
+
+    <main class="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <aside class="space-y-4">
+        <section class="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-100 text-sm font-bold text-amber-800 ring-4 ring-amber-50">
+              <span id="profile-initials">EE</span>
+              <img id="profile-avatar" class="absolute inset-0 hidden h-full w-full object-cover" alt="Ảnh đại diện">
+            </div>
+            <div class="min-w-0">
+              <p id="profile-name-summary" class="truncate text-sm font-bold text-slate-900">Đang tải hồ sơ...</p>
+              <p id="profile-role-summary" class="mt-1 text-xs text-slate-500">EduExam</p>
+            </div>
+          </div>
+          <p class="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">Tên đăng nhập <span id="profile-username" class="float-right max-w-[150px] truncate font-semibold text-slate-700">—</span></p>
+        </section>
+
+        <nav class="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:flex-col" aria-label="Cài đặt hồ sơ">
+          <button type="button" data-section="info" onclick="profilePage.showSection('info')" class="profile-nav active inline-flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-xs font-semibold text-slate-600 transition hover:bg-amber-50"><i class="fa-regular fa-id-card w-4 text-center"></i>Thông tin cá nhân</button>
+          <button type="button" data-section="password" onclick="profilePage.showSection('password')" class="profile-nav inline-flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-xs font-semibold text-slate-600 transition hover:bg-amber-50"><i class="fa-solid fa-lock w-4 text-center"></i>Đổi mật khẩu</button>
+          <button type="button" data-section="avatar" onclick="profilePage.showSection('avatar')" class="profile-nav inline-flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-xs font-semibold text-slate-600 transition hover:bg-amber-50"><i class="fa-regular fa-image w-4 text-center"></i>Ảnh đại diện</button>
+        </nav>
+      </aside>
+
+      <section class="min-h-[480px] rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div id="section-info" class="profile-section p-5 sm:p-8">
+          <div class="mb-6 border-b border-slate-100 pb-5">
+            <h2 class="text-lg font-bold text-slate-900">Thông tin cá nhân</h2>
+            <p class="mt-1 text-xs text-slate-500">Cập nhật tên hiển thị và thông tin liên hệ.</p>
+          </div>
+          <form onsubmit="profilePage.saveInfo(event)" class="max-w-xl space-y-5">
+            <label class="block text-xs font-semibold text-slate-700">Họ và tên<input id="profile-fullname" required maxlength="100" class="profile-input mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm"></label>
+            <label class="block text-xs font-semibold text-slate-700">Email<input id="profile-email" type="email" maxlength="160" placeholder="ban@truong.edu.vn" class="profile-input mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal placeholder:text-slate-400"></label>
+            <label class="block text-xs font-semibold text-slate-700">Số điện thoại<input id="profile-phone" type="tel" maxlength="32" placeholder="09xx xxx xxx" class="profile-input mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal placeholder:text-slate-400"></label>
+            <div class="pt-2"><button class="rounded-xl bg-amber-700 px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-amber-800 focus:outline-none focus:ring-4 focus:ring-amber-100"><i class="fa-solid fa-check mr-2"></i>Lưu thay đổi</button></div>
+          </form>
+        </div>
+
+        <div id="section-password" class="profile-section hidden p-5 sm:p-8">
+          <div class="mb-6 border-b border-slate-100 pb-5">
+            <h2 class="text-lg font-bold text-slate-900">Đổi mật khẩu</h2>
+            <p class="mt-1 text-xs text-slate-500">Xác nhận mật khẩu hiện tại trước khi đặt mật khẩu mới.</p>
+          </div>
+          <form id="password-form" onsubmit="profilePage.changePassword(event)" class="max-w-xl space-y-5">
+            <label class="block text-xs font-semibold text-slate-700">Mật khẩu hiện tại<input id="password-current" type="password" required autocomplete="current-password" class="profile-input mt-2 block w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm"></label>
+            <label class="block text-xs font-semibold text-slate-700">Mật khẩu mới<input id="password-new" type="password" required minlength="8" maxlength="128" autocomplete="new-password" class="profile-input mt-2 block w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm"><span class="mt-1.5 block font-normal text-slate-400">Mật khẩu cần ít nhất 8 ký tự.</span></label>
+            <label class="block text-xs font-semibold text-slate-700">Nhập lại mật khẩu mới<input id="password-confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" class="profile-input mt-2 block w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm"></label>
+            <div class="pt-2"><button class="rounded-xl bg-amber-700 px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-amber-800 focus:outline-none focus:ring-4 focus:ring-amber-100"><i class="fa-solid fa-key mr-2"></i>Cập nhật mật khẩu</button></div>
+          </form>
+        </div>
+
+        <div id="section-avatar" class="profile-section hidden p-5 sm:p-8">
+          <div class="mb-6 border-b border-slate-100 pb-5">
+            <h2 class="text-lg font-bold text-slate-900">Ảnh đại diện</h2>
+            <p class="mt-1 text-xs text-slate-500">Chọn ảnh JPG, PNG hoặc WebP. Ảnh sẽ được thu nhỏ tự động.</p>
+          </div>
+          <div class="flex max-w-xl flex-col items-center gap-5 rounded-2xl border border-dashed border-amber-200 bg-amber-50/50 px-5 py-8 text-center">
+            <div class="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-amber-100 text-3xl font-bold text-amber-800 ring-8 ring-white shadow-md">
+              <span id="avatar-preview-initials">EE</span>
+              <img id="avatar-preview" class="absolute inset-0 hidden h-full w-full object-cover" alt="Xem trước ảnh đại diện">
+            </div>
+            <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="profilePage.previewAvatar(event)">
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" onclick="document.getElementById('avatar-file').click()" class="rounded-xl bg-amber-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-amber-800"><i class="fa-solid fa-upload mr-2"></i>Chọn ảnh</button>
+              <button type="button" onclick="profilePage.saveAvatar()" class="rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100">Lưu ảnh</button>
+              <button type="button" onclick="profilePage.saveAvatar(true)" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Xóa ảnh</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="profile-toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 shadow-xl" role="status" aria-live="polite"></div>
+  </div>
+  <script src="js/profile.js"></script>
+</body>
+</html>

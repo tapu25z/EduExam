@@ -195,10 +195,10 @@ class UC03Controller {
     progressBox.innerHTML = `
       <div class="flex items-center justify-between text-xs mb-1.5">
         <span class="font-bold text-slate-700 flex items-center space-x-1.5">
-          <i class="fa-solid fa-list-check text-indigo-600"></i>
+          <i class="fa-solid fa-list-check text-amber-600"></i>
           <span>Tiến độ vào điểm: <strong>${gradedCount}/${totalCount}</strong> sinh viên</span>
         </span>
-        <span class="font-mono font-bold text-xs ${pct === 100 ? 'text-emerald-600' : 'text-indigo-600'}">${pct}%</span>
+        <span class="font-mono font-bold text-xs ${pct === 100 ? 'text-emerald-600' : 'text-amber-600'}">${pct}%</span>
       </div>
       <div class="liquid-progress-bg h-2.5 w-full">
         <div class="liquid-progress-fill ${pct === 100 ? 'liquid-bar-emerald' : 'liquid-bar-blue'}" style="width: ${pct}%"></div>
@@ -258,7 +258,7 @@ class UC03Controller {
                      value="${diemVal}" 
                      placeholder="0 - 10"
                      oninput="window.uc03.onDiemChange('${sv.mssv}', this.value)"
-                     class="w-full p-2.5 text-xs font-mono font-bold text-slate-800 bg-white/90 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-2xs">
+                     class="w-full p-2.5 text-xs font-mono font-bold text-slate-800 bg-white/90 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-2xs">
               <div id="error-${sv.mssv}" class="text-[10px] text-red-600 hidden font-bold mt-0.5">Bội số của 0.5</div>
             </div>
           </td>
@@ -270,7 +270,7 @@ class UC03Controller {
                    id="ghichu-${sv.mssv}" 
                    value="${this.escapeHtml(ghiChuVal)}" 
                    placeholder="Nhận xét bài làm..." 
-                   class="w-full p-2.5 text-xs text-slate-700 bg-white/80 border border-slate-200 rounded-xl focus:border-indigo-400 focus:outline-none">
+                   class="w-full p-2.5 text-xs text-slate-700 bg-white/80 border border-slate-200 rounded-xl focus:border-amber-400 focus:outline-none">
           </td>
           <td class="py-3 px-4 text-center">
             ${diemVal !== '' ? `

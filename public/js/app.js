@@ -207,16 +207,43 @@ class AppController {
     this.user = user;
     const cleanName = (user.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || (user.vaiTro === 'admin' ? 'Quản trị viên' : 'Giảng viên');
     document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('user-name').textContent = cleanName;
+    this.renderUserProfile(user);
     const dashboardName = document.getElementById('dashboard-name');
     if (dashboardName) dashboardName.textContent = cleanName;
     const title = document.getElementById('topbar-title');
     if (title) title.textContent = 'Tổng quan';
-    document.querySelectorAll('.mobile-bottom-nav button[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === 'dashboard'));
+    const isAdmin = user.vaiTro === 'admin';
+    document.querySelectorAll('.mobile-bottom-nav button[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === (isAdmin ? 'taikhoan' : 'dashboard')));
     document.getElementById('user-role').textContent = user.vaiTro === 'admin' ? 'Quản trị viên' : 'Giảng viên';
     document.querySelectorAll('[data-admin-only]').forEach(el => el.classList.toggle('hidden', user.vaiTro !== 'admin'));
+    document.querySelectorAll('[data-lecturer-only]').forEach(el => el.classList.toggle('hidden', isAdmin));
+    if (isAdmin) {
+      this.switchTab('taikhoan');
+      return;
+    }
     await this.taiMetadata();
     await this.taiDashboardStats();
+  }
+
+  renderUserProfile(user = this.user) {
+    if (!user) return;
+    const cleanName = (user.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || 'Giảng viên';
+    const name = document.getElementById('user-name');
+    const role = document.getElementById('user-role');
+    const initials = cleanName.split(/\s+/).filter(Boolean).slice(-2).map(part => part[0]).join('').toUpperCase() || 'EE';
+    if (name) name.textContent = cleanName;
+    if (role) role.textContent = user.vaiTro === 'admin' ? 'Quản trị viên' : 'Giảng viên';
+
+    const avatarInitials = document.getElementById('user-avatar-initials');
+    const avatarImage = document.getElementById('user-avatar-image');
+    if (avatarInitials) avatarInitials.textContent = initials;
+    avatarInitials?.classList.toggle('hidden', Boolean(user.avatarData));
+    if (avatarImage) {
+      avatarImage.classList.toggle('hidden', !user.avatarData);
+      if (user.avatarData) avatarImage.src = user.avatarData;
+      else avatarImage.removeAttribute('src');
+    }
+
   }
 
   async logout() {
@@ -275,6 +302,7 @@ class AppController {
   switchTab(tabName) {
     document.getElementById('mobile-more-menu')?.classList.add('hidden');
     if (tabName === 'taikhoan' && this.user?.vaiTro !== 'admin') return this.toast('Chỉ quản trị viên được quản lý tài khoản.', 'error');
+    if (this.user?.vaiTro === 'admin' && tabName !== 'taikhoan') tabName = 'taikhoan';
     this.currentTab = tabName;
 
     // Cập nhật sidebar active item
@@ -448,7 +476,7 @@ class AppController {
       success: { bg: 'bg-emerald-600', icon: 'fa-circle-check', title: 'Thành công' },
       error: { bg: 'bg-rose-600', icon: 'fa-circle-exmark', title: 'Thông báo' },
       warning: { bg: 'bg-amber-600', icon: 'fa-triangle-exclamation', title: 'Lưu ý' },
-      info: { bg: 'bg-blue-600', icon: 'fa-circle-info', title: 'Thông báo' }
+      info: { bg: 'bg-amber-600', icon: 'fa-circle-info', title: 'Thông báo' }
     }[type] || { bg: 'bg-slate-700', icon: 'fa-bell', title: 'Thông báo' };
 
     toast.className = `toast ${config.bg} text-white px-4 py-3 rounded-2xl shadow-xl flex items-start space-x-3 text-xs border border-white/20`;

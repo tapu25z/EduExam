@@ -27,6 +27,10 @@ function requireAdmin(req, res, next) {
   if (req.user?.vaiTro !== 'admin') return res.status(403).json({ success: false, message: 'Chức năng này chỉ dành cho quản trị viên.' });
   next();
 }
+function requireLecturer(req, res, next) {
+  if (req.user?.vaiTro !== 'giangvien') return res.status(403).json({ success: false, message: 'Chức năng này chỉ dành cho giảng viên.' });
+  next();
+}
 async function login(req, res) {
   const { tenDangNhap, matKhau } = req.body || {};
   if (!tenDangNhap || !matKhau) return res.status(400).json({ success: false, message: 'Nhập tên đăng nhập và mật khẩu.' });
@@ -36,7 +40,15 @@ async function login(req, res) {
   }
   const token = crypto.randomBytes(32).toString('hex');
   const cleanHoTen = (account.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || (account.vaiTro === 'admin' ? 'Quản trị viên' : 'Giảng viên');
-  const user = { accountId: account.accountId, tenDangNhap: account.tenDangNhap, hoTen: cleanHoTen, vaiTro: account.vaiTro };
+  const user = {
+    accountId: account.accountId,
+    tenDangNhap: account.tenDangNhap,
+    hoTen: cleanHoTen,
+    vaiTro: account.vaiTro,
+    email: account.email || '',
+    soDienThoai: account.soDienThoai || '',
+    avatarData: account.avatarData || null
+  };
   sessions.set(token, { user, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
   res.json({ success: true, token, user });
 }
@@ -55,7 +67,15 @@ async function register(req, res) {
     cleanUsername, encoded, hoTen.trim(), 'giangvien', 'active'
   ]);
   const token = crypto.randomBytes(32).toString('hex');
-  const user = { accountId: result.lastID, tenDangNhap: cleanUsername, hoTen: hoTen.trim(), vaiTro: 'giangvien' };
+  const user = {
+    accountId: result.lastID,
+    tenDangNhap: cleanUsername,
+    hoTen: hoTen.trim(),
+    vaiTro: 'giangvien',
+    email: '',
+    soDienThoai: '',
+    avatarData: null
+  };
   sessions.set(token, { user, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
   res.status(201).json({ success: true, message: 'Đăng ký tài khoản thành công.', token, user });
 }
@@ -63,7 +83,71 @@ async function register(req, res) {
 const router = require('express').Router();
 router.post('/login', (req, res, next) => login(req, res).catch(next));
 router.post('/register', (req, res, next) => register(req, res).catch(next));
-router.get('/me', requireAuth, (req, res) => res.json({ success: true, data: req.user }));
+router.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    const user = await get(
+      'SELECT accountId, tenDangNhap, hoTen, vaiTro, email, soDienThoai, avatarData FROM TaiKhoan WHERE accountId = ?',
+      [req.user.accountId]
+    );
+    if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
+    user.email ||= '';
+    user.soDienThoai ||= '';
+    user.avatarData ||= null;
+    Object.assign(req.user, user);
+    res.json({ success: true, data: req.user });
+  } catch (err) { next(err); }
+});
+router.put('/profile', requireAuth, async (req, res, next) => {
+  try {
+    const { hoTen, email = '', soDienThoai = '' } = req.body || {};
+    if (typeof hoTen !== 'string' || !hoTen.trim() || hoTen.trim().length > 100) {
+      return res.status(400).json({ success: false, message: 'Họ tên cần từ 1 đến 100 ký tự.' });
+    }
+    if (typeof email !== 'string' || email.length > 160 || (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+      return res.status(400).json({ success: false, message: 'Địa chỉ email chưa hợp lệ.' });
+    }
+    if (typeof soDienThoai !== 'string' || soDienThoai.length > 32 || (soDienThoai.trim() && !/^[+\d() .-]{7,32}$/.test(soDienThoai.trim()))) {
+      return res.status(400).json({ success: false, message: 'Số điện thoại chưa hợp lệ.' });
+    }
+
+    let avatarData = req.user.avatarData || null;
+    if (Object.hasOwn(req.body || {}, 'avatarData')) {
+      avatarData = req.body.avatarData;
+      if (avatarData !== null && (typeof avatarData !== 'string' || avatarData.length > 80000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(avatarData))) {
+        return res.status(400).json({ success: false, message: 'Ảnh đại diện không hợp lệ hoặc quá lớn.' });
+      }
+    }
+
+    const profile = {
+      ...req.user,
+      hoTen: hoTen.trim(),
+      email: email.trim(),
+      soDienThoai: soDienThoai.trim(),
+      avatarData
+    };
+    await run(
+      'UPDATE TaiKhoan SET hoTen = ?, email = ?, soDienThoai = ?, avatarData = ? WHERE accountId = ?',
+      [profile.hoTen, profile.email, profile.soDienThoai, avatarData, req.user.accountId]
+    );
+    Object.assign(req.user, profile);
+    res.json({ success: true, message: 'Đã lưu thông tin hồ sơ.', data: req.user });
+  } catch (err) { next(err); }
+});
+router.post('/change-password', requireAuth, async (req, res, next) => {
+  try {
+    const { matKhauHienTai, matKhauMoi } = req.body || {};
+    const account = await get('SELECT matKhauHash FROM TaiKhoan WHERE accountId = ?', [req.user.accountId]);
+    if (!account || !verifyPassword(matKhauHienTai, account.matKhauHash)) {
+      return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại chưa đúng.' });
+    }
+    if (typeof matKhauMoi !== 'string' || matKhauMoi.length < 8 || matKhauMoi.length > 128) {
+      return res.status(400).json({ success: false, message: 'Mật khẩu mới cần từ 8 đến 128 ký tự.' });
+    }
+    const { encoded } = hashPassword(matKhauMoi);
+    await run('UPDATE TaiKhoan SET matKhauHash = ? WHERE accountId = ?', [encoded, req.user.accountId]);
+    res.json({ success: true, message: 'Đã đổi mật khẩu.' });
+  } catch (err) { next(err); }
+});
 router.post('/logout', requireAuth, (req, res) => {
   sessions.delete((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   res.json({ success: true });
@@ -98,4 +182,4 @@ accountsRouter.put('/:id', async (req, res) => {
   res.json({ success: true, message: 'Đã cập nhật tài khoản. Các phiên đăng nhập cũ đã bị thu hồi.' });
 });
 
-module.exports = { router, accountsRouter, requireAuth, requireAdmin, hashPassword, verifyPassword };
+module.exports = { router, accountsRouter, requireAuth, requireAdmin, requireLecturer, hashPassword, verifyPassword };

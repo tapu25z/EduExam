@@ -99,7 +99,7 @@ class UC04Controller {
       return `
         <tr class="hover:bg-slate-50/75 transition">
           <td class="py-3 px-4 text-center font-mono text-slate-400">${idx + 1}</td>
-          <td class="py-3 px-4 font-mono font-bold text-blue-700">${dt.maDe}</td>
+          <td class="py-3 px-4 font-mono font-bold text-amber-700">${dt.maDe}</td>
           <td class="py-3 px-4">
             <span class="font-bold text-slate-800">${dt.tenMon}</span>
             <span class="text-[11px] text-slate-400 block">${dt.maMon} • ${dt.hocKy} • ${dt.namHoc}</span>
@@ -110,7 +110,7 @@ class UC04Controller {
           <td class="py-3 px-4 text-center">${gradedBadge}</td>
           <td class="py-3 px-4 text-center">
             <div class="flex items-center justify-center space-x-2">
-              <button onclick="window.uc04.xemChiTietDe('${dt.maDe}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 px-2.5 py-1 rounded-lg text-xs font-bold transition border border-blue-200 flex items-center space-x-1">
+              <button onclick="window.uc04.xemChiTietDe('${dt.maDe}')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 px-2.5 py-1 rounded-lg text-xs font-bold transition border border-amber-200 flex items-center space-x-1">
                 <i class="fa-solid fa-eye text-[11px]"></i>
                 <span>Xem đề</span>
               </button>
@@ -169,7 +169,7 @@ class UC04Controller {
           <div class="flex justify-between items-start text-xs text-slate-600 mb-3 uppercase tracking-wider font-sans">
             <div>
               <p class="font-bold text-slate-800">ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH</p>
-              <p class="font-bold text-blue-900">TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN</p>
+              <p class="font-bold text-amber-900">TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN</p>
             </div>
             <div class="text-right">
               <p class="font-bold text-slate-800">ĐỀ THI KẾT THÚC HỌC PHẦN</p>
