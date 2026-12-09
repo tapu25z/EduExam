@@ -1,671 +1,430 @@
-<!DOCTYPE html>
-<html lang="vi" class="scroll-smooth">
+<!doctype html>
+<html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduExam — Nền tảng Ra đề & Chấm thi Trực tuyến</title>
-    <link rel="icon" type="image/svg+xml" href="assets/eduexam-icon.svg?v=5">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f5">
+  <meta name="description" content="EduExam hỗ trợ quản lý tổ chức, môn học, lớp học, câu hỏi, đề thi, chấm điểm và báo cáo khảo thí.">
+  <title>EduExam — Quản lý khảo thí</title>
+  <link rel="icon" type="image/svg+xml" href="assets/eduexam-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme:light; --ink:#202820; --muted:#68736a; --line:#e5e8df; --paper:#f8f8f4; --white:#fff; --brand:#9a6700; --brand-bg:#fff5d9; --green:#37634d; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.65 'Be Vietnam Pro',sans-serif; }
+    a { color:inherit; text-decoration:none; }
+    a:focus-visible { outline:3px solid #d9a632; outline-offset:3px; border-radius:8px; }
+    .wrap { width:min(1120px, calc(100% - 48px)); margin-inline:auto; }
+    .topbar { position:sticky; top:0; z-index:5; height:76px; border-bottom:1px solid rgba(224,228,218,.85); background:rgba(250,250,247,.9); backdrop-filter:blur(16px); }
+    .topbar-inner { display:flex; align-items:center; justify-content:space-between; height:100%; gap:26px; }
+    .logo { display:flex; align-items:center; flex:0 0 auto; }
+    .logo img { display:block; width:150px; height:auto; }
+    nav { display:flex; align-items:center; gap:30px; color:var(--muted); font-size:13px; font-weight:600; }
+    nav a { padding:8px 0; }
+    nav a:hover { color:var(--ink); }
+    .actions { display:flex; align-items:center; gap:10px; }
+    .button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 18px; border:1px solid #dfe3d9; border-radius:10px; background:var(--white); font-size:14px; font-weight:700; transition:background .18s,border-color .18s,transform .18s,box-shadow .18s; }
+    .button:hover { transform:translateY(-2px); border-color:#c5ccbe; box-shadow:0 8px 18px rgba(40,54,41,.08); }
+    .button.primary { color:#fff; background:#253b2d; border-color:#253b2d; box-shadow:0 8px 18px rgba(37,59,45,.14); }
+    .button.primary:hover { background:#31533c; }
+    .hero { --spot-x:82%; --spot-y:24%; position:relative; isolation:isolate; overflow:hidden; padding:82px 0 76px; background:radial-gradient(ellipse at 85% 20%,rgba(239,214,149,.25),transparent 33%),linear-gradient(180deg,#fbfaf6 0%,#f5f5ef 100%); border-bottom:1px solid var(--line); }
+    .hero::before { content:""; position:absolute; z-index:-1; width:500px; height:500px; right:-160px; top:-210px; border:1px solid rgba(154,103,0,.12); border-radius:50%; box-shadow:0 0 0 42px rgba(154,103,0,.025),0 0 0 84px rgba(154,103,0,.02); animation:halo-drift 16s ease-in-out infinite alternate; }
+    .hero::after { content:""; position:absolute; z-index:-1; inset:0; background:radial-gradient(440px circle at var(--spot-x) var(--spot-y),rgba(255,255,255,.78),transparent 72%); opacity:.72; pointer-events:none; transition:opacity .3s; }
+    @keyframes halo-drift { from { transform:translate3d(0,0,0) scale(1); } to { transform:translate3d(-24px,18px,0) scale(1.06); } }
+    @keyframes rise-in { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes float-gently { 0%,100% { translate:0 0; } 50% { translate:0 -8px; } }
+    .hero-copy > * { animation:rise-in .65s both; }
+    .hero-copy > :nth-child(2) { animation-delay:70ms; }
+    .hero-copy > :nth-child(3) { animation-delay:140ms; }
+    .hero-copy > :nth-child(4) { animation-delay:210ms; }
+    .hero-copy > :nth-child(5) { animation-delay:280ms; }
+    .hero-layout { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr); align-items:center; gap:56px; }
+    .hero-copy { max-width:650px; }
+    .eyebrow { display:flex; align-items:center; gap:9px; margin:0 0 16px; color:var(--brand); font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:22px; height:2px; border-radius:2px; background:#c18a22; }
+    h1,h2,h3 { font-family:'Plus Jakarta Sans','Be Vietnam Pro',sans-serif; line-height:1.22; }
+    h1 { max-width:660px; margin:0; font-size:clamp(38px,5.3vw,62px); letter-spacing:-.055em; }
+    h1 span { color:#9a6700; }
+    .lead { max-width:610px; margin:22px 0 0; color:#667169; font-size:17px; line-height:1.8; }
+    .hero-actions { display:flex; flex-wrap:wrap; gap:11px; margin-top:29px; }
+    .note { display:flex; align-items:center; gap:8px; margin:19px 0 0; color:#778078; font-size:12px; }
+    .note::before { content:"✓"; display:inline-grid; width:19px; height:19px; place-items:center; border-radius:50%; background:#e4eee4; color:var(--green); font-size:11px; font-weight:800; }
+    .workflow { --tilt-x:1deg; --tilt-y:0deg; position:relative; padding:23px; border:1px solid rgba(222,227,216,.95); border-radius:22px; background:rgba(255,255,255,.86); box-shadow:0 28px 70px rgba(50,63,49,.12),0 3px 8px rgba(50,63,49,.04); transform:perspective(1000px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x)); transform-style:preserve-3d; transition:transform .22s ease-out,box-shadow .25s; animation:float-gently 7s ease-in-out 1s infinite; will-change:transform; }
+    .workflow:hover { box-shadow:0 36px 80px rgba(50,63,49,.17),0 5px 12px rgba(50,63,49,.06); }
+    .workflow::before { content:""; position:absolute; z-index:0; inset:0; border-radius:inherit; background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.7) 47%,transparent 63%); background-size:220% 100%; opacity:0; pointer-events:none; animation:surface-sheen 7s ease-in-out 1.5s infinite; }
+    .workflow > * { position:relative; z-index:1; }
+    @keyframes surface-sheen { 0%,55% { background-position:150% 0; opacity:0; } 65% { opacity:.8; } 82%,100% { background-position:-40% 0; opacity:0; } }
+    .workflow::after { content:""; position:absolute; z-index:-1; inset:18px -15px -15px 18px; border:1px solid rgba(154,103,0,.2); border-radius:22px; }
+    .window-head { display:flex; align-items:center; justify-content:space-between; padding-bottom:19px; border-bottom:1px solid #edf0e9; }
+    .window-brand { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:800; }
+    .window-mark { display:grid; width:34px; height:34px; place-items:center; border-radius:11px; background:#fff3d0; color:#966100; }
+    .window-mark svg { width:19px; height:19px; }
+    .window-tag { display:flex; align-items:center; gap:6px; padding:6px 9px; border-radius:99px; background:#edf4ec; color:#416b4f; font-size:10px; font-weight:700; }
+    .window-tag::before { content:""; width:6px; height:6px; border-radius:50%; background:#5a9669; box-shadow:0 0 0 0 rgba(90,150,105,.35); animation:status-pulse 2.4s ease-out infinite; }
+    @keyframes status-pulse { 70%,100% { box-shadow:0 0 0 6px rgba(90,150,105,0); } }
+    .window-label { margin:20px 0 9px; color:#838b80; font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .workflow-line { display:grid; grid-template-columns:1fr 20px 1fr; align-items:center; gap:8px; }
+    .workflow-node { padding:12px 13px; border:1px solid #e8ebe4; border-radius:11px; background:#fbfcf9; }
+    .workflow-node small { display:block; color:#858d82; font-size:10px; }
+    .workflow-node strong { display:block; margin-top:2px; font-size:12px; }
+    .workflow-arrow { color:#a5ada1; text-align:center; }
+    .module-list { display:grid; gap:9px; margin-top:15px; }
+    .module { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #edf0e9; border-radius:12px; background:#fff; transition:transform .2s,border-color .2s,box-shadow .2s; }
+    @keyframes module-arrive { from { opacity:0; translate:22px 0; } to { opacity:1; translate:0 0; } }
+    .module-list .module { animation:module-arrive .72s cubic-bezier(.2,.75,.2,1) both; }
+    .module-list .module:nth-child(1) { animation-delay:.55s; }
+    .module-list .module:nth-child(2) { animation-delay:.75s; }
+    .module-list .module:nth-child(3) { animation-delay:.95s; }
+    .module:hover { transform:translateX(4px); border-color:#dce5d8; box-shadow:0 7px 16px rgba(47,71,51,.07); }
+    .module-icon { display:grid; width:36px; height:36px; flex:0 0 auto; place-items:center; border-radius:11px; background:#f1f4ed; color:#47644d; }
+    .module-icon.gold { background:#fff5dc; color:#9a6700; }
+    .module-icon svg { width:18px; height:18px; }
+    .module-copy { min-width:0; flex:1; }
+    .module-copy strong { display:block; font-size:12px; }
+    .module-copy span { display:block; margin-top:2px; color:#879087; font-size:10px; }
+    .module-index { color:#a1a99e; font-size:10px; font-weight:700; }
+    section { padding:80px 0; scroll-margin-top:92px; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:30px; margin-bottom:30px; }
+    .section-head-main { max-width:630px; }
+    .section-head .eyebrow { margin-bottom:12px; }
+    .section-head h2 { margin:0; font-size:clamp(27px,3.5vw,39px); letter-spacing:-.04em; }
+    .section-head p { max-width:360px; margin:0 0 3px; color:var(--muted); font-size:14px; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    .card { position:relative; min-height:210px; overflow:hidden; padding:25px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,#fff,#fcfcf9); box-shadow:0 5px 18px rgba(37,50,39,.035); transition:transform .2s,box-shadow .2s,border-color .2s; }
+    .card:hover { transform:translateY(-4px); border-color:#d4dbce; box-shadow:0 16px 30px rgba(37,50,39,.08); }
+    .card::after { content:""; position:absolute; width:120px; height:120px; right:-70px; bottom:-70px; border:1px solid #edf0e9; border-radius:50%; box-shadow:0 0 0 15px #fafbf8; }
+    .card .number { display:grid; width:42px; height:42px; place-items:center; margin-bottom:22px; border:1px solid #f0e2bf; border-radius:13px; background:#fff8e7; color:#9a6700; font-size:14px; font-weight:800; }
+    .card .number { transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s; }
+    .card:hover .number { transform:rotate(-10deg) scale(1.12); box-shadow:0 7px 14px rgba(154,103,0,.14); }
+    .card:nth-child(2) .number { border-color:#dce8dd; background:#eff5ef; color:#416b4f; }
+    .card:nth-child(3) .number { border-color:#e3e0f1; background:#f3f1fa; color:#66558d; }
+    .card h3 { margin:0 0 9px; font-size:17px; letter-spacing:-.02em; }
+    .card p { max-width:300px; margin:0; color:var(--muted); font-size:13px; line-height:1.75; }
+    .roles { position:relative; overflow:hidden; background:#eef2eb; border-block:1px solid #e0e7dc; }
+    .roles::before { content:""; position:absolute; width:360px; height:360px; top:-230px; left:-180px; border:1px solid rgba(55,99,77,.12); border-radius:50%; box-shadow:0 0 0 35px rgba(55,99,77,.025),0 0 0 70px rgba(55,99,77,.02); }
+    .role-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .role-card { display:flex; gap:17px; min-height:170px; padding:25px; border:1px solid #dfe6dc; border-radius:16px; background:rgba(255,255,255,.82); box-shadow:0 8px 24px rgba(44,66,48,.04); }
+    .role-icon { display:grid; width:46px; height:46px; flex:0 0 auto; place-items:center; border-radius:14px; background:#eef4ea; color:#416b4f; }
+    .role-card:nth-child(2) .role-icon { background:#fff4dc; color:#966100; }
+    .role-icon svg { width:22px; height:22px; }
+    .role-icon svg { transition:transform .28s cubic-bezier(.2,.8,.2,1); }
+    .role-card:hover .role-icon svg { transform:translateY(-2px) rotate(-7deg) scale(1.08); }
+    .role-card h3 { margin:3px 0 9px; font-size:17px; }
+    .role-card p { margin:0; color:var(--muted); font-size:13px; line-height:1.75; }
+    .role-card { transition:transform .22s,box-shadow .22s,border-color .22s; }
+    .role-card:hover { transform:translateY(-4px); border-color:#cbd8c9; box-shadow:0 16px 30px rgba(44,66,48,.09); }
+    .closing { padding:65px 0; }
+    .closing-inner { position:relative; display:flex; align-items:center; justify-content:space-between; gap:28px; overflow:hidden; padding:36px 40px; border:1px solid #294432; border-radius:20px; background:radial-gradient(ellipse at 88% 20%,rgba(194,153,73,.22),transparent 35%),linear-gradient(120deg,#253c2d,#314b38); box-shadow:0 18px 40px rgba(37,60,45,.15); color:#fff; }
+    .closing-inner::after { content:""; position:absolute; width:280px; height:280px; right:-90px; bottom:-230px; border:1px solid rgba(255,255,255,.17); border-radius:50%; box-shadow:0 0 0 25px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025); }
+    .closing h2 { margin:0; font-size:25px; letter-spacing:-.03em; }
+    .closing p { margin:8px 0 0; color:#d8e1d8; font-size:14px; }
+    .closing-actions { margin:0; }
+    .closing .button { position:relative; z-index:1; border-color:rgba(255,255,255,.32); background:rgba(255,255,255,.09); color:#fff; }
+    .closing .button.primary { border-color:#fff; background:#fff; color:#263d2e; box-shadow:none; }
+    .site-footer { position:relative; overflow:hidden; padding:54px 0 20px; background:#20372a; color:#dce5dc; }
+    .site-footer::before { content:""; position:absolute; width:500px; height:500px; right:-220px; top:-330px; border:1px solid rgba(255,255,255,.12); border-radius:50%; box-shadow:0 0 0 40px rgba(255,255,255,.025),0 0 0 80px rgba(255,255,255,.02); pointer-events:none; }
+    .footer-main { position:relative; display:grid; grid-template-columns:1.3fr .7fr 1.15fr; gap:56px; padding-bottom:40px; }
+    .footer-brand { max-width:330px; }
+    .footer-logo { display:inline-flex; align-items:center; gap:11px; color:#fff; font-family:'Plus Jakarta Sans','Be Vietnam Pro',sans-serif; font-size:20px; font-weight:800; letter-spacing:-.04em; }
+    .footer-logo img { width:35px; height:35px; }
+    .footer-brand p { margin:14px 0 0; color:#bac9bc; font-size:13px; line-height:1.8; }
+    .footer-heading { margin:4px 0 15px; color:#9eae9f; font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+    .footer-links { display:grid; justify-items:start; gap:10px; }
+    .footer-links a { color:#e1e9e1; font-size:13px; transition:color .18s,transform .18s; }
+    .footer-links a:hover { color:#f3ce79; transform:translateX(3px); }
+    .contact-card { display:flex; align-items:flex-start; gap:13px; padding:16px; border:1px solid rgba(255,255,255,.14); border-radius:14px; background:rgba(255,255,255,.055); transition:background .2s,border-color .2s,transform .2s; }
+    .contact-card:hover { transform:translateY(-2px); border-color:rgba(243,206,121,.42); background:rgba(255,255,255,.09); }
+    .contact-icon { display:grid; width:38px; height:38px; flex:0 0 auto; place-items:center; border-radius:11px; background:rgba(243,206,121,.13); color:#f3ce79; }
+    .contact-icon svg { width:18px; height:18px; }
+    .contact-meta { display:block; margin-bottom:4px; color:#aebdaf; font-size:11px; }
+    .contact-email { color:#fff; font-size:14px; font-weight:700; overflow-wrap:anywhere; }
+    .footer-bottom { position:relative; display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:17px; border-top:1px solid rgba(255,255,255,.13); color:#9eae9f; font-size:11px; }
+    .footer-bottom p { margin:0; }
+    html.motion-ready .reveal { opacity:0; translate:0 20px; transition:opacity .65s cubic-bezier(.2,.7,.2,1),translate .65s cubic-bezier(.2,.7,.2,1); transition-delay:var(--reveal-delay,0ms); }
+    html.motion-ready .reveal.is-visible { opacity:1; translate:0 0; }
+    @media (max-width:850px) {
+      .hero { padding:64px 0; }
+      .hero-layout { grid-template-columns:1fr; gap:44px; }
+      .hero-copy { max-width:740px; }
+      .workflow { width:min(100%,560px); margin-inline:auto; }
+      .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .section-head { align-items:flex-start; flex-direction:column; gap:10px; }
+      .section-head p { max-width:580px; }
+      .topbar-inner { gap:18px; }
+      .logo img { width:132px; }
+      nav { gap:19px; }
+      .actions .button { padding-inline:14px; }
+      .footer-main { grid-template-columns:1fr 1fr; gap:32px; }
+      .footer-brand { grid-column:1 / -1; }
+    }
+    @media (max-width:720px) {
+      .topbar { height:auto; min-height:68px; }
+      .topbar-inner { flex-wrap:wrap; gap:8px 14px; padding:12px 0; }
+      .topbar .logo img { width:125px; }
+      .topbar nav { order:3; width:100%; justify-content:flex-start; gap:23px; padding:3px 0 0; font-size:12px; }
+      .actions { gap:7px; margin-left:auto; }
+      .actions .button { min-height:38px; padding:7px 11px; font-size:12px; white-space:nowrap; }
+    }
+    @media (max-width:620px) {
+      .wrap { width:min(100% - 34px,560px); }
+      .topbar { height:auto; min-height:68px; }
+      .topbar-inner { flex-wrap:wrap; gap:8px 14px; padding:12px 0; }
+      .logo img { width:125px; }
+      nav { order:3; width:100%; gap:23px; padding:3px 0 0; font-size:12px; }
+      .actions { gap:7px; }
+      .actions .button { min-height:38px; padding:7px 11px; font-size:12px; }
+      .hero { padding:50px 0 56px; }
+      h1 { font-size:clamp(37px,11vw,52px); }
+      .lead { margin-top:17px; font-size:15px; }
+      .hero-actions { margin-top:22px; }
+      .hero-actions .button { flex:1; }
+      .note { align-items:flex-start; font-size:11px; }
+      .workflow { padding:17px; border-radius:18px; }
+      .workflow::after { inset:12px -8px -9px 12px; border-radius:18px; }
+      .workflow-line { grid-template-columns:1fr 14px 1fr; gap:5px; }
+      .workflow-node { padding:10px; }
+      section { padding:58px 0; }
+      .section-head { margin-bottom:22px; }
+      .grid,.role-grid { grid-template-columns:1fr; }
+      .card { min-height:0; padding:21px; }
+      .card .number { margin-bottom:15px; }
+      .role-card { min-height:0; padding:21px; }
+      .closing { padding:42px 0; }
+      .closing-inner { align-items:flex-start; flex-direction:column; padding:26px 23px; }
+      .closing h2 { font-size:22px; }
+      .footer-inner { align-items:flex-start; flex-direction:column; }
+      .footer-main { grid-template-columns:1fr; gap:27px; padding-bottom:28px; }
+      .footer-brand { grid-column:auto; }
+      .footer-bottom { align-items:flex-start; flex-direction:column; gap:6px; }
+    }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+  </style>
+  <script>
+    (() => {
+      const token = localStorage.getItem('eduexam-token');
+      if (!token) return;
+      fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then((response) => response.json())
+        .then((result) => { if (result.success && result.data) window.location.replace('/app'); })
+        .catch(() => {});
+    })();
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const items = document.querySelectorAll('.reveal');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion || !('IntersectionObserver' in window)) {
+        items.forEach((item) => item.classList.add('is-visible'));
+      } else {
+        document.documentElement.classList.add('motion-ready');
+        const observer = new IntersectionObserver((entries, currentObserver) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-visible');
+            currentObserver.unobserve(entry.target);
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+        items.forEach((item, index) => {
+          item.style.setProperty('--reveal-delay', `${Math.min(index % 3, 2) * 90}ms`);
+          observer.observe(item);
+        });
+      }
 
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Be Vietnam Pro', 'sans-serif'],
-                        display: ['Plus Jakarta Sans', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#fffbeb',
-                            100: '#fef3c7',
-                            200: '#fde68a',
-                            500: '#b77900',
-                            600: '#9a6700',
-                            700: '#805400',
-                            800: '#664400',
-                            900: '#523600'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        .session-check-pending body {
-            visibility: hidden;
-        }
-        body {
-            background-color: #fcf9f3;
-            color: #444441;
-            overflow-x: hidden;
-        }
-        .glass-nav {
-            background: rgba(252, 249, 243, 0.94);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-        }
-        .subtle-grid {
-            background-size: 40px 40px;
-            background-image: 
-                linear-gradient(to right, rgba(211, 209, 199, 0.34) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(211, 209, 199, 0.34) 1px, transparent 1px);
-        }
-        button, a {
-            transition-duration: 180ms;
-        }
-        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-            outline: 3px solid rgba(217, 154, 0, .26);
-            outline-offset: 2px;
-        }
-    </style>
-    <script>
-        (() => {
-            const token = localStorage.getItem('eduexam-token');
-            if (!token) return;
-
-            document.documentElement.classList.add('session-check-pending');
-            fetch('/api/auth/me', {
-                headers: { 'Authorization': `Bearer ${token}` }
-            })
-                .then((response) => response.json())
-                .then((result) => {
-                    if (result.success && result.data) {
-                        window.location.replace('/app');
-                        return;
-                    }
-                    document.documentElement.classList.remove('session-check-pending');
-                })
-                .catch(() => {
-                    document.documentElement.classList.remove('session-check-pending');
-                });
-        })();
-    </script>
+      if (reducedMotion || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+      const hero = document.querySelector('.hero');
+      const workflow = document.querySelector('.workflow');
+      hero?.addEventListener('pointermove', (event) => {
+        const bounds = hero.getBoundingClientRect();
+        hero.style.setProperty('--spot-x', `${((event.clientX - bounds.left) / bounds.width) * 100}%`);
+        hero.style.setProperty('--spot-y', `${((event.clientY - bounds.top) / bounds.height) * 100}%`);
+      });
+      hero?.addEventListener('pointerleave', () => {
+        hero.style.setProperty('--spot-x', '82%');
+        hero.style.setProperty('--spot-y', '24%');
+      });
+      workflow?.addEventListener('pointermove', (event) => {
+        const bounds = workflow.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+        workflow.style.setProperty('--tilt-x', `${1 + x * 8}deg`);
+        workflow.style.setProperty('--tilt-y', `${-y * 7}deg`);
+      });
+      workflow?.addEventListener('pointerleave', () => {
+        workflow.style.setProperty('--tilt-x', '1deg');
+        workflow.style.setProperty('--tilt-y', '0deg');
+      });
+    });
+  </script>
 </head>
-<body class="antialiased selection:bg-brand-600 selection:text-white">
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="logo" href="/" aria-label="EduExam — Trang chủ"><img src="assets/eduexam-logo.svg" alt="EduExam"></a>
+      <nav aria-label="Điều hướng chính">
+        <a href="#tinh-nang">Tính năng</a>
+        <a href="#vai-tro">Vai trò</a>
+        <a href="#lien-he">Liên hệ</a>
+      </nav>
+      <div class="actions">
+        <a class="button" href="/login">Đăng nhập</a>
+        <a class="button primary" href="/login?tab=register">Tạo tài khoản</a>
+      </div>
+    </div>
+  </header>
 
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
-
-    <!-- ================= 1. NAVBAR THƯƠNG MẠI ================= -->
-    <header class="sticky top-0 z-40 glass-nav border-b border-slate-100">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <!-- Brand -->
-            <a href="/" class="flex items-center group">
-                <img src="assets/eduexam-logo.svg?v=7" alt="EduExam" class="h-9 w-auto object-contain">
-            </a>
-
-            <!-- Links -->
-            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-500">
-                <a href="#tinh-nang" class="hover:text-slate-900 transition-colors">Tính năng</a>
-                <a href="#giai-phap" class="hover:text-slate-900 transition-colors">Giải pháp</a>
-                <a href="#trai-nghiem" class="hover:text-slate-900 transition-colors">Trải nghiệm</a>
-                <a href="#ho-tro" class="hover:text-slate-900 transition-colors">Hỗ trợ</a>
-            </nav>
-
-            <!-- Auth Buttons -->
-            <div id="navAuthArea" class="flex items-center gap-2.5">
-                <a href="/login" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-all cursor-pointer">
-                    Đăng nhập
-                </a>
-                <a href="/login?tab=register" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-brand-600 shadow-xs transition-all cursor-pointer">
-                    Đăng ký
-                </a>
-            </div>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow">Quản lý khảo thí</p>
+          <h1>Quản lý khảo thí <span>rõ ràng hơn.</span></h1>
+          <p class="lead">EduExam hỗ trợ trường và giảng viên tổ chức công việc khảo thí: quản lý môn học, lớp học, ngân hàng câu hỏi, đề thi, điểm số và báo cáo.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="/login?tab=register">Tạo tài khoản</a>
+            <a class="button" href="#tinh-nang">Xem các tính năng</a>
+          </div>
+          <p class="note">Sau khi đăng ký, bạn chọn vai trò Quản lý tổ chức hoặc Giảng viên.</p>
         </div>
-    </header>
-
-    <!-- ================= 2. HERO SECTION ================= -->
-    <section class="relative subtle-grid pt-16 pb-20 sm:pt-24 sm:pb-28 border-b border-slate-100">
-        <div class="absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-brand-50/60 to-transparent pointer-events-none"></div>
-
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 relative z-10 text-center">
-            <!-- Pill Badge -->
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-100 text-brand-700 text-xs font-semibold mb-6 shadow-2xs">
-                <span class="w-1.5 h-1.5 rounded-full bg-brand-600 animate-pulse"></span>
-                <span>Nền tảng khảo thí thế hệ mới cho Giảng viên & Nhà trường</span>
+        <div class="workflow" aria-label="Quy trình làm việc trong EduExam">
+          <div class="window-head">
+            <div class="window-brand">
+              <span class="window-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V8l8-4 8 4v11M2 20h20M8 11h3v3H8zm5 0h3v3h-3zM8 16h3v3H8zm5 0h3v3h-3z"/></svg></span>
+              EduExam
             </div>
-
-            <!-- Headline -->
-            <h1 class="font-display text-4xl sm:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12] max-w-3xl mx-auto">
-                Soạn đề và chấm thi <br class="hidden sm:inline" />
-                <span class="text-brand-600">chỉ trong vài phút.</span>
-            </h1>
-
-            <!-- Short Subtitle -->
-            <p class="text-base sm:text-lg text-slate-500 max-w-2xl mx-auto mt-5 leading-relaxed">
-                Quản lý ngân hàng câu hỏi, tạo đề thi chuẩn xác và tự động hóa bảng điểm sinh viên trên một không gian làm việc số duy nhất, tối ưu hiệu suất giảng dạy.
-            </p>
-
-            <!-- CTA Buttons -->
-            <div id="heroCtaArea" class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-8">
-                <button onclick="handleHeroStart()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                    <span id="heroCtaText">Bắt đầu ngay</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                </button>
-                <a href="#trai-nghiem" class="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition-all flex items-center justify-center gap-2">
-                    <i data-lucide="play" class="w-4 h-4 text-brand-600"></i>
-                    <span>Khám phá tính năng</span>
-                </a>
+            <span class="window-tag">Không gian khảo thí</span>
+          </div>
+          <p class="window-label">Tổ chức công việc theo</p>
+          <div class="workflow-line">
+            <div class="workflow-node"><small>Đào tạo</small><strong>Môn học</strong></div>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <div class="workflow-node"><small>Quản lý lớp</small><strong>Lớp học</strong></div>
+          </div>
+          <div class="module-list">
+            <div class="module">
+              <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5zm0 0V21M9 7h7M9 11h7"/></svg></span>
+              <span class="module-copy"><strong>Ngân hàng câu hỏi</strong><span>Soạn và sắp xếp theo môn học</span></span>
+              <span class="module-index">01</span>
             </div>
-
-            <!-- Minimalist App Preview Mockup -->
-            <div class="mt-14 max-w-4xl mx-auto">
-                <div class="rounded-2xl bg-white border border-slate-200/90 shadow-2xl shadow-slate-900/10 overflow-hidden text-left transition-all hover:border-brand-200">
-                    <!-- Window Bar -->
-                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-                            <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-                            <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-                        </div>
-                        <a href="/app" class="text-xs font-medium text-slate-400 hover:text-brand-600 flex items-center gap-1">
-                            <span>app.eduexam.vn/dashboard</span>
-                            <i data-lucide="external-link" class="w-3 h-3"></i>
-                        </a>
-                        <span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-600 rounded-md flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Đã đồng bộ
-                        </span>
-                    </div>
-
-                    <!-- Clean Workspace Mockup -->
-                    <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 bg-white">
-                        <!-- Left: Quick Stats -->
-                        <div class="space-y-4 md:border-r md:border-slate-100 md:pr-6">
-                            <div>
-                                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Học kỳ hiện tại</p>
-                                <p class="font-display font-bold text-lg text-slate-900 mt-0.5">Kỳ thi Cuối kỳ 2026</p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                                    <p class="font-display font-extrabold text-2xl text-slate-900">128</p>
-                                    <p class="text-xs text-slate-500 mt-0.5">Câu hỏi</p>
-                                </div>
-                                <div class="p-3.5 rounded-xl bg-brand-50/70 border border-brand-100/50">
-                                    <p class="font-display font-extrabold text-2xl text-brand-600">12</p>
-                                    <p class="text-xs text-slate-500 mt-0.5">Đề thi</p>
-                                </div>
-                            </div>
-                            <div class="p-3.5 rounded-xl border border-slate-100 flex items-center justify-between">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                                        <i data-lucide="check" class="w-4 h-4"></i>
-                                    </div>
-                                    <div>
-                                        <p class="text-xs font-semibold text-slate-800">Tỷ lệ hoàn tất</p>
-                                        <p class="text-[11px] text-slate-400">450 bài chấm</p>
-                                    </div>
-                                </div>
-                                <span class="font-display font-bold text-sm text-emerald-600">98%</span>
-                            </div>
-                            <a href="/app" class="block w-full py-2 text-center text-xs font-semibold text-brand-600 hover:bg-brand-50 rounded-lg border border-brand-200 transition-colors">
-                                Mở không gian làm việc →
-                            </a>
-                        </div>
-
-                        <!-- Right: Clean Question & Exam List -->
-                        <div class="md:col-span-2 space-y-3">
-                            <div class="flex items-center justify-between pb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Đề thi gần đây</span>
-                                <span class="text-xs font-semibold text-brand-600">Thang điểm 10.0</span>
-                            </div>
-
-                            <div class="p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 flex items-center justify-between transition-all">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-9 h-9 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xs">01</div>
-                                    <div>
-                                        <p class="text-sm font-semibold text-slate-900">Lập trình Hướng đối tượng — Đề A</p>
-                                        <p class="text-xs text-slate-400">90 phút • 4 câu hỏi</p>
-                                    </div>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">10.0 điểm</span>
-                            </div>
-
-                            <div class="p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 flex items-center justify-between transition-all">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-9 h-9 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xs">02</div>
-                                    <div>
-                                        <p class="text-sm font-semibold text-slate-900">Cấu trúc Dữ liệu & Giải thuật</p>
-                                        <p class="text-xs text-slate-400">120 phút • 5 câu hỏi</p>
-                                    </div>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">10.0 điểm</span>
-                            </div>
-
-                            <div class="p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 flex items-center justify-between transition-all">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs">03</div>
-                                    <div>
-                                        <p class="text-sm font-semibold text-slate-900">Nhập môn Công nghệ Phần mềm</p>
-                                        <p class="text-xs text-slate-400">60 phút • 3 câu hỏi</p>
-                                    </div>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700">Đã chấm xong</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="module">
+              <span class="module-icon gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M9 13h6M9 17h6"/></svg></span>
+              <span class="module-copy"><strong>Đề thi</strong><span>Tạo đề, tra cứu và in đề</span></span>
+              <span class="module-index">02</span>
             </div>
+            <div class="module">
+              <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h17M8 15l3-4 3 2 5-7M8 8h.01"/></svg></span>
+              <span class="module-copy"><strong>Chấm điểm & báo cáo</strong><span>Ghi nhận và theo dõi kết quả</span></span>
+              <span class="module-index">03</span>
+            </div>
+          </div>
         </div>
+      </div>
     </section>
 
-    <!-- ================= 3. BA TÍNH NĂNG CỐT LÕI ================= -->
-    <section id="tinh-nang" class="py-20 sm:py-24 bg-white">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-xl mx-auto mb-14">
-                <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Tính năng vượt trội</span>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                    Mọi công cụ bạn cần cho kỳ thi
-                </h2>
-                <p class="text-sm sm:text-base text-slate-500 mt-2">
-                    Thiết kế tinh gọn để giảng viên tập trung vào chuyên môn thay vì thủ tục giấy tờ.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Card 1 -->
-                <div class="p-7 rounded-2xl bg-slate-50/70 border border-slate-100 hover:border-slate-200 hover:shadow-lg hover:shadow-slate-200/40 transition-all group">
-                    <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center mb-5 group-hover:scale-105 transition-transform shadow-xs shadow-brand-600/30">
-                        <i data-lucide="book-open-check" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 mb-2">Ngân hàng câu hỏi</h3>
-                    <p class="text-sm text-slate-500 leading-relaxed">
-                        Lưu trữ câu hỏi và đáp án theo từng môn học và cấp độ khó rõ ràng. Bảo vệ dữ liệu câu hỏi đã thuộc đề thi để đảm bảo tính toàn vẹn.
-                    </p>
-                </div>
-
-                <!-- Card 2 -->
-                <div class="p-7 rounded-2xl bg-slate-50/70 border border-slate-100 hover:border-slate-200 hover:shadow-lg hover:shadow-slate-200/40 transition-all group">
-                    <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center mb-5 group-hover:scale-105 transition-transform shadow-xs shadow-brand-600/30">
-                        <i data-lucide="file-text" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 mb-2">Tạo đề thi chuẩn xác</h3>
-                    <p class="text-sm text-slate-500 leading-relaxed">
-                        Chọn câu hỏi nhanh, tự động cân đối thang điểm 10.0, cấu hình thời gian làm bài và xuất bản in đề thi chính thức đẹp mắt.
-                    </p>
-                </div>
-
-                <!-- Card 3 -->
-                <div class="p-7 rounded-2xl bg-slate-50/70 border border-slate-100 hover:border-slate-200 hover:shadow-lg hover:shadow-slate-200/40 transition-all group">
-                    <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center mb-5 group-hover:scale-105 transition-transform shadow-xs shadow-brand-600/30">
-                        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 mb-2">Chấm điểm & Báo cáo</h3>
-                    <p class="text-sm text-slate-500 leading-relaxed">
-                        Nhập điểm thi theo từng lớp học, tự động quy đổi thang điểm chữ A–F và thống kê biểu đồ kết quả kỳ thi trực quan.
-                    </p>
-                </div>
-            </div>
+    <section id="tinh-nang">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-head-main">
+            <p class="eyebrow">Tính năng</p>
+            <h2>Các công việc EduExam hỗ trợ</h2>
+          </div>
+          <p>Chức năng được phân theo vai trò và tổ chức mà tài khoản tham gia.</p>
         </div>
+        <div class="grid">
+          <article class="card reveal">
+            <span class="number">01</span>
+            <h3>Quản lý tổ chức và môn học</h3>
+            <p>Quản lý tạo tổ chức, quản lý môn học, lớp, sinh viên và yêu cầu tham gia của giảng viên.</p>
+          </article>
+          <article class="card reveal">
+            <span class="number">02</span>
+            <h3>Ngân hàng câu hỏi và đề thi</h3>
+            <p>Giảng viên quản lý câu hỏi theo môn, lập đề từ các câu hỏi và tra cứu, xem trước hoặc in đề.</p>
+          </article>
+          <article class="card reveal">
+            <span class="number">03</span>
+            <h3>Chấm điểm và báo cáo</h3>
+            <p>Nhập điểm cho lớp được phân công, tự quy đổi điểm chữ và xem báo cáo kết quả khảo thí.</p>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <!-- ================= 4. GIẢI PHÁP & GIÁ TRỊ VẬN HÀNH ================= -->
-    <section id="giai-phap" class="py-20 bg-slate-50/70 border-t border-slate-100">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-xl mx-auto mb-14">
-                <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Tại sao chọn EduExam</span>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                    Chuẩn hóa toàn diện quy trình khảo thí
-                </h2>
-                <p class="text-sm sm:text-base text-slate-500 mt-2">
-                    Nâng cao độ chính xác, bảo mật dữ liệu thi và giảm tải hơn 80% thời gian hành chính.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-                        <i data-lucide="shield-check" class="w-5 h-5"></i>
-                    </div>
-                    <h4 class="font-display font-bold text-base text-slate-900">Bảo mật & Toàn vẹn dữ liệu</h4>
-                    <p class="text-xs text-slate-500 leading-relaxed">
-                        Cơ chế khóa an toàn thông minh: Đề thi đã phát hành hoặc có bài chấm sẽ không thể chỉnh sửa sai lệch, bảo vệ tuyệt đối kết quả của sinh viên.
-                    </p>
-                </div>
-
-                <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-3">
-                    <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center font-bold">
-                        <i data-lucide="sliders" class="w-5 h-5"></i>
-                    </div>
-                    <h4 class="font-display font-bold text-base text-slate-900">Thang điểm chuẩn hóa linh hoạt</h4>
-                    <p class="text-xs text-slate-500 leading-relaxed">
-                        Hỗ trợ bước điểm 0.5 chính xác, tự động phân loại học lực và ánh xạ sang thang điểm chữ A–F theo chuẩn kiểm định giáo dục đại học.
-                    </p>
-                </div>
-
-                <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
-                        <i data-lucide="clock" class="w-5 h-5"></i>
-                    </div>
-                    <h4 class="font-display font-bold text-base text-slate-900">Tiết kiệm 80% thời gian</h4>
-                    <p class="text-xs text-slate-500 leading-relaxed">
-                        Loại bỏ việc nhập liệu thủ công trên nhiều file rời rạc. Tự động hóa tổng hợp sổ điểm, tính tỉ lệ đạt và xuất báo cáo khảo thí định kỳ.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Metrics Counter -->
-            <div class="mt-14 p-8 rounded-3xl bg-white border border-slate-200/80 shadow-xs grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-                <div>
-                    <p class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900">10,000+</p>
-                    <p class="text-xs text-slate-500 mt-1">Câu hỏi được lưu trữ</p>
-                </div>
-                <div>
-                    <p class="font-display font-extrabold text-3xl sm:text-4xl text-brand-600">1,200+</p>
-                    <p class="text-xs text-slate-500 mt-1">Đề thi đã biên soạn</p>
-                </div>
-                <div>
-                    <p class="font-display font-extrabold text-3xl sm:text-4xl text-emerald-600">99.9%</p>
-                    <p class="text-xs text-slate-500 mt-1">Độ chính xác quy đổi điểm</p>
-                </div>
-                <div>
-                    <p class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900">24/7</p>
-                    <p class="text-xs text-slate-500 mt-1">Vận hành ổn định & mượt mà</p>
-                </div>
-            </div>
+    <section class="roles" id="vai-tro">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-head-main">
+            <p class="eyebrow">Phân quyền</p>
+            <h2>Mỗi vai trò có phần việc riêng</h2>
+          </div>
+          <p>EduExam tập trung vào hai vai trò: Quản lý tổ chức và Giảng viên.</p>
         </div>
+        <div class="role-grid">
+          <article class="role-card reveal">
+            <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 10h2m2 0h2m-6 4h2m2 0h2m-6 7v-4h4v4"/></svg></span>
+            <div>
+              <h3>Quản lý tổ chức</h3>
+              <p>Tạo và quản lý tổ chức, môn học, lớp, sinh viên; duyệt giảng viên tham gia và theo dõi báo cáo của tổ chức.</p>
+            </div>
+          </article>
+          <article class="role-card reveal">
+            <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2zM8 7h8M8 11h8"/></svg></span>
+            <div>
+              <h3>Giảng viên</h3>
+              <p>Gia nhập tổ chức bằng mã tham gia; quản lý câu hỏi, đề thi, lớp được phân công, kết quả chấm và báo cáo cá nhân.</p>
+            </div>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <!-- ================= 5. WIDGET DÙNG THỬ SIÊU GỌN ================= -->
-    <section id="trai-nghiem" class="py-16 sm:py-20 bg-slate-50 border-y border-slate-100">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6">
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-10 shadow-sm">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
-                    <div class="space-y-3 max-w-sm">
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-bold">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-brand-600"></i>
-                            <span>Trải nghiệm nhanh</span>
-                        </div>
-                        <h3 class="font-display text-2xl font-extrabold text-slate-900">Quy đổi điểm tự động</h3>
-                        <p class="text-sm text-slate-500 leading-relaxed">
-                            Kéo thanh trượt hoặc chọn các mốc điểm để xem cách EduExam tự động phân loại học lực và điểm chữ chuẩn xác cho sinh viên.
-                        </p>
-
-                        <!-- Quick Presets -->
-                        <div class="pt-2 flex flex-wrap gap-1.5">
-                            <button onclick="setPresetScore(9.5)" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">9.5 (A)</button>
-                            <button onclick="setPresetScore(8.5)" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">8.5 (B)</button>
-                            <button onclick="setPresetScore(7.0)" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">7.0 (C)</button>
-                            <button onclick="setPresetScore(6.0)" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">6.0 (D)</button>
-                            <button onclick="setPresetScore(5.0)" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">5.0 (E)</button>
-                            <button onclick="setPresetScore(3.5)" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">3.5 (F)</button>
-                        </div>
-                    </div>
-
-                    <!-- Interactive Mini Widget -->
-                    <div class="flex-1 bg-slate-50 p-6 rounded-2xl border border-slate-100 space-y-5">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <span class="text-xs font-medium text-slate-400">Điểm số</span>
-                                <p id="calcScoreValue" class="font-display text-3xl font-extrabold text-slate-900">8.5</p>
-                            </div>
-                            <div class="text-right">
-                                <span class="text-xs font-medium text-slate-400">Xếp loại & Điểm chữ</span>
-                                <div class="flex items-center gap-2 mt-0.5 justify-end">
-                                    <span id="calcRankText" class="text-xs font-semibold text-slate-600">Giỏi</span>
-                                    <span id="calcLetterBadge" class="w-10 h-10 rounded-xl bg-brand-600 text-white font-display font-bold text-lg flex items-center justify-center shadow-xs transition-colors">B</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <input id="calcSlider" type="range" min="0" max="10" step="0.5" value="8.5" oninput="updateScoreCalc(this.value)"
-                                class="w-full accent-brand-600 cursor-pointer h-2 bg-slate-200 rounded-lg">
-                            <div class="flex justify-between text-[11px] font-medium text-slate-400 mt-2">
-                                <span>0.0 (F)</span>
-                                <span>5.0 (E)</span>
-                                <span>6.0 (D)</span>
-                                <span>7.0 (C)</span>
-                                <span>8.0 (B)</span>
-                                <span>9.0 (A)</span>
-                                <span>10.0</span>
-                            </div>
-                        </div>
-
-                        <div class="p-3 bg-white rounded-xl border border-slate-100 text-xs text-slate-500 flex items-center gap-2">
-                            <i data-lucide="info" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                            <span id="calcExplanation">Điểm 8.5 thuộc khoảng [8.0 - 8.5]: Đạt loại <b>Giỏi</b>, quy đổi điểm chữ <b>B</b>.</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <section class="closing">
+      <div class="wrap closing-inner reveal">
+        <div>
+          <h2>Bắt đầu sử dụng EduExam</h2>
+          <p>Tạo tài khoản mới hoặc đăng nhập vào tổ chức của bạn.</p>
         </div>
+        <div class="hero-actions closing-actions">
+          <a class="button primary" href="/login?tab=register">Tạo tài khoản</a>
+          <a class="button" href="/login">Đăng nhập</a>
+        </div>
+      </div>
     </section>
+  </main>
 
-    <!-- ================= 6. BẮT ĐẦU SỬ DỤNG ================= -->
-    <section id="ho-tro" class="py-20 bg-slate-50 text-center border-t border-slate-100">
-        <div class="max-w-2xl mx-auto px-4 sm:px-6 space-y-5">
-            <h2 class="font-display text-3xl font-extrabold text-slate-900">
-                Sẵn sàng tối ưu công việc giảng dạy?
-            </h2>
-            <p class="text-sm sm:text-base text-slate-500">
-                Tạo tài khoản hoặc đăng nhập để bắt đầu xây dựng ngân hàng đề thi và quản lý điểm số.
-            </p>
-            <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <a href="/login?tab=register" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/20 transition-all text-center">
-                    Tạo tài khoản
-                </a>
-                <a href="/login" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 transition-all text-center">
-                    Đăng nhập
-                </a>
-                <a href="/app" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition-all">
-                    Vào ứng dụng →
-                </a>
-            </div>
+  <footer class="site-footer" id="lien-he">
+    <div class="wrap">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="footer-logo" href="/" aria-label="EduExam — Trang chủ">
+            <img src="assets/eduexam-icon.svg" alt="">
+            <span>EduExam</span>
+          </a>
+          <p>Quản lý tổ chức khảo thí, ngân hàng câu hỏi, đề thi và kết quả trên cùng một hệ thống.</p>
         </div>
-    </section>
-
-    <!-- ================= FOOTER ================= -->
-    <footer class="border-t border-slate-200/80 py-10 bg-white">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-100">
-                <div class="space-y-2 text-center md:text-left">
-                    <img src="assets/eduexam-logo.svg?v=7" alt="EduExam" class="h-8 w-auto object-contain mx-auto md:mx-0">
-                    <p class="text-xs text-slate-500 leading-relaxed max-w-sm">
-                        Nền tảng hỗ trợ ra đề thi, ngân hàng câu hỏi và tự động hóa tính điểm trực tuyến.
-                    </p>
-                </div>
-                <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-slate-600 font-medium">
-                    <a href="#tinh-nang" class="hover:text-slate-900 transition-colors">Tính năng</a>
-                    <a href="#giai-phap" class="hover:text-slate-900 transition-colors">Giải pháp</a>
-                    <a href="#trai-nghiem" class="hover:text-slate-900 transition-colors">Quy đổi điểm</a>
-                    <a href="#ho-tro" class="hover:text-slate-900 transition-colors">Bắt đầu</a>
-                    <a href="/app" class="hover:text-brand-600 font-semibold transition-colors">Ứng dụng</a>
-                </div>
-            </div>
-
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-                <p>© 2026 EduExam. Bảo lưu mọi quyền.</p>
-                <p>Nền tảng Quản lý Khảo thí & Chấm thi Trực tuyến</p>
-            </div>
+        <div>
+          <p class="footer-heading">Điều hướng</p>
+          <nav class="footer-links" aria-label="Liên kết cuối trang">
+            <a href="#tinh-nang">Tính năng</a>
+            <a href="#vai-tro">Vai trò</a>
+            <a href="/login">Đăng nhập</a>
+          </nav>
         </div>
-    </footer>
-
-    <!-- ================= SCRIPT LOGIC ================= -->
-    <script>
-        let currentUser = null;
-
-        // 1. Interactive Grade Logic
-        function updateScoreCalc(val) {
-            const num = parseFloat(val);
-            document.getElementById('calcScoreValue').textContent = num.toFixed(1);
-
-            let letter = 'F';
-            let rank = 'Chưa đạt';
-            let badgeBg = 'bg-rose-600';
-            let note = `Điểm ${num.toFixed(1)} < 5.0: Chưa đạt, quy đổi điểm chữ F.`;
-
-            if (num >= 9.0) {
-                letter = 'A';
-                rank = 'Xuất sắc';
-                badgeBg = 'bg-emerald-600';
-                note = `Điểm ${num.toFixed(1)} thuộc khoảng [9.0 - 10.0]: Đạt loại Xuất sắc, quy đổi điểm chữ A.`;
-            } else if (num >= 8.0) {
-                letter = 'B';
-                rank = 'Giỏi';
-                badgeBg = 'bg-amber-600';
-                note = `Điểm ${num.toFixed(1)} thuộc khoảng [8.0 - 8.5]: Đạt loại Giỏi, quy đổi điểm chữ B.`;
-            } else if (num >= 7.0) {
-                letter = 'C';
-                rank = 'Khá';
-                badgeBg = 'bg-amber-600';
-                note = `Điểm ${num.toFixed(1)} thuộc khoảng [7.0 - 7.5]: Đạt loại Khá, quy đổi điểm chữ C.`;
-            } else if (num >= 6.0) {
-                letter = 'D';
-                rank = 'Trung bình khá';
-                badgeBg = 'bg-amber-600';
-                note = `Điểm ${num.toFixed(1)} thuộc khoảng [6.0 - 6.5]: Đạt loại Trung bình khá, quy đổi điểm chữ D.`;
-            } else if (num >= 5.0) {
-                letter = 'E';
-                rank = 'Trung bình';
-                badgeBg = 'bg-orange-600';
-                note = `Điểm ${num.toFixed(1)} thuộc khoảng [5.0 - 5.5]: Đạt loại Trung bình, quy đổi điểm chữ E.`;
-            }
-
-            const badge = document.getElementById('calcLetterBadge');
-            badge.textContent = letter;
-            badge.className = `w-10 h-10 rounded-xl ${badgeBg} text-white font-display font-bold text-lg flex items-center justify-center shadow-xs transition-all duration-200`;
-
-            document.getElementById('calcRankText').textContent = rank;
-            document.getElementById('calcExplanation').innerHTML = note;
-        }
-
-        function setPresetScore(score) {
-            const slider = document.getElementById('calcSlider');
-            slider.value = score;
-            updateScoreCalc(score);
-        }
-
-        // 2. Navigation to Dedicated Login/Register Screen
-        function openAuthModal(tab = 'login') {
-            window.location.href = (tab === 'signup' || tab === 'register') ? '/login?tab=register' : '/login';
-        }
-
-        function handleHeroStart() {
-            if (currentUser) {
-                window.location.href = '/app';
-            } else {
-                openAuthModal('signup');
-            }
-        }
-
-        async function handleLogout() {
-            try {
-                await fetch('/api/auth/logout', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${localStorage.getItem('eduexam-token') || ''}`
-                    }
-                });
-            } catch (_) {}
-            localStorage.removeItem('eduexam-token');
-            currentUser = null;
-            renderUserNav();
-            showToast('Đã đăng xuất.');
-        }
-
-        // 5. Toast
-        function showToast(message) {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white shadow-xl text-xs font-medium transition-all duration-300 border border-slate-800';
-            toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
-            container.appendChild(toast);
-            lucide.createIcons();
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // 6. Check Session
-        async function checkSession() {
-            const token = localStorage.getItem('eduexam-token');
-            if (!token) {
-                renderUserNav();
-                return;
-            }
-
-            try {
-                const res = await fetch('/api/auth/me', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                const result = await res.json();
-                if (result.success && result.data) {
-                    currentUser = result.data;
-                } else {
-                    localStorage.removeItem('eduexam-token');
-                    currentUser = null;
-                }
-            } catch (_) {
-                currentUser = null;
-            }
-            renderUserNav();
-        }
-
-        function renderUserNav() {
-            const navArea = document.getElementById('navAuthArea');
-            const heroCtaText = document.getElementById('heroCtaText');
-
-            if (currentUser) {
-                if (heroCtaText) heroCtaText.textContent = 'Vào ứng dụng';
-                const roleNames = {
-                    admin: 'Quản trị viên',
-                    quanly: 'Quản lý tổ chức',
-                    giangvien: 'Giảng viên',
-                    pending: 'Chưa chọn vai trò'
-                };
-                const roleText = roleNames[currentUser.vaiTro] || 'Người dùng';
-                const cleanName = (currentUser.hoTen || '').replace(/\s*demo\s*/gi, '').trim() || roleText;
-                navArea.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <div class="hidden sm:flex flex-col text-right">
-                            <span class="text-xs font-bold text-slate-800">${cleanName}</span>
-                            <span class="text-[10px] text-slate-400">${roleText}</span>
-                        </div>
-                        <a href="/app" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-all flex items-center gap-1.5">
-                            <span>Vào ứng dụng</span>
-                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                        </a>
-                        <button onclick="handleLogout()" title="Đăng xuất" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors cursor-pointer">
-                            <i data-lucide="log-out" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                `;
-            } else {
-                if (heroCtaText) heroCtaText.textContent = 'Bắt đầu ngay';
-                navArea.innerHTML = `
-                    <a href="/login" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-all cursor-pointer">
-                        Đăng nhập
-                    </a>
-                    <a href="/login?tab=register" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-brand-600 shadow-xs transition-all cursor-pointer">
-                        Đăng ký
-                    </a>
-                `;
-            }
-            lucide.createIcons();
-        }
-
-        // Close on ESC
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeAuthModal();
-        });
-
-        // Initialize
-        window.addEventListener('DOMContentLoaded', () => {
-            checkSession();
-            updateScoreCalc(8.5);
-            lucide.createIcons();
-        });
-    </script>
+        <div>
+          <p class="footer-heading">Liên hệ hỗ trợ</p>
+          <a class="contact-card" href="mailto:support@eduexam.com">
+            <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
+            <span><span class="contact-meta">Email hỗ trợ</span><span class="contact-email">support@eduexam.com</span></span>
+          </a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 EduExam</p>
+        <p>Hệ thống quản lý khảo thí</p>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
