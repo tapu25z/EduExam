@@ -76,6 +76,12 @@ router.get('/sinh-vien-lop', async (req, res) => {
              WHERE dt.maDe = ? AND dt.toChucId = ? AND dt.accountId = ?`,
             [maDe, req.toChucId, req.user.accountId]
           );
+      if (!deThi) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi trong phạm vi được phép.' });
+      }
+      if (deThi.maLop && deThi.maLop !== maLop) {
+        return res.status(403).json({ success: false, message: `Đề thi này chỉ dành cho lớp ${deThi.maLop}.` });
+      }
     }
 
     const danhSachSinhVien = await query(
@@ -129,6 +135,9 @@ router.post('/luu', requireRole('giangvien'), async (req, res) => {
     );
     if (!deThi) {
       return res.status(404).json({ success: false, message: `Đề thi '${maDe}' không tồn tại trong tài khoản của bạn.` });
+    }
+    if (deThi.maLop && deThi.maLop !== maLop) {
+      return res.status(403).json({ success: false, message: `Đề thi này chỉ dành cho lớp ${deThi.maLop}.` });
     }
 
     const hopLeList = [];
@@ -197,7 +206,7 @@ router.delete('/:maDe/:mssv', requireRole('giangvien'), async (req, res) => {
   try {
     const { maDe, mssv } = req.params;
     const owned = await get(
-      'SELECT maDe FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?',
+      'SELECT maDe, maLop FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?',
       [maDe, req.toChucId, req.user.accountId]
     );
     if (!owned) {
@@ -205,7 +214,7 @@ router.delete('/:maDe/:mssv', requireRole('giangvien'), async (req, res) => {
     }
 
     const assignedStudent = await get(
-      `SELECT sv.mssv
+      `SELECT sv.mssv, sv.maLop
        FROM SinhVien sv
        JOIN Lop l ON l.maLop = sv.maLop
        WHERE sv.mssv = ? AND l.toChucId = ?
@@ -214,6 +223,9 @@ router.delete('/:maDe/:mssv', requireRole('giangvien'), async (req, res) => {
     );
     if (!assignedStudent) {
       return res.status(403).json({ success: false, message: 'Sinh viên không thuộc lớp được phân công cho bạn.' });
+    }
+    if (owned.maLop && owned.maLop !== assignedStudent.maLop) {
+      return res.status(403).json({ success: false, message: `Đề thi này chỉ dành cho lớp ${owned.maLop}.` });
     }
 
     await run('DELETE FROM KetQuaThi WHERE maDe = ? AND mssv = ?', [maDe, mssv]);

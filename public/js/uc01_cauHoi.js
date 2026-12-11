@@ -5,28 +5,6 @@
 class UC01Controller {
   constructor() {
     this.danhSach = [];
-    this.viewMode = 'card';
-  }
-
-  setViewMode(mode) {
-    this.viewMode = mode;
-    const cardBtn = document.getElementById('ch-view-card-btn');
-    const tableBtn = document.getElementById('ch-view-table-btn');
-    const cardContainer = document.getElementById('ch-card-container');
-    const tableContainer = document.getElementById('ch-table-container');
-
-    if (mode === 'card') {
-      cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700';
-      tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
-      cardContainer.classList.remove('hidden');
-      tableContainer.classList.add('hidden');
-    } else {
-      tableBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700';
-      cardBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
-      tableContainer.classList.remove('hidden');
-      cardContainer.classList.add('hidden');
-    }
-    this.render();
   }
 
   async taiDanhSach() {
@@ -55,96 +33,9 @@ class UC01Controller {
 
   render() {
     const countEl = document.getElementById('ch-total-count');
-    if (countEl) countEl.textContent = `Tổng cộng: ${this.danhSach.length} câu hỏi`;
+    if (countEl) countEl.textContent = `${this.danhSach.length} câu hỏi`;
 
-    this.renderCards();
     this.renderTable();
-  }
-
-  renderCards() {
-    const container = document.getElementById('ch-card-container');
-    if (!container) return;
-
-    if (this.danhSach.length === 0) {
-      container.innerHTML = `
-        <div class="col-span-full py-12 text-center flex flex-col items-center justify-center">
-          <div class="w-32 h-24 mb-2 opacity-80">
-            <img src="assets/illustrations/quiz.svg" alt="Empty" class="w-full h-full object-contain">
-          </div>
-          <p class="text-xs text-slate-400 font-medium">Không tìm thấy câu hỏi nào phù hợp.</p>
-        </div>
-      `;
-      return;
-    }
-
-    const subThemes = {
-      'IT001': { border: 'border-t-4 border-t-amber-500', tagBg: 'bg-amber-50 text-amber-700 border-amber-200', glow: 'rgba(217, 154, 0, 0.22)' },
-      'IT002': { border: 'border-t-4 border-t-purple-500', tagBg: 'bg-purple-50 text-purple-700 border-purple-200', glow: 'rgba(168, 85, 247, 0.22)' },
-      'IT003': { border: 'border-t-4 border-t-emerald-500', tagBg: 'bg-emerald-50 text-emerald-700 border-emerald-200', glow: 'rgba(16, 185, 129, 0.22)' },
-      'SE104': { border: 'border-t-4 border-t-amber-500', tagBg: 'bg-amber-50 text-amber-700 border-amber-200', glow: 'rgba(245, 158, 11, 0.22)' }
-    };
-
-    container.innerHTML = this.danhSach.map(item => {
-      let badgeClass = 'badge-medium';
-      if (item.doKho === 'Dễ') badgeClass = 'badge-easy';
-      else if (item.doKho === 'Phức Tạp') badgeClass = 'badge-complex';
-      else if (item.doKho === 'Khó') badgeClass = 'badge-hard';
-
-      const isLocked = item.daDungTrongDe;
-      const theme = subThemes[item.maMon] || { border: 'border-t-4 border-t-amber-500', tagBg: 'bg-amber-50 text-amber-700 border-amber-200', glow: 'rgba(217, 154, 0, 0.22)' };
-
-      return `
-        <div class="glass-card app-card-lift p-4 flex flex-col justify-between space-y-3 ${theme.border} relative overflow-hidden group">
-          <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full pointer-events-none opacity-50 blur-xl transition group-hover:opacity-85" style="background: ${theme.glow}"></div>
-          <div>
-            <!-- Header -->
-            <div class="flex items-center justify-between mb-2.5">
-              <div class="flex items-center space-x-1.5">
-                <span class="font-mono font-bold text-xs ${theme.tagBg} px-2 py-0.5 rounded-lg border">${item.maCauHoi}</span>
-                <span class="text-[11px] font-bold text-slate-500 font-mono">${item.maMon}</span>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${item.doKho}</span>
-            </div>
-
-            <!-- Content -->
-            <p class="text-xs text-slate-800 leading-relaxed font-medium line-clamp-4">
-              ${this.escapeHtml(item.noiDung)}
-            </p>
-            <details class="mt-2 text-xs"><summary class="cursor-pointer text-amber-700 font-bold">Đáp án chuẩn</summary><p class="mt-1 whitespace-pre-line text-slate-600">${this.escapeHtml(item.dapAn || 'Chưa cập nhật đáp án')}</p></details>
-          </div>
-
-          <!-- Footer -->
-          <div class="pt-2.5 border-t border-slate-100/80 flex items-center justify-between">
-            <div>
-              ${isLocked ? `
-                <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/20" title="Đã có trong đề: ${item.danhSachMaDe}">
-                  <i class="fa-solid fa-lock text-[9px]"></i>
-                  <span>Đang dùng (${item.soLanDung} đề)</span>
-                </span>
-              ` : `
-                <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
-                  <i class="fa-solid fa-check text-[9px]"></i>
-                  <span>Sẵn sàng sử dụng</span>
-                </span>
-              `}
-            </div>
-
-            <div class="flex items-center space-x-1">
-              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Sửa câu hỏi"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
-              ${isLocked ? `
-                <button onclick="window.uc01.thongBaoKhoa('${item.maCauHoi}', '${item.danhSachMaDe}')" class="p-1.5 text-slate-400 hover:text-amber-600 rounded-lg transition" title="Không thể xóa vì đang dùng trong đề">
-                  <i class="fa-solid fa-trash-can text-xs opacity-50"></i>
-                </button>
-              ` : `
-                <button onclick="window.uc01.xacNhanXoa('${item.maCauHoi}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Xóa câu hỏi">
-                  <i class="fa-solid fa-trash-can text-xs"></i>
-                </button>
-              `}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
   }
 
   renderTable() {
@@ -152,37 +43,42 @@ class UC01Controller {
     if (!tbody) return;
 
     if (this.danhSach.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Không tìm thấy câu hỏi nào.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="py-14 text-center text-slate-400">Không tìm thấy câu hỏi nào phù hợp.</td></tr>';
       return;
     }
 
-    tbody.innerHTML = this.danhSach.map((item, idx) => {
+    tbody.innerHTML = this.danhSach.map((item) => {
       let badgeClass = 'badge-medium';
       if (item.doKho === 'Dễ') badgeClass = 'badge-easy';
       else if (item.doKho === 'Phức Tạp') badgeClass = 'badge-complex';
       else if (item.doKho === 'Khó') badgeClass = 'badge-hard';
 
       const isLocked = item.daDungTrongDe;
-
       return `
-        <tr class="hover:bg-slate-50/75 transition">
-          <td class="py-3 px-4 text-center font-mono text-slate-400">${idx + 1}</td>
-          <td class="py-3 px-4 font-mono font-bold text-slate-700">${item.maCauHoi}</td>
-          <td class="py-3 px-4">
-            <span class="font-semibold text-slate-800">${item.maMon}</span>
-            <span class="text-[11px] text-slate-400 block">${item.tenMon}</span>
+        <tr class="dt-table-row">
+          <td class="py-3 px-5">
+            <div class="flex items-center gap-3">
+              <i class="fa-regular fa-file-lines ch-question-icon" aria-hidden="true"></i>
+              <div class="min-w-0">
+                <span class="block font-semibold text-slate-800">${this.escapeHtml(item.maCauHoi)}</span>
+                <span class="ch-question-mobile-meta">${this.escapeHtml(item.tenMon)} · ${this.escapeHtml(item.doKho)} · ${this.formatDate(item.ngayTao)} · ${isLocked ? `Đang dùng (${item.soLanDung})` : 'Sẵn sàng sử dụng'}</span>
+              </div>
+            </div>
           </td>
           <td class="py-3 px-4">
-            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${item.doKho}</span>
-          </td>
-          <td class="py-3 px-4 text-slate-700 leading-relaxed font-normal">${this.escapeHtml(item.noiDung)}</td>
-          <td class="py-3 px-4 text-center">
-            ${isLocked ? `<span class="bg-amber-50 text-amber-700 text-[10px] px-2 py-0.5 rounded-full font-bold border border-amber-200">Đang dùng (${item.soLanDung})</span>` : `<span class="bg-emerald-50 text-emerald-700 text-[10px] px-2 py-0.5 rounded-full font-bold border border-emerald-200">Chưa dùng</span>`}
+            <span class="block font-semibold text-slate-700">${this.escapeHtml(item.tenMon)}</span>
           </td>
           <td class="py-3 px-4 text-center">
-            <div class="flex items-center justify-center space-x-1">
-              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="p-1 text-amber-600 hover:text-amber-800" title="Sửa câu hỏi"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
-              ${isLocked ? `<button onclick="window.uc01.thongBaoKhoa('${item.maCauHoi}', '${item.danhSachMaDe}')" class="p-1 text-slate-400 hover:text-amber-600" title="Không thể xóa vì đang dùng trong đề"><i class="fa-solid fa-lock text-xs"></i></button>` : `<button onclick="window.uc01.xacNhanXoa('${item.maCauHoi}')" class="p-1 text-rose-600 hover:text-rose-800" title="Xóa câu hỏi"><i class="fa-solid fa-trash-can text-xs"></i></button>`}
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${this.escapeHtml(item.doKho)}</span>
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isLocked ? `<span class="dt-status dt-status-locked">Đang dùng (${item.soLanDung})</span>` : '<span class="dt-status dt-status-ready">Sẵn sàng sử dụng</span>'}
+          </td>
+          <td class="py-3 px-4 text-center text-slate-500">${this.formatDate(item.ngayTao)}</td>
+          <td class="py-3 px-4 text-center">
+            <div class="flex items-center justify-center gap-2">
+              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="dt-row-action" title="Sửa câu hỏi"><i class="fa-regular fa-pen-to-square"></i></button>
+              ${isLocked ? `<button onclick="window.uc01.thongBaoKhoa('${item.maCauHoi}', '${item.danhSachMaDe}')" class="dt-row-action" title="Câu hỏi đang dùng trong đề"><i class="fa-solid fa-lock"></i></button>` : `<button onclick="window.uc01.xacNhanXoa('${item.maCauHoi}')" class="dt-row-action dt-row-action-delete" title="Xóa câu hỏi"><i class="fa-regular fa-trash-can"></i></button>`}
             </div>
           </td>
         </tr>
@@ -277,7 +173,11 @@ class UC01Controller {
       if (result.success) {
         window.app.toast(result.message, 'success');
         this.closeModal();
-        this.taiDanhSach();
+        if (mode === 'create') {
+          this.resetFilter();
+        } else {
+          this.taiDanhSach();
+        }
         window.app.taiDashboardStats();
       } else {
         window.app.toast(result.message, 'warning');
@@ -314,6 +214,12 @@ class UC01Controller {
       `Câu hỏi '${maCauHoi}' hiện đang nằm trong đề thi [${danhSachDe}]. Không thể xóa câu hỏi đang được dùng trong đề thi.`,
       'warning'
     );
+  }
+
+  formatDate(value) {
+    if (!value) return '—';
+    const [year, month, day] = String(value).slice(0, 10).split('-');
+    return year && month && day ? `${day}/${month}/${year}` : '—';
   }
 
   escapeHtml(text) {

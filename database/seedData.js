@@ -266,6 +266,32 @@ async function migrateDatabase() {
     `);
   }
 
+  if (!(await hasColumn('CauHoi', 'ngayTao'))) {
+    await exec('ALTER TABLE CauHoi ADD COLUMN ngayTao TEXT');
+  }
+  await run("UPDATE CauHoi SET ngayTao = CURRENT_TIMESTAMP WHERE ngayTao IS NULL OR ngayTao = ''");
+
+  if (!(await hasColumn('DeThi', 'maLop'))) {
+    await exec('ALTER TABLE DeThi ADD COLUMN maLop VARCHAR(20) REFERENCES Lop(maLop) ON UPDATE CASCADE ON DELETE SET NULL');
+  }
+
+  await run(`
+    UPDATE DeThi
+    SET maLop = (
+      SELECT MIN(sv.maLop)
+      FROM KetQuaThi k
+      JOIN SinhVien sv ON sv.mssv = k.mssv
+      WHERE k.maDe = DeThi.maDe
+    )
+    WHERE maLop IS NULL
+      AND (
+        SELECT COUNT(DISTINCT sv.maLop)
+        FROM KetQuaThi k
+        JOIN SinhVien sv ON sv.mssv = k.mssv
+        WHERE k.maDe = DeThi.maDe
+      ) = 1
+  `);
+
   // 5. Đồng bộ phân công cũ từ Lop.accountId sang Lop_GiangVien (chỉ chèn nếu chưa có bản ghi Lop_GiangVien nào cho lớp đó)
   await run(`
     INSERT OR IGNORE INTO Lop_GiangVien (maLop, accountId)
@@ -403,24 +429,24 @@ async function seedDatabase(force = false) {
   ];
   for (const ch of cauHois) {
     await run(
-      'INSERT INTO CauHoi (maCauHoi, toChucId, maMon, doKho, noiDung, dapAn, accountId) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO CauHoi (maCauHoi, toChucId, maMon, doKho, noiDung, dapAn, accountId, ngayTao) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
       [ch.maCauHoi, orgId, ch.maMon, ch.doKho, ch.noiDung, ch.dapAn, teacherId]
     );
   }
 
   const deThis = [
-    { maDe: 'SE104_K1_2425', maMon: 'SE104', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-15', thoiLuong: 90 },
-    { maDe: 'SE104_K2_2425', maMon: 'SE104', hocKy: 'Học kỳ 2', namHoc: '2024-2025', ngayThi: '2025-05-20', thoiLuong: 60 },
-    { maDe: 'IT001_K1_2425', maMon: 'IT001', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-18', thoiLuong: 90 },
-    { maDe: 'IT002_K1_2425', maMon: 'IT002', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-20', thoiLuong: 75 },
-    { maDe: 'IT003_K1_2425', maMon: 'IT003', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-22', thoiLuong: 90 },
-    { maDe: 'SE104_K1_2324', maMon: 'SE104', hocKy: 'Học kỳ 1', namHoc: '2023-2024', ngayThi: '2023-12-14', thoiLuong: 90 },
-    { maDe: 'IT001_K1_2324', maMon: 'IT001', hocKy: 'Học kỳ 1', namHoc: '2023-2024', ngayThi: '2023-12-16', thoiLuong: 60 }
+    { maDe: 'SE104_K1_2425', maMon: 'SE104', maLop: 'SE104.R13', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-15', thoiLuong: 90 },
+    { maDe: 'SE104_K2_2425', maMon: 'SE104', maLop: 'SE104.R13', hocKy: 'Học kỳ 2', namHoc: '2024-2025', ngayThi: '2025-05-20', thoiLuong: 60 },
+    { maDe: 'IT001_K1_2425', maMon: 'IT001', maLop: 'IT001.N11', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-18', thoiLuong: 90 },
+    { maDe: 'IT002_K1_2425', maMon: 'IT002', maLop: 'IT002.O12', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-20', thoiLuong: 75 },
+    { maDe: 'IT003_K1_2425', maMon: 'IT003', maLop: 'IT003.P11', hocKy: 'Học kỳ 1', namHoc: '2024-2025', ngayThi: '2024-12-22', thoiLuong: 90 },
+    { maDe: 'SE104_K1_2324', maMon: 'SE104', maLop: 'SE104.R13', hocKy: 'Học kỳ 1', namHoc: '2023-2024', ngayThi: '2023-12-14', thoiLuong: 90 },
+    { maDe: 'IT001_K1_2324', maMon: 'IT001', maLop: 'IT001.N11', hocKy: 'Học kỳ 1', namHoc: '2023-2024', ngayThi: '2023-12-16', thoiLuong: 60 }
   ];
   for (const dt of deThis) {
     await run(
-      'INSERT INTO DeThi (maDe, toChucId, maMon, hocKy, namHoc, ngayThi, thoiLuong, accountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [dt.maDe, orgId, dt.maMon, dt.hocKy, dt.namHoc, dt.ngayThi, dt.thoiLuong, teacherId]
+      'INSERT INTO DeThi (maDe, toChucId, maMon, hocKy, namHoc, maLop, ngayThi, thoiLuong, accountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [dt.maDe, orgId, dt.maMon, dt.hocKy, dt.namHoc, dt.maLop, dt.ngayThi, dt.thoiLuong, teacherId]
     );
   }
 

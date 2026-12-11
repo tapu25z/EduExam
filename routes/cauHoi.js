@@ -11,7 +11,7 @@ router.get('/', async (req, res) => {
   try {
     const { maMon, doKho, tuKhoa } = req.query;
     let sql = `
-      SELECT ch.maCauHoi, ch.toChucId, ch.maMon, mh.tenMon, ch.doKho, ch.noiDung, ch.dapAn,
+      SELECT ch.maCauHoi, ch.toChucId, ch.maMon, mh.tenMon, ch.doKho, ch.noiDung, ch.dapAn, ch.ngayTao,
              COUNT(dtch.maDe) AS soLanDung,
              GROUP_CONCAT(dtch.maDe, ', ') AS danhSachMaDe
       FROM CauHoi ch
@@ -32,7 +32,7 @@ router.get('/', async (req, res) => {
       sql += ' AND (ch.noiDung LIKE ? OR ch.maCauHoi LIKE ?)';
       params.push(`%${tuKhoa}%`, `%${tuKhoa}%`);
     }
-    sql += ' GROUP BY ch.maCauHoi ORDER BY ch.maMon, ch.maCauHoi';
+    sql += ' GROUP BY ch.maCauHoi ORDER BY ch.ngayTao DESC, ch.rowid DESC';
     const data = await query(sql, params);
     res.json({ success: true, data: data.map((x) => ({ ...x, daDungTrongDe: x.soLanDung > 0 })) });
   } catch (err) {
@@ -89,8 +89,8 @@ router.post('/', async (req, res) => {
     }
 
     await run(
-      `INSERT INTO CauHoi (maCauHoi, toChucId, maMon, doKho, noiDung, dapAn, accountId)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO CauHoi (maCauHoi, toChucId, maMon, doKho, noiDung, dapAn, accountId, ngayTao)
+       VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
       [maCauHoi, req.toChucId, maMon, doKho, noiDung.trim(), dapAn.trim(), req.user.accountId]
     );
 

@@ -47,10 +47,19 @@ class UC03Controller {
 
   onChonMon() {
     const maMon = document.getElementById('ct-select-mon')?.value;
+    const maLop = document.getElementById('ct-select-lop')?.value;
     const selDe = document.getElementById('ct-select-de');
     if (!selDe) return;
 
     selDe.innerHTML = '<option value="">-- Chọn đề thi --</option>';
+
+    if (!maLop) {
+      selDe.innerHTML = '<option value="">-- Chọn lớp trước --</option>';
+      selDe.setAttribute('disabled', 'true');
+      this.clearExamInfo();
+      this.taiDanhSachSinhVien();
+      return;
+    }
 
     if (!maMon) {
       selDe.setAttribute('disabled', 'true');
@@ -59,7 +68,7 @@ class UC03Controller {
       return;
     }
 
-    const des = this.deThis.filter(d => d.maMon === maMon);
+    const des = this.deThis.filter(d => d.maMon === maMon && (!d.maLop || d.maLop === maLop));
     if (des.length === 0) {
       selDe.innerHTML = '<option value="">(Chưa có đề thi nào cho môn này)</option>';
       selDe.setAttribute('disabled', 'true');
@@ -80,6 +89,21 @@ class UC03Controller {
     this.taiDanhSachSinhVien();
   }
 
+  onChonLop() {
+    const selMon = document.getElementById('ct-select-mon');
+    if (selMon?.value) {
+      this.onChonMon();
+    } else {
+      const selDe = document.getElementById('ct-select-de');
+      if (selDe) {
+        selDe.innerHTML = '<option value="">-- Chọn môn thi --</option>';
+        selDe.setAttribute('disabled', 'true');
+      }
+      this.clearExamInfo();
+      this.taiDanhSachSinhVien();
+    }
+  }
+
   onChonDe() {
     const maDe = document.getElementById('ct-select-de')?.value;
     this.currentDe = this.deThis.find(d => d.maDe === maDe) || null;
@@ -89,7 +113,8 @@ class UC03Controller {
       document.getElementById('ct-info-mon').textContent = `Môn: ${this.currentDe.tenMon} (${this.currentDe.maMon})`;
       document.getElementById('ct-info-thoiluong').textContent = `Thời lượng: ${this.currentDe.thoiLuong} phút`;
       document.getElementById('ct-info-ngaythi').textContent = `Ngày thi: ${this.currentDe.ngayThi}`;
-      document.getElementById('ct-info-hocky').textContent = `${this.currentDe.hocKy} • ${this.currentDe.namHoc}`;
+      document.getElementById('ct-info-hocky').textContent = `Học kỳ: ${this.currentDe.hocKy}`;
+      document.getElementById('ct-info-namhoc').textContent = `Năm học: ${this.currentDe.namHoc}`;
       infoBox.classList.remove('hidden');
       infoBox.classList.add('flex');
     } else {

@@ -8,20 +8,12 @@
       <stop stop-color="#FBBF24"/>
       <stop offset="1" stop-color="#D97706"/>
     </linearGradient>
-    <linearGradient id="check" x1="23" y1="39" x2="57" y2="17" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F59E0B"/>
-      <stop offset="1" stop-color="#D97706"/>
-    </linearGradient>
   </defs>
 
   <!-- Open book mark -->
   <path d="M7 17.5c9.5-3.2 18.7-1.3 27 5.2v34c-8.2-6.5-17.5-8.3-27-5.2v-34Z" fill="url(#book-left)" stroke="#FEF3C7" stroke-width="2.5" stroke-linejoin="round"/>
   <path d="M34 22.7c8.3-6.5 17.5-8.4 27-5.2v34c-9.5-3.1-18.8-1.3-27 5.2v-34Z" fill="url(#book-right)" stroke="#FEF3C7" stroke-width="2.5" stroke-linejoin="round"/>
   <path d="M34 23v33.5" stroke="#F5F3FF" stroke-width="2.5" stroke-linecap="round"/>
-
-  <!-- Clear check accent -->
-  <path d="m22.5 34.5 9 9 24-27" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m22.5 34.5 9 9 24-27" stroke="url(#check)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
 
   <text x="78" y="49" font-family="Avenir Next, system-ui, sans-serif" font-size="40" font-weight="750" letter-spacing="-1"><tspan fill="#243247">Edu</tspan><tspan fill="#A66B00">Exam</tspan></text>
 </svg>

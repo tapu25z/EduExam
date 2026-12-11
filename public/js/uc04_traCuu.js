@@ -133,7 +133,7 @@ class UC04Controller {
                <i class="fa-solid fa-table-list text-[11px]"></i>
                <span>Xem điểm</span>
              </button>`
-          : `<button onclick="window.uc04.chuyenSangChamThi('${this.escape(dt.maMon)}', '${this.escape(dt.maDe)}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold transition border border-emerald-200 flex items-center space-x-1" title="Nhập điểm cho đề này">
+          : `<button onclick="window.uc04.chuyenSangChamThi('${this.escape(dt.maMon)}', '${this.escape(dt.maDe)}', '${this.escape(dt.maLop || '')}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold transition border border-emerald-200 flex items-center space-x-1" title="Nhập điểm cho đề này">
                <i class="fa-solid fa-square-check text-[11px]"></i>
                <span>Chấm</span>
              </button>`;
@@ -144,7 +144,7 @@ class UC04Controller {
           <td class="py-3 px-4 font-mono font-bold text-amber-700">${this.escape(dt.maDe)}</td>
           <td class="py-3 px-4">
             <span class="font-bold text-slate-800">${this.escape(dt.tenMon)}</span>
-            <span class="text-[11px] text-slate-400 block">${this.escape(dt.maMon)} • ${this.escape(dt.hocKy)} • ${this.escape(dt.namHoc)}</span>
+            <span class="text-[11px] text-slate-400 block">${this.escape(dt.maMon)} • ${this.escape(dt.hocKy)} • ${this.escape(dt.namHoc)}${dt.tenLop || dt.maLop ? ` • ${this.escape(dt.tenLop || dt.maLop)}` : ''}</span>
           </td>
           ${
             isManager
@@ -238,7 +238,7 @@ class UC04Controller {
             ĐỀ THI MÔN: ${this.escape(dt.tenMon)} (${this.escape(dt.maMon)})
           </h3>
           <p class="text-xs text-slate-600 font-sans mt-1">
-            ${this.escape(dt.hocKy)} • Năm học: ${this.escape(dt.namHoc)} • Thời lượng: <strong>${dt.thoiLuong} phút</strong> • Ngày thi: ${this.escape(dt.ngayThi)}
+            Học kỳ: ${this.escape(dt.hocKy)} • Năm học: ${this.escape(dt.namHoc)} • Lớp: ${this.escape(dt.tenLop || dt.maLop || '--')} • Thời lượng: <strong>${dt.thoiLuong} phút</strong> • Ngày thi: ${this.escape(dt.ngayThi)}
           </p>
           ${dt.tenGiangVien ? `<p class="text-[11px] text-slate-500 font-sans mt-0.5">Giảng viên ra đề: <strong>${this.escape(dt.tenGiangVien)}</strong></p>` : ''}
           <p class="text-[11px] text-slate-500 italic mt-1 font-sans">
@@ -290,10 +290,10 @@ class UC04Controller {
       const dt = data.data;
       this.activeScoresExam = dt;
       document.getElementById('scores-exam-title').textContent = `Bảng điểm đề thi ${dt.maDe} · ${dt.tenMon}`;
-      document.getElementById('scores-exam-subtitle').textContent = `Giảng viên ra đề: ${dt.tenGiangVien || '--'} • ${dt.hocKy} (${dt.namHoc})`;
+      document.getElementById('scores-exam-subtitle').textContent = `Giảng viên ra đề: ${dt.tenGiangVien || '--'} • ${dt.hocKy} (${dt.namHoc}) • Lớp: ${dt.tenLop || dt.maLop || 'Chưa gán'}`;
 
       const sel = document.getElementById('scores-class-select');
-      const allLops = window.app.lops || [];
+      const allLops = (window.app.lops || []).filter((lop) => !dt.maLop || lop.maLop === dt.maLop);
       const gradedIds = new Set((dt.cacLopDaCham || []).map((c) => c.maLop));
 
       sel.innerHTML = '';
@@ -309,8 +309,9 @@ class UC04Controller {
             : `${l.maLop} - ${l.tenLop}`;
           sel.appendChild(opt);
         });
+        const assignedClass = allLops.find((l) => l.maLop === dt.maLop);
         const firstGraded = allLops.find((l) => gradedIds.has(l.maLop));
-        if (firstGraded) sel.value = firstGraded.maLop;
+        if (assignedClass || firstGraded) sel.value = (assignedClass || firstGraded).maLop;
       }
 
       const modal = document.getElementById('modal-view-scores');
@@ -376,10 +377,15 @@ class UC04Controller {
     }
   }
 
-  chuyenSangChamThi(maMon, maDe) {
+  chuyenSangChamThi(maMon, maDe, maLop) {
     window.app.switchTab('chamthi');
     setTimeout(() => {
       const selMon = document.getElementById('ct-select-mon');
+      const selLop = document.getElementById('ct-select-lop');
+      if (selLop && maLop) {
+        selLop.value = maLop;
+        window.uc03.onChonLop();
+      }
       if (selMon) {
         selMon.value = maMon;
         window.uc03.onChonMon();

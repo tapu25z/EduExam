@@ -143,6 +143,7 @@ class AppController {
     if (orgPill && orgNameEl) {
       if (user.toChuc?.tenToChuc) {
         orgNameEl.textContent = user.toChuc.tenToChuc;
+        orgNameEl.title = user.toChuc.tenToChuc;
         orgPill.classList.remove('hidden');
         orgPill.classList.add('inline-flex');
       } else {
@@ -321,7 +322,7 @@ class AppController {
     });
 
     const titles = {
-      dashboard: 'Tổng quan',
+      dashboard: 'Màn hình chính',
       cauhoi: 'Câu hỏi',
       dethi: 'Đề thi',
       chamthi: 'Chấm thi',
@@ -376,15 +377,52 @@ class AppController {
       if (!result.success) return;
 
       const d = result.data;
-      const eyebrow = document.getElementById('dash-eyebrow');
       const metricsGrid = document.getElementById('dash-metrics-grid');
       const lowerLeft = document.getElementById('dash-lower-left');
       const lowerRight = document.getElementById('dash-lower-right');
+      const launchGroups = document.getElementById('dashboard-launch-groups');
 
       if (!metricsGrid || !lowerLeft || !lowerRight) return;
 
+      if (launchGroups) {
+        const shortcuts = {
+          admin: [
+            { group: 'Quản trị hệ thống', title: 'Tổ chức', icon: 'fa-school', tab: 'tochuc' },
+            { group: 'Quản trị hệ thống', title: 'Tài khoản', icon: 'fa-user-shield', tab: 'taikhoan' }
+          ],
+          quanly: [
+            { group: 'Quản lý học tập', title: 'Môn học', icon: 'fa-book-open', tab: 'monhoc' },
+            { group: 'Quản lý học tập', title: 'Lớp học', icon: 'fa-folder-open', tab: 'lophoc' },
+            { group: 'Quản lý học tập', title: 'Giảng viên', icon: 'fa-users', tab: 'thanhvien' },
+            { group: 'Nội dung & công cụ', title: 'Giám sát đề thi', icon: 'fa-file-lines', tab: 'tracuu' },
+            { group: 'Nội dung & công cụ', title: 'Báo cáo', icon: 'fa-chart-column', tab: 'baocao' }
+          ],
+          giangvien: [
+            { group: 'Quản lý học tập', title: 'Ngân hàng câu hỏi', icon: 'fa-book-open', tab: 'cauhoi' },
+            { group: 'Quản lý học tập', title: 'Đề thi', icon: 'fa-file-lines', tab: 'dethi' },
+            { group: 'Quản lý học tập', title: 'Chấm thi', icon: 'fa-square-check', tab: 'chamthi' },
+            { group: 'Quản lý học tập', title: 'Lớp phụ trách', icon: 'fa-users', tab: 'lophoc' },
+            { group: 'Nội dung & công cụ', title: 'Tra cứu đề thi', icon: 'fa-magnifying-glass', tab: 'tracuu' },
+            { group: 'Nội dung & công cụ', title: 'Báo cáo', icon: 'fa-chart-column', tab: 'baocao' }
+          ]
+        };
+        const items = shortcuts[d.role] || [];
+        const groups = [...new Set(items.map((item) => item.group))];
+        launchGroups.innerHTML = groups.map((group) => `
+          <section class="launch-group">
+            <div class="launch-group-heading"><h2>${group}</h2></div>
+            <div class="dashboard-launch-grid">
+              ${items.filter((item) => item.group === group).map((item) => `
+                <button class="launch-card" type="button" onclick="window.app.switchTab('${item.tab}')">
+                  <span class="launch-icon"><i class="fa-solid ${item.icon}" aria-hidden="true"></i></span>
+                  <span class="launch-card-copy"><strong>${item.title}</strong></span>
+                  <i class="fa-solid fa-arrow-right launch-arrow" aria-hidden="true"></i>
+                </button>`).join('')}
+            </div>
+          </section>`).join('');
+      }
+
       if (d.role === 'admin') {
-        if (eyebrow) eyebrow.textContent = 'EduExam · Quản trị viên hệ thống';
         metricsGrid.innerHTML = `
           <button class="metric-card" onclick="window.app.switchTab('tochuc')"><span class="metric-icon blue"><i class="fa-solid fa-school"></i></span><span class="metric-number">${d.tongToChuc || 0}</span><span class="metric-label">Tổ chức (${d.toChucHoatDong || 0} hoạt động)</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
           <button class="metric-card" onclick="window.app.switchTab('taikhoan')"><span class="metric-icon violet"><i class="fa-solid fa-user-tie"></i></span><span class="metric-number">${d.soQuanLy || 0}</span><span class="metric-label">Quản lý tổ chức</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
@@ -412,7 +450,6 @@ class AppController {
       }
 
       if (d.role === 'quanly') {
-        if (eyebrow) eyebrow.textContent = `EduExam · Quản lý · ${d.toChuc?.tenToChuc || ''}`;
         metricsGrid.innerHTML = `
           <button class="metric-card" onclick="window.app.switchTab('thanhvien')"><span class="metric-icon blue"><i class="fa-solid fa-chalkboard-user"></i></span><span class="metric-number">${d.tongGiangVien || 0}</span><span class="metric-label">Giảng viên (${d.soChoDuyet || 0} chờ duyệt)</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
           <button class="metric-card" onclick="window.app.switchTab('lophoc')"><span class="metric-icon violet"><i class="fa-solid fa-users"></i></span><span class="metric-number">${d.tongLop || 0}</span><span class="metric-label">Lớp học (${d.tongSinhVien || 0} SV)</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
@@ -453,7 +490,6 @@ class AppController {
         return;
       }
 
-      if (eyebrow) eyebrow.textContent = `EduExam · Giảng viên · ${d.toChuc?.tenToChuc || ''}`;
       metricsGrid.innerHTML = `
         <button class="metric-card" onclick="window.app.switchTab('cauhoi')"><span class="metric-icon blue"><i class="fa-regular fa-circle-question"></i></span><span class="metric-number">${d.tongCauHoi || 0}</span><span class="metric-label">Câu hỏi</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>
         <button class="metric-card" onclick="window.app.switchTab('dethi')"><span class="metric-icon violet"><i class="fa-regular fa-file-lines"></i></span><span class="metric-number">${d.tongDeThi || 0}</span><span class="metric-label">Đề thi</span><i class="fa-solid fa-arrow-up-right-from-square metric-link"></i></button>

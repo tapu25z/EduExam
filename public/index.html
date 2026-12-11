@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EduExam • Cổng Quản Lý Khảo Thí & Chấm Điểm</title>
-  <link rel="icon" type="image/svg+xml" href="assets/eduexam-icon.svg?v=5">
+  <link rel="icon" type="image/svg+xml" href="assets/eduexam-icon.svg?v=6">
   
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -42,13 +42,13 @@
   <!-- Custom CSS -->
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="antialiased h-screen flex overflow-hidden relative">
+<body class="antialiased app-shell h-screen flex overflow-hidden relative">
 
   <!-- ==================== AUTH CHECKING / LOADING SCREEN ==================== -->
   <div id="login-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xl text-white">
     <div class="flex flex-col items-center space-y-4">
       <div class="w-16 h-16 rounded-2xl bg-white/10 p-3 backdrop-blur-md border border-white/20 shadow-2xl flex items-center justify-center animate-pulse">
-          <img src="assets/eduexam-icon.svg?v=5" alt="EduExam" class="h-full w-auto object-contain">
+          <img src="assets/eduexam-icon.svg?v=6" alt="EduExam" class="h-full w-auto object-contain">
       </div>
       <div class="flex items-center space-x-2.5 text-sm text-slate-300">
         <i class="fa-solid fa-circle-notch fa-spin text-amber-400"></i>
@@ -62,7 +62,7 @@
     <div class="w-full max-w-2xl space-y-4 my-auto animate-fade-in">
       <div class="flex items-center justify-between px-1">
         <a href="/app" class="flex items-center gap-2.5" title="EduExam">
-          <img src="assets/eduexam-logo.svg?v=7" alt="EduExam" class="h-8 w-auto object-contain">
+          <img src="assets/eduexam-logo.svg?v=8" alt="EduExam" class="h-8 w-auto object-contain">
         </a>
         <div class="flex items-center gap-3">
           <div class="text-right">
@@ -91,17 +91,18 @@
   </div>
 
   <!-- ==================== LEFT SIDEBAR (LIQUID GLASS) ==================== -->
-  <aside class="w-64 glass-sidebar flex flex-col justify-between shrink-0 no-print z-20">
+  <aside class="w-64 app-sidebar glass-sidebar flex flex-col justify-between shrink-0 no-print z-20">
     <div>
       <!-- Brand Logo -->
       <div class="h-16 px-4 flex items-center border-b border-white/40">
-        <a href="/app" class="flex items-center" title="EduExam">
-          <img src="assets/eduexam-logo.svg?v=7" alt="EduExam Logo" class="h-8 w-auto max-w-[160px] object-contain">
+        <a href="/app" class="sidebar-brand flex items-center" title="EduExam — Màn hình chính">
+          <img src="assets/eduexam-icon.svg?v=6" alt="">
+          <span class="sidebar-brand-wordmark"><span>Edu</span><span>Exam</span></span>
         </a>
       </div>
 
       <!-- Navigation Links -->
-      <div class="p-3 space-y-1">
+      <div class="sidebar-nav p-3 space-y-1">
         <div class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider" id="sidebar-section-label">Khảo thí</div>
 
         <button data-roles="admin,quanly,giangvien" onclick="window.app.switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full">
@@ -161,7 +162,9 @@
       </div>
 
     </div>
-
+    <div class="sidebar-bottom no-print">
+      <a href="/profile" aria-label="Cài đặt tài khoản" title="Cài đặt tài khoản"><i class="fa-solid fa-gear"></i></a>
+    </div>
   </aside>
 
   <nav class="mobile-bottom-nav no-print" aria-label="Điều hướng chính">
@@ -185,17 +188,17 @@
   </div>
 
   <!-- ==================== MAIN CONTENT AREA ==================== -->
-  <div class="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
+  <div class="flex-1 flex flex-col h-screen overflow-hidden relative z-10 app-shell-content">
     
     <!-- Top Header Bar (Liquid Glass) -->
-    <header class="h-16 glass-header px-6 flex items-center justify-between gap-2 shrink-0 no-print z-10">
-      <div class="flex min-w-0 flex-1 items-center space-x-3">
-        <h2 id="topbar-title" class="truncate text-base font-extrabold text-slate-900 tracking-tight">Tổng quan</h2>
-        <div id="topbar-org-pill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-semibold max-w-[260px]">
+    <header class="h-16 glass-header app-topbar px-6 flex items-center justify-between gap-2 shrink-0 no-print z-10">
+      <div class="topbar-org-wrap flex min-w-0 items-center">
+        <div id="topbar-org-pill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-semibold">
           <i class="fa-solid fa-building-columns text-[10px]"></i>
-          <span id="topbar-org-name" class="truncate">--</span>
+          <span id="topbar-org-name">--</span>
         </div>
       </div>
+      <h2 id="topbar-title" class="truncate text-base font-extrabold text-slate-900 tracking-tight">Màn hình chính</h2>
       <div class="account-menu group relative z-30 shrink-0">
         <button type="button" class="flex items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500" aria-haspopup="true" aria-label="Mở menu tài khoản">
           <span id="user-avatar" class="profile-avatar relative w-9 h-9 rounded-full avatar-grad-amber font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
@@ -222,13 +225,21 @@
     </header>
 
     <!-- Scrollable Body Views -->
-    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+    <main class="flex-1 overflow-y-auto p-6 space-y-6 workspace-main">
 
       <!-- ==================== TAB 0: TỔNG QUAN (DASHBOARD) ==================== -->
       <section id="view-dashboard" data-roles="admin,quanly,giangvien" class="tab-view animate-fade-in dashboard-view">
-        <div class="dashboard-heading">
-          <div><p class="eyebrow" id="dash-eyebrow">EduExam</p><h1>Tổng quan</h1><p class="subtle">Xin chào, <span id="dashboard-name">Người dùng</span></p></div>
+        <div class="dashboard-welcome">
+          <div class="dashboard-welcome-copy">
+            <h1>Chào mừng trở lại, <span id="dashboard-name">Người dùng</span> <span class="welcome-wave" aria-hidden="true">👋</span></h1>
+            <p>Quản lý hoạt động khảo thí của bạn trên cùng một không gian làm việc.</p>
+          </div>
+          <span class="welcome-orbit" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></span>
         </div>
+
+        <div id="dashboard-launch-groups" class="dashboard-launch-groups"></div>
+
+        <div class="dashboard-section-title"><h2>Tình hình hoạt động</h2><span>Cập nhật từ dữ liệu hiện có</span></div>
 
         <div class="dashboard-metrics" id="dash-metrics-grid">
           <!-- Rendered dynamically by app.js -->
@@ -245,65 +256,53 @@
       </section>
 
       <!-- ==================== TAB 1: NGÂN HÀNG CÂU HỎI ==================== -->
-      <section id="view-cauhoi" data-roles="giangvien" class="tab-view hidden space-y-5 animate-fade-in">
+      <section id="view-cauhoi" data-roles="giangvien" class="tab-view hidden space-y-4 animate-fade-in">
         
         <!-- Action & Filter Bar -->
-        <div class="app-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="flex-1 flex flex-wrap items-center gap-2.5">
-            <div class="relative min-w-[200px] flex-1">
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <label class="relative block w-full sm:max-w-xs">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input type="text" id="ch-filter-search" oninput="window.uc01.taiDanhSach()" placeholder="Tìm nội dung câu hỏi..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-slate-50/50">
-            </div>
+              <input type="search" id="ch-filter-search" oninput="window.uc01.taiDanhSach()" placeholder="Tìm kiếm" aria-label="Tìm câu hỏi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+            </label>
 
-            <select id="ch-filter-mon" onchange="window.uc01.taiDanhSach()" class="py-2 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+            <div class="flex flex-wrap items-center justify-end gap-2">
+            <select id="ch-filter-mon" onchange="window.uc01.taiDanhSach()" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
               <option value="">Tất cả môn học</option>
             </select>
 
-            <select id="ch-filter-dokho" onchange="window.uc01.taiDanhSach()" class="py-2 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+            <select id="ch-filter-dokho" onchange="window.uc01.taiDanhSach()" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
               <option value="">Tất cả độ khó</option>
               <option value="Dễ">Dễ</option>
               <option value="Trung Bình">Trung Bình</option>
               <option value="Phức Tạp">Phức Tạp</option>
               <option value="Khó">Khó</option>
             </select>
-          </div>
-
-          <div class="flex items-center space-x-2 shrink-0">
-            <!-- View Mode Switch -->
-            <div class="bg-slate-100 p-1 rounded-xl flex items-center space-x-1">
-              <button id="ch-view-card-btn" onclick="window.uc01.setViewMode('card')" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700">
-                <i class="fa-solid fa-grip mr-1"></i>Thẻ
-              </button>
-              <button id="ch-view-table-btn" onclick="window.uc01.setViewMode('table')" class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900">
-                <i class="fa-solid fa-list mr-1"></i>Bảng
-              </button>
-            </div>
-
-            <button onclick="window.uc01.openCreateModal()" class="liquid-btn-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center space-x-1.5">
+            <button onclick="window.uc01.openCreateModal()" class="dt-create-button text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-plus text-xs"></i>
               <span>Thêm câu hỏi</span>
             </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-bold text-slate-800">Tất cả</h3>
+            <span class="text-xs text-slate-400" id="ch-total-count">0 câu hỏi</span>
           </div>
         </div>
 
-        <!-- Cards View -->
-        <div id="ch-card-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Loaded dynamically -->
-        </div>
-
         <!-- Table View -->
-        <div id="ch-table-container" class="hidden app-card overflow-hidden">
+        <div id="ch-table-container" class="dt-table-shell overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+            <table class="dt-table ch-table w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                  <th class="py-3 px-4 w-12 text-center">STT</th>
-                  <th class="py-3 px-4 w-28">Mã câu</th>
-                  <th class="py-3 px-4 w-40">Môn học</th>
-                  <th class="py-3 px-4 w-28">Độ khó</th>
-                  <th class="py-3 px-4">Nội dung</th>
-                  <th class="py-3 px-4 w-32 text-center">Trạng thái</th>
-                  <th class="py-3 px-4 w-24 text-center">Thao tác</th>
+                <tr>
+                  <th class="py-3.5 px-5">Câu hỏi</th>
+                  <th class="py-3.5 px-4 w-52">Môn học</th>
+                  <th class="py-3.5 px-4 w-36 text-center">Độ khó</th>
+                  <th class="py-3.5 px-4 w-44 text-center">Trạng thái</th>
+                  <th class="py-3.5 px-4 w-36 text-center">Ngày tạo</th>
+                  <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="ch-table-body" class="divide-y divide-slate-100">
@@ -313,59 +312,45 @@
           </div>
         </div>
 
-        <div class="text-xs text-slate-400 px-1" id="ch-total-count">
-          Tổng cộng: 0 câu hỏi
-        </div>
       </section>
 
       <!-- ==================== TAB 2: QUẢN LÝ ĐỀ THI ==================== -->
-      <section id="view-dethi" data-roles="giangvien" class="tab-view hidden space-y-5 animate-fade-in">
+      <section id="view-dethi" data-roles="giangvien" class="tab-view hidden space-y-4 animate-fade-in">
         
         <!-- Action & Filter Bar -->
-        <div class="app-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center space-x-2">
-            <span class="text-xs font-bold text-slate-800">Danh sách đề thi</span>
-            <span class="text-xs text-slate-400" id="dt-total-count">• 0 đề thi</span>
-          </div>
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label class="relative block w-full sm:max-w-xs">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="dt-search" type="search" oninput="window.uc02.setSearchTerm(this.value)" placeholder="Tìm kiếm" aria-label="Tìm đề thi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400 focus:outline-none">
+            </label>
 
-          <div class="flex items-center space-x-2">
-            <!-- View Mode Switch -->
-            <div class="bg-slate-100 p-1 rounded-xl flex items-center space-x-1">
-              <button id="dt-view-card-btn" onclick="window.uc02.setViewMode('card')" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white shadow-2xs text-amber-700">
-                <i class="fa-solid fa-grip mr-1"></i>Thẻ
-              </button>
-              <button id="dt-view-table-btn" onclick="window.uc02.setViewMode('table')" class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900">
-                <i class="fa-solid fa-list mr-1"></i>Bảng
+            <div class="flex items-center justify-end gap-2">
+              <button onclick="window.uc02.openCreateModal()" class="dt-create-button text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>Tạo đề thi</span>
               </button>
             </div>
-
-            <button onclick="window.uc02.openCreateModal()" class="liquid-btn-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center space-x-1.5">
-              <i class="fa-solid fa-plus text-xs"></i>
-              <span>Tạo đề thi mới</span>
-            </button>
           </div>
-        </div>
 
-        <!-- Cards View -->
-        <div id="dt-card-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Loaded dynamically -->
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-bold text-slate-800">Tất cả</h3>
+            <span class="text-xs text-slate-400" id="dt-total-count">0 đề thi</span>
+          </div>
         </div>
 
         <!-- Table View -->
-        <div id="dt-table-container" class="hidden app-card overflow-hidden">
+        <div id="dt-table-container" class="dt-table-shell overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+            <table class="dt-table w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                  <th class="py-3 px-4 w-12 text-center">STT</th>
-                  <th class="py-3 px-4 w-32">Mã đề</th>
-                  <th class="py-3 px-4">Môn thi</th>
-                  <th class="py-3 px-4 w-28 text-center">Học kỳ / Năm</th>
-                  <th class="py-3 px-4 w-28 text-center">Ngày thi</th>
-                  <th class="py-3 px-4 w-24 text-center">Thời lượng</th>
-                  <th class="py-3 px-4 w-24 text-center">Số câu</th>
-                  <th class="py-3 px-4 w-32 text-center">Trạng thái</th>
-                  <th class="py-3 px-4 w-32 text-center">Thao tác</th>
+                <tr>
+                  <th class="py-3.5 px-5">Tên đề thi</th>
+                  <th class="py-3.5 px-4 w-32 text-center">Học kỳ</th>
+                  <th class="py-3.5 px-4 w-32 text-center">Năm học</th>
+                  <th class="py-3.5 px-4 w-36 text-center">Ngày thi</th>
+                  <th class="py-3.5 px-4 w-36 text-center">Trạng thái</th>
+                  <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="dt-table-body" class="divide-y divide-slate-100">
@@ -383,6 +368,13 @@
         <div class="app-card p-4 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lớp học</label>
+              <select id="ct-select-lop" onchange="window.uc03.onChonLop()" class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                <option value="">-- Chọn lớp học --</option>
+              </select>
+            </div>
+
+            <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Môn thi</label>
               <select id="ct-select-mon" onchange="window.uc03.onChonMon()" class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
                 <option value="">-- Chọn môn thi --</option>
@@ -395,13 +387,6 @@
                 <option value="">-- Chọn đề thi --</option>
               </select>
             </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Lớp học</label>
-              <select id="ct-select-lop" onchange="window.uc03.taiDanhSachSinhVien()" class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
-                <option value="">-- Chọn lớp học --</option>
-              </select>
-            </div>
           </div>
 
           <!-- Exam details pill -->
@@ -409,7 +394,8 @@
             <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-mon">Môn: --</span>
             <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-thoiluong">Thời lượng: --</span>
             <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-ngaythi">Ngày thi: --</span>
-            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-hocky">Học kỳ / Năm: --</span>
+            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-hocky">Học kỳ: --</span>
+            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-namhoc">Năm học: --</span>
           </div>
         </div>
 
@@ -981,7 +967,7 @@
       <form id="form-dethi" onsubmit="window.uc02.submitForm(event)" class="p-6 space-y-4 overflow-y-auto flex-1">
         <input type="hidden" id="modal-dt-mode" value="create">
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Mã đề thi <span class="text-red-500">*</span></label>
             <input type="text" id="modal-dt-made" required placeholder="Ví dụ: SE104_K1_2025" class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-mono">
@@ -992,6 +978,13 @@
             <select id="modal-dt-mon" required onchange="window.uc02.onMonChange()" class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
               <!-- loaded dynamically -->
             </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Lớp làm đề <span class="text-red-500">*</span></label>
+            <select id="modal-dt-lop" required class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
+              <option value="">-- Chọn lớp --</option>
+            </select>
+            <p class="mt-1 text-[10px] text-slate-400">Chỉ lớp được chọn mới có thể làm và được chấm đề này.</p>
           </div>
         </div>
 
