@@ -1,18 +1,9 @@
-<div align="center">
+# EduExam - Quản lý đề thi & kết quả chấm thi
 
-# EduExam
+Ứng dụng web hỗ trợ giảng viên và đơn vị đào tạo tổ chức, theo dõi hoạt động khảo thí trên một hệ thống.
 
-**Hệ thống quản lý đề thi và kết quả chấm thi**
-
-Ứng dụng web hỗ trợ giảng viên và đơn vị đào tạo tổ chức, vận hành và theo dõi hoạt động khảo thí tập trung trên một nền tảng.
-
----
-
-**Đồ án môn học:** Nhập môn Công nghệ Phần mềm (`SE104.R13`) · **Nhóm:** 30  
-**Đơn vị:** Trường Đại học Công nghệ Thông tin – ĐHQG-HCM  
-**Giảng viên hướng dẫn:** TS. Nguyễn Thị Thu Hương
-
-<br>
+> **Đồ án môn học:** Nhập môn Công nghệ Phần mềm | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM  
+> **Giảng viên hướng dẫn:** TS. Nguyễn Thị Thu Hương
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
@@ -23,45 +14,43 @@
 ![Express.js](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 
-<br>
-
-[Giới thiệu](#giới-thiệu) · [Chức năng chính](#chức-năng-chính) · [Cài đặt & Khởi chạy](#cài-đặt-và-chạy-ứng-dụng) · [Cấu trúc dự án](#cấu-trúc-dự-án) · [Nhóm thực hiện](#nhóm-thực-hiện)
-
-</div>
-
 ---
 
 ## Giới thiệu
 
-**EduExam** hỗ trợ giảng viên quản lý ngân hàng câu hỏi, biên soạn đề thi và ghi nhận kết quả chấm thi theo từng lớp học. Hệ thống tích hợp sẵn các công cụ tra cứu, xem trước, in ấn đề thi và thống kê báo cáo tổng hợp phục vụ công tác khảo thí.
+EduExam giúp giảng viên quản lý ngân hàng câu hỏi, biên soạn đề thi và ghi nhận kết quả chấm theo lớp. Hệ thống còn hỗ trợ tra cứu, xem trước và in đề thi, cùng các báo cáo tổng hợp để theo dõi hoạt động khảo thí.
 
-Ứng dụng phân tách rõ ràng theo tài khoản và vai trò:
-- **Giảng viên:** Thực hiện các nghiệp vụ chuyên môn về câu hỏi, đề thi và chấm điểm.
-- **Quản lý tổ chức:** Thiết lập môn học, lớp học, danh sách sinh viên và phân công giảng viên.
-- **Quản trị viên:** Quản lý các tổ chức và hệ thống tài khoản.
+Ứng dụng được tổ chức theo tài khoản và vai trò. Giảng viên thực hiện công việc chuyên môn; quản lý tổ chức có thể quản lý môn học, lớp học và phân công giảng viên; quản trị viên quản lý các tổ chức và tài khoản trên hệ thống.
 
 ---
 
-## Chức năng chính
+## Nhóm thực hiện
 
-| Phân hệ | Mô tả chi tiết |
-| :--- | :--- |
-| **Câu hỏi & Đề thi** | Tạo, cập nhật, tìm kiếm câu hỏi trong ngân hàng câu hỏi; biên soạn và quản lý đề thi trực tiếp từ ngân hàng. |
-| **Chấm thi & Tra cứu** | Ghi nhận kết quả chấm theo lớp, xem lại bảng điểm đã nhập, tra cứu đề thi, xem trước nội dung và in đề. |
-| **Lớp học & Tổ chức** | Thiết lập môn học, lớp học, danh sách sinh viên, phân công giảng viên phụ trách và quản trị tài khoản hệ thống. |
-| **Báo cáo & Thống kê** | Tổng hợp số liệu khảo thí trực quan giúp giảng viên và quản lý theo dõi tình hình đề thi, bài chấm theo năm học. |
+**Lớp:** SE104.R13 &nbsp;·&nbsp; **Nhóm:** 30
+
+| <a href="https://github.com/tapu25z"><img src="https://avatars.githubusercontent.com/u/214850928?v=4" width="112" height="112" alt="GitHub avatar của Bùi Huỳnh Tây"></a> | <a href="https://github.com/PhamThinh-Zoro"><img src="https://avatars.githubusercontent.com/u/218640229?v=4" width="112" height="112" alt="GitHub avatar của Phạm Ngọc Phú Thịnh"></a> | <a href="https://github.com/lqhuyyyy"><img src="https://avatars.githubusercontent.com/u/192407737?v=4" width="112" height="112" alt="GitHub avatar của Lê Quang Huy"></a> |
+| :---: | :---: | :---: |
+| **Bùi Huỳnh Tây**<br>[@tapu25z](https://github.com/tapu25z) | **Phạm Ngọc Phú Thịnh**<br>[@PhamThinh-Zoro](https://github.com/PhamThinh-Zoro) | **Lê Quang Huy**<br>[@lqhuyyyy](https://github.com/lqhuyyyy) |
+
+| Thành viên | MSSV | Trường |
+| :--- | :---: | :--- |
+| **Bùi Huỳnh Tây** | `24521589` | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
+| **Phạm Ngọc Phú Thịnh** | `24521703` | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
+| **Lê Quang Huy** | `24520669` | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
 
 ---
 
 ## Cài đặt và chạy ứng dụng
 
 ### Yêu cầu môi trường
-- [Node.js](https://nodejs.org/) và `npm`
-- [Git](https://git-scm.com/)
+
+- Node.js và npm.
+- Git để clone mã nguồn.
 
 ### Các bước khởi chạy
 
-**1. Clone mã nguồn và di chuyển vào thư mục dự án**
-```bash
-git clone [https://github.com/tapu25z/EduExam.git](https://github.com/tapu25z/EduExam.git)
-cd EduExam
+1. Clone repository và vào thư mục dự án:
+
+   ```bash
+   git clone [https://github.com/tapu25z/EduExam.git](https://github.com/tapu25z/EduExam.git)
+   cd EduExam
