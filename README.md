@@ -23,10 +23,24 @@ Hệ thống được thiết kế theo mô hình kiến trúc 3 lớp (3-tier a
 
 ## 3. Công nghệ sử dụng
 
-* **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript, Chart.js
-* **Backend:** Node.js, Express.js (RESTful API)
-* **Database:** SQLite3
-* **Kiến trúc:** 3-Tier Architecture (Presentation, Business Logic, Data Access)
+**Frontend**
+
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white)
+![Font Awesome](https://img.shields.io/badge/Font_Awesome-528DD7?style=for-the-badge&logo=fontawesome&logoColor=white)
+
+**Backend**
+
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Express.js](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)
+
+**Cơ sở dữ liệu & kiến trúc**
+
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![3-Tier Architecture](https://img.shields.io/badge/Architecture-3--Tier-6C757D?style=for-the-badge)
 
 ## 4. Hướng dẫn cài đặt và khởi chạy
 
