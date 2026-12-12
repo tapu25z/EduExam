@@ -41,6 +41,38 @@ async function validateClassAssignment(maLop, toChucId, accountId) {
   );
 }
 
+function normalizeClassIds(body = {}) {
+  const input = Array.isArray(body.maLops) ? body.maLops : body.maLop ? [body.maLop] : [];
+  return [...new Set(input.map((id) => String(id || '').trim()).filter(Boolean))];
+}
+
+async function getExamClasses(maDe, toChucId) {
+  const rows = await query(
+    `SELECT l.maLop, l.tenLop,
+            COUNT(DISTINCT sv.mssv) AS soSinhVien,
+            COUNT(DISTINCT k.mssv) AS soSinhVienCham
+     FROM DeThi_Lop dl
+     JOIN DeThi dt ON dt.maDe = dl.maDe AND dt.toChucId = ?
+     JOIN Lop l ON l.maLop = dl.maLop AND l.toChucId = dt.toChucId
+     LEFT JOIN SinhVien sv ON sv.maLop = l.maLop
+     LEFT JOIN KetQuaThi k ON k.maDe = dl.maDe AND k.mssv = sv.mssv
+     WHERE dl.maDe = ?
+     GROUP BY l.maLop, l.tenLop
+     ORDER BY l.maLop`,
+    [toChucId, maDe]
+  );
+  return rows.map((row) => ({
+    ...row,
+    trangThaiCham: Number(row.soSinhVien) === 0
+      ? 'Chưa có sinh viên'
+      : Number(row.soSinhVienCham) === 0
+        ? 'Chưa chấm'
+        : Number(row.soSinhVienCham) < Number(row.soSinhVien)
+          ? 'Đang chấm'
+          : 'Đã chấm'
+  }));
+}
+
 router.get('/', async (req, res) => {
   try {
     const { maMon, hocKy, namHoc, tuKhoa, giangVienId } = req.query;
@@ -88,7 +120,47 @@ router.get('/', async (req, res) => {
 
     sql += ' GROUP BY dt.maDe ORDER BY dt.namHoc DESC, dt.ngayThi DESC';
     const rows = await query(sql, params);
-    res.json({ success: true, data: rows.map((x) => ({ ...x, daCoKetQuaCham: x.soBaiCham > 0 })) });
+    const classRows = rows.length
+      ? await query(
+          `SELECT dl.maDe, l.maLop, l.tenLop,
+                  COUNT(DISTINCT sv.mssv) AS soSinhVien,
+                  COUNT(DISTINCT k.mssv) AS soSinhVienCham
+           FROM DeThi_Lop dl
+           JOIN DeThi dt ON dt.maDe = dl.maDe AND dt.toChucId = ?
+           JOIN Lop l ON l.maLop = dl.maLop AND l.toChucId = dt.toChucId
+           LEFT JOIN SinhVien sv ON sv.maLop = l.maLop
+           LEFT JOIN KetQuaThi k ON k.maDe = dl.maDe AND k.mssv = sv.mssv
+           WHERE dl.maDe IN (${rows.map(() => '?').join(',')})
+           GROUP BY dl.maDe, l.maLop, l.tenLop
+           ORDER BY l.maLop`,
+          [req.toChucId, ...rows.map((x) => x.maDe)]
+        )
+      : [];
+    const classesByExam = new Map();
+    for (const row of classRows) {
+      if (!classesByExam.has(row.maDe)) classesByExam.set(row.maDe, []);
+      classesByExam.get(row.maDe).push({
+        ...row,
+        trangThaiCham: Number(row.soSinhVien) === 0
+          ? 'Chưa có sinh viên'
+          : Number(row.soSinhVienCham) === 0
+            ? 'Chưa chấm'
+            : Number(row.soSinhVienCham) < Number(row.soSinhVien)
+            ? 'Đang chấm'
+            : 'Đã chấm'
+      });
+    }
+    res.json({ success: true, data: rows.map((x) => {
+      const cacLop = classesByExam.get(x.maDe) || [];
+      return {
+        ...x,
+        maLop: cacLop[0]?.maLop || x.maLop,
+        tenLop: cacLop.map((lop) => lop.tenLop).join(', ') || x.tenLop,
+        maLops: cacLop.map((lop) => lop.maLop),
+        cacLop,
+        daCoKetQuaCham: x.soBaiCham > 0
+      };
+    }) });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi tải đề thi: ' + err.message });
   }
@@ -128,27 +200,29 @@ router.get('/:maDe', async (req, res) => {
       [dt.maDe]
     );
 
-    const cacLopDaCham = await query(
-      `SELECT l.maLop, l.tenLop, COUNT(k.mssv) AS soSinhVienCham
-       FROM KetQuaThi k
-       JOIN SinhVien s ON s.mssv = k.mssv
-       JOIN Lop l ON l.maLop = s.maLop
-       WHERE k.maDe = ? AND l.toChucId = ?
-       GROUP BY l.maLop`,
-      [dt.maDe, req.toChucId]
-    );
-
-    res.json({ success: true, data: { ...dt, daCoKetQuaCham: dt.soBaiCham > 0, cauHois, cacLopDaCham } });
+    const cacLop = await getExamClasses(dt.maDe, req.toChucId);
+    const cacLopDaCham = cacLop.filter((lop) => Number(lop.soSinhVienCham) > 0);
+    res.json({ success: true, data: {
+      ...dt,
+      maLop: cacLop[0]?.maLop || dt.maLop,
+      tenLop: cacLop.map((lop) => lop.tenLop).join(', ') || dt.tenLop,
+      maLops: cacLop.map((lop) => lop.maLop),
+      cacLop,
+      daCoKetQuaCham: dt.soBaiCham > 0,
+      cauHois,
+      cacLopDaCham
+    } });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi tải chi tiết đề thi: ' + err.message });
   }
 });
 
 router.post('/', requireRole('giangvien'), async (req, res) => {
-  const { maDe, maMon, hocKy, namHoc, maLop, ngayThi, thoiLuong } = req.body || {};
+  const { maDe, maMon, hocKy, namHoc, ngayThi, thoiLuong } = req.body || {};
+  const maLops = normalizeClassIds(req.body);
   const questions = normalizeQuestions(req.body?.danhSachCauHoi);
-  if (!maDe?.trim() || !maMon || !hocKy || !namHoc || !maLop || !ngayThi) {
-    return res.status(400).json({ success: false, message: 'Vui lòng nhập đủ thông tin đề thi và chọn lớp.' });
+  if (!maDe?.trim() || !maMon || !hocKy || !namHoc || !maLops.length || !ngayThi) {
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập đủ thông tin đề thi và chọn ít nhất một lớp.' });
   }
   const duration = Number(thoiLuong);
   if (!Number.isInteger(duration) || duration < 30 || duration > 180) {
@@ -160,8 +234,10 @@ router.post('/', requireRole('giangvien'), async (req, res) => {
     return res.status(400).json({ success: false, message: 'Môn học không thuộc tổ chức của bạn.' });
   }
 
-  if (!(await validateClassAssignment(maLop, req.toChucId, req.user.accountId))) {
-    return res.status(403).json({ success: false, message: 'Lớp học không thuộc phạm vi phân công của bạn.' });
+  for (const maLop of maLops) {
+    if (!(await validateClassAssignment(maLop, req.toChucId, req.user.accountId))) {
+      return res.status(403).json({ success: false, message: `Lớp ${maLop} không thuộc phạm vi phân công của bạn.` });
+    }
   }
 
   const err = await validateQuestionSet(questions, maMon, req.toChucId, req.user.accountId);
@@ -171,15 +247,19 @@ router.post('/', requireRole('giangvien'), async (req, res) => {
   try {
     await run(
       'INSERT INTO DeThi(maDe, toChucId, maMon, hocKy, namHoc, maLop, ngayThi, thoiLuong, accountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [maDe.trim(), req.toChucId, maMon, hocKy, namHoc.trim(), maLop, ngayThi, duration, req.user.accountId]
+      [maDe.trim(), req.toChucId, maMon, hocKy, namHoc.trim(), maLops[0], ngayThi, duration, req.user.accountId]
     );
     examCreated = true;
+    for (const maLop of maLops) {
+      await run('INSERT INTO DeThi_Lop(maDe, maLop) VALUES (?, ?)', [maDe.trim(), maLop]);
+    }
     for (const q of questions) {
       await run('INSERT INTO DeThi_CauHoi(maDe, maCauHoi, diemToiDa) VALUES (?, ?, ?)', [maDe.trim(), q.maCauHoi, q.diemToiDa]);
     }
     res.status(201).json({ success: true, message: `Đã tạo đề thi ${maDe.trim()} với tổng điểm 10.`, data: { maDe: maDe.trim() } });
   } catch (e) {
     if (examCreated) {
+      await run('DELETE FROM DeThi_Lop WHERE maDe = ?', [maDe.trim()]).catch(() => {});
       await run('DELETE FROM DeThi_CauHoi WHERE maDe = ?', [maDe.trim()]).catch(() => {});
       await run('DELETE FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?', [maDe.trim(), req.toChucId, req.user.accountId]).catch(() => {});
     }
@@ -198,26 +278,34 @@ router.put('/:maDe', requireRole('giangvien'), async (req, res) => {
     return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: 'Đề đã có kết quả chấm và được khóa.' });
   }
 
-  const { maMon, hocKy, namHoc, maLop, ngayThi } = req.body || {};
+  const { maMon, hocKy, namHoc, ngayThi } = req.body || {};
+  const maLops = normalizeClassIds(req.body);
   const duration = Number(req.body?.thoiLuong);
   const questions = normalizeQuestions(req.body?.danhSachCauHoi);
-  if (!maMon || !hocKy || !namHoc || !maLop || !ngayThi || !Number.isInteger(duration) || duration < 30 || duration > 180) {
+  if (!maMon || !hocKy || !namHoc || !maLops.length || !ngayThi || !Number.isInteger(duration) || duration < 30 || duration > 180) {
     return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: 'Thông tin đề hoặc thời lượng chưa hợp lệ.' });
   }
 
-  if (!(await validateClassAssignment(maLop, req.toChucId, req.user.accountId))) {
-    return res.status(403).json({ success: false, message: 'Lớp học không thuộc phạm vi phân công của bạn.' });
+  for (const maLop of maLops) {
+    if (!(await validateClassAssignment(maLop, req.toChucId, req.user.accountId))) {
+      return res.status(403).json({ success: false, message: `Lớp ${maLop} không thuộc phạm vi phân công của bạn.` });
+    }
   }
 
   const err = await validateQuestionSet(questions, maMon, req.toChucId, req.user.accountId);
   if (err) return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: err });
 
   const oldQuestions = await query('SELECT maCauHoi, diemToiDa FROM DeThi_CauHoi WHERE maDe = ?', [id]);
+  const oldClassRows = await query('SELECT maLop FROM DeThi_Lop WHERE maDe = ?', [id]);
   try {
     await run(
       'UPDATE DeThi SET maMon = ?, hocKy = ?, namHoc = ?, maLop = ?, ngayThi = ?, thoiLuong = ? WHERE maDe = ? AND toChucId = ? AND accountId = ?',
-      [maMon, hocKy, namHoc.trim(), maLop, ngayThi, duration, id, req.toChucId, req.user.accountId]
+      [maMon, hocKy, namHoc.trim(), maLops[0], ngayThi, duration, id, req.toChucId, req.user.accountId]
     );
+    await run('DELETE FROM DeThi_Lop WHERE maDe = ?', [id]);
+    for (const maLop of maLops) {
+      await run('INSERT INTO DeThi_Lop(maDe, maLop) VALUES (?, ?)', [id, maLop]);
+    }
     await run('DELETE FROM DeThi_CauHoi WHERE maDe = ?', [id]);
     for (const q of questions) {
       await run('INSERT INTO DeThi_CauHoi(maDe, maCauHoi, diemToiDa) VALUES (?, ?, ?)', [id, q.maCauHoi, q.diemToiDa]);
@@ -229,6 +317,10 @@ router.put('/:maDe', requireRole('giangvien'), async (req, res) => {
       'UPDATE DeThi SET maMon = ?, hocKy = ?, namHoc = ?, maLop = ?, ngayThi = ?, thoiLuong = ? WHERE maDe = ? AND toChucId = ? AND accountId = ?',
       [dt.maMon, dt.hocKy, dt.namHoc, dt.maLop, dt.ngayThi, dt.thoiLuong, id, req.toChucId, req.user.accountId]
     ).catch(() => {});
+    await run('DELETE FROM DeThi_Lop WHERE maDe = ?', [id]).catch(() => {});
+    for (const lop of oldClassRows) {
+      await run('INSERT INTO DeThi_Lop(maDe, maLop) VALUES (?, ?)', [id, lop.maLop]).catch(() => {});
+    }
     for (const q of oldQuestions) {
       await run('INSERT INTO DeThi_CauHoi(maDe, maCauHoi, diemToiDa) VALUES (?, ?, ?)', [id, q.maCauHoi, q.diemToiDa]).catch(() => {});
     }

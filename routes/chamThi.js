@@ -15,18 +15,11 @@ function quyDoiDiemChu(diemSo) {
 }
 
 function kiemTraDiemQD3(diemSo) {
-  if (typeof diemSo !== 'number' || isNaN(diemSo)) {
+  if (typeof diemSo !== 'number' || !Number.isFinite(diemSo)) {
     return { isValid: false, message: 'Điểm số phải là một số hợp lệ!' };
   }
   if (diemSo < 0 || diemSo > 10) {
     return { isValid: false, message: `Điểm số ${diemSo} không hợp lệ! Điểm phải nằm trong khoảng từ 0 đến 10.` };
-  }
-  const nhanHai = Math.round(diemSo * 10) / 10 * 2;
-  if (Math.abs(nhanHai - Math.round(nhanHai)) > 1e-6) {
-    return {
-      isValid: false,
-      message: `Điểm số phải là bội số của 0.5 (ví dụ: 7.0, 7.5, 8.0, 8.5...). Điểm ${diemSo} không hợp lệ, vui lòng làm tròn về 0.5 gần nhất trước khi nhập.`
-    };
   }
   return { isValid: true };
 }
@@ -79,8 +72,12 @@ router.get('/sinh-vien-lop', async (req, res) => {
       if (!deThi) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi trong phạm vi được phép.' });
       }
-      if (deThi.maLop && deThi.maLop !== maLop) {
-        return res.status(403).json({ success: false, message: `Đề thi này chỉ dành cho lớp ${deThi.maLop}.` });
+      const assignedClass = await get(
+        'SELECT maLop FROM DeThi_Lop WHERE maDe = ? AND maLop = ?',
+        [maDe, maLop]
+      );
+      if (!assignedClass && deThi.maLop !== maLop) {
+        return res.status(403).json({ success: false, message: 'Đề thi chưa được gán cho lớp này.' });
       }
     }
 
@@ -136,8 +133,12 @@ router.post('/luu', requireRole('giangvien'), async (req, res) => {
     if (!deThi) {
       return res.status(404).json({ success: false, message: `Đề thi '${maDe}' không tồn tại trong tài khoản của bạn.` });
     }
-    if (deThi.maLop && deThi.maLop !== maLop) {
-      return res.status(403).json({ success: false, message: `Đề thi này chỉ dành cho lớp ${deThi.maLop}.` });
+    const assignedClass = await get(
+      'SELECT maLop FROM DeThi_Lop WHERE maDe = ? AND maLop = ?',
+      [maDe, maLop]
+    );
+    if (!assignedClass && deThi.maLop !== maLop) {
+      return res.status(403).json({ success: false, message: 'Đề thi chưa được gán cho lớp này.' });
     }
 
     const hopLeList = [];
@@ -224,8 +225,12 @@ router.delete('/:maDe/:mssv', requireRole('giangvien'), async (req, res) => {
     if (!assignedStudent) {
       return res.status(403).json({ success: false, message: 'Sinh viên không thuộc lớp được phân công cho bạn.' });
     }
-    if (owned.maLop && owned.maLop !== assignedStudent.maLop) {
-      return res.status(403).json({ success: false, message: `Đề thi này chỉ dành cho lớp ${owned.maLop}.` });
+    const assignedClass = await get(
+      'SELECT maLop FROM DeThi_Lop WHERE maDe = ? AND maLop = ?',
+      [maDe, assignedStudent.maLop]
+    );
+    if (!assignedClass && owned.maLop !== assignedStudent.maLop) {
+      return res.status(403).json({ success: false, message: 'Đề thi chưa được gán cho lớp của sinh viên này.' });
     }
 
     await run('DELETE FROM KetQuaThi WHERE maDe = ? AND mssv = ?', [maDe, mssv]);

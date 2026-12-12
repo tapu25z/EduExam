@@ -1183,6 +1183,7 @@ body.app-shell {
 .dt-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 9px; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .dt-status-done { color: #147d52; background: #e8f7ef; }
 .dt-status-pending { color: #8090a5; background: #f0f3f7; }
+.ct-table { min-width: 1080px; }
 .dt-row-action { display: inline-grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 7px; color: #718096; background: transparent; cursor: pointer; transition: color .15s ease, background .15s ease; }
 .dt-row-action:hover { color: #2252b5; background: #eef3ff; }
 .dt-row-action-delete:hover { color: #c24141; background: #fff0f0; }

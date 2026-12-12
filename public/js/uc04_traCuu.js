@@ -290,10 +290,13 @@ class UC04Controller {
       const dt = data.data;
       this.activeScoresExam = dt;
       document.getElementById('scores-exam-title').textContent = `Bảng điểm đề thi ${dt.maDe} · ${dt.tenMon}`;
-      document.getElementById('scores-exam-subtitle').textContent = `Giảng viên ra đề: ${dt.tenGiangVien || '--'} • ${dt.hocKy} (${dt.namHoc}) • Lớp: ${dt.tenLop || dt.maLop || 'Chưa gán'}`;
+      const classSummary = (dt.cacLop || []).map((lop) => `${lop.maLop} - ${lop.tenLop}`).join(', ') || dt.tenLop || dt.maLop || 'Chưa gán';
+      document.getElementById('scores-exam-subtitle').textContent = `Giảng viên ra đề: ${dt.tenGiangVien || '--'} • ${dt.hocKy} (${dt.namHoc}) • Lớp: ${classSummary}`;
 
       const sel = document.getElementById('scores-class-select');
-      const allLops = (window.app.lops || []).filter((lop) => !dt.maLop || lop.maLop === dt.maLop);
+      const allLops = dt.cacLop?.length
+        ? dt.cacLop
+        : (window.app.lops || []).filter((lop) => !dt.maLop || lop.maLop === dt.maLop);
       const gradedIds = new Set((dt.cacLopDaCham || []).map((c) => c.maLop));
 
       sel.innerHTML = '';
@@ -304,14 +307,19 @@ class UC04Controller {
           const opt = document.createElement('option');
           opt.value = l.maLop;
           const gradedInfo = (dt.cacLopDaCham || []).find((c) => c.maLop === l.maLop);
-          opt.textContent = gradedInfo
-            ? `${l.maLop} - ${l.tenLop} (${gradedInfo.soSinhVienCham} bài đã chấm)`
-            : `${l.maLop} - ${l.tenLop}`;
+          const doneCount = Number(gradedInfo?.soSinhVienCham || 0);
+          const totalCount = Number(l.soSinhVien || 0);
+          const status = totalCount > 0 && doneCount >= totalCount
+            ? `Đã chấm ${doneCount}/${totalCount}`
+            : doneCount > 0
+              ? `Đang chấm ${doneCount}/${totalCount}`
+              : 'Chưa chấm';
+          opt.textContent = `${l.maLop} - ${l.tenLop} · ${status}`;
           sel.appendChild(opt);
         });
-        const assignedClass = allLops.find((l) => l.maLop === dt.maLop);
+        const firstPending = allLops.find((l) => Number(l.soSinhVienCham || 0) < Number(l.soSinhVien || 0));
         const firstGraded = allLops.find((l) => gradedIds.has(l.maLop));
-        if (assignedClass || firstGraded) sel.value = (assignedClass || firstGraded).maLop;
+        if (firstPending || firstGraded) sel.value = (firstPending || firstGraded).maLop;
       }
 
       const modal = document.getElementById('modal-view-scores');

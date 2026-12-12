@@ -13,7 +13,7 @@ const ROLE_LABELS = {
 const ROLE_TABS = {
   admin: ['dashboard', 'taikhoan', 'tochuc'],
   quanly: ['dashboard', 'monhoc', 'lophoc', 'thanhvien', 'tracuu', 'baocao'],
-  giangvien: ['dashboard', 'cauhoi', 'dethi', 'chamthi', 'tracuu', 'lophoc', 'baocao']
+  giangvien: ['dashboard', 'cauhoi', 'dethi', 'chamthi', 'lophoc', 'baocao']
 };
 
 class AppController {
@@ -250,6 +250,7 @@ class AppController {
   capNhatSelectMonHoc() {
     const selects = [
       document.getElementById('ch-filter-mon'),
+      document.getElementById('dt-filter-mon'),
       document.getElementById('modal-ch-mon'),
       document.getElementById('modal-dt-mon'),
       document.getElementById('ct-select-mon'),

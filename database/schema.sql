@@ -108,6 +108,15 @@ CREATE TABLE IF NOT EXISTS Lop_GiangVien (
     FOREIGN KEY (accountId) REFERENCES TaiKhoan(accountId) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+-- Một đề thi có thể được áp dụng cho nhiều lớp
+CREATE TABLE IF NOT EXISTS DeThi_Lop (
+    maDe VARCHAR(20) NOT NULL,
+    maLop VARCHAR(20) NOT NULL,
+    PRIMARY KEY (maDe, maLop),
+    FOREIGN KEY (maDe) REFERENCES DeThi(maDe) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (maLop) REFERENCES Lop(maLop) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
 -- 6. Bảng Sinh Viên (SinhVien) - Thuộc về 1 Lớp
 CREATE TABLE IF NOT EXISTS SinhVien (
     mssv VARCHAR(20) PRIMARY KEY,

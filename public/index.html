@@ -125,7 +125,7 @@
           <span>Chấm thi</span>
         </button>
 
-        <button data-roles="giangvien,quanly" onclick="window.app.switchTab('tracuu')" data-tab="tracuu" class="nav-item w-full hidden">
+        <button data-roles="quanly" onclick="window.app.switchTab('tracuu')" data-tab="tracuu" class="nav-item w-full hidden">
           <i class="fa-solid fa-magnifying-glass w-5 text-amber-600"></i>
           <span id="nav-label-tracuu">Tra cứu</span>
         </button>
@@ -181,7 +181,7 @@
   </nav>
   <div id="mobile-more-menu" class="mobile-more-menu hidden no-print">
     <a href="/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-amber-50 hover:text-amber-800"><i class="fa-solid fa-user-pen w-4"></i>Hồ sơ cá nhân</a>
-    <button data-roles="giangvien,quanly" class="hidden" onclick="window.app.switchTab('tracuu')"><i class="fa-solid fa-magnifying-glass"></i><span>Tra cứu / Giám sát</span></button>
+    <button data-roles="quanly" class="hidden" onclick="window.app.switchTab('tracuu')"><i class="fa-solid fa-magnifying-glass"></i><span>Giám sát đề thi</span></button>
     <button data-roles="giangvien" class="hidden" onclick="window.app.switchTab('lophoc')"><i class="fa-solid fa-users"></i><span>Lớp học</span></button>
     <button data-roles="giangvien,quanly" class="hidden" onclick="window.app.switchTab('baocao')"><i class="fa-solid fa-chart-pie"></i><span>Báo cáo</span></button>
     <button onclick="window.app.logout()"><i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span></button>
@@ -261,7 +261,7 @@
         <div id="cauhoi-list-page" class="space-y-4">
           <!-- Action & Filter Bar -->
           <div class="flex flex-col gap-4">
-            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <label class="relative block w-full sm:max-w-xs">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                 <input type="search" id="ch-filter-search" oninput="window.uc01.taiDanhSach()" placeholder="Tìm kiếm" aria-label="Tìm câu hỏi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
@@ -417,13 +417,23 @@
         <div id="dethi-list-page" class="space-y-4">
           <!-- Action & Filter Bar -->
           <div class="flex flex-col gap-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
               <label class="relative block w-full sm:max-w-xs">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                 <input id="dt-search" type="search" oninput="window.uc02.setSearchTerm(this.value)" placeholder="Tìm kiếm" aria-label="Tìm đề thi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400 focus:outline-none">
               </label>
 
-              <div class="flex items-center justify-end gap-2">
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <select id="dt-filter-mon" onchange="window.uc02.setFilter('maMon', this.value)" aria-label="Lọc theo môn học" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                  <option value="">Tất cả môn học</option>
+                </select>
+                <select id="dt-filter-hocky" onchange="window.uc02.setFilter('hocKy', this.value)" aria-label="Lọc theo học kỳ" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                  <option value="">Tất cả học kỳ</option><option>Học kỳ 1</option><option>Học kỳ 2</option><option>Học kỳ 3</option>
+                </select>
+                <select id="dt-filter-namhoc" onchange="window.uc02.setFilter('namHoc', this.value)" aria-label="Lọc theo năm học" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                  <option value="">Tất cả năm học</option>
+                </select>
+                <button onclick="window.uc02.resetFilters()" class="text-xs font-semibold px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-rotate-left mr-1"></i>Xóa lọc</button>
                 <button onclick="window.uc02.openCreateModal()" class="dt-create-button text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5">
                   <i class="fa-solid fa-plus text-xs"></i>
                   <span>Tạo đề thi</span>
@@ -501,10 +511,13 @@
                     </div>
 
                     <div>
-                      <label for="modal-dt-lop" class="editor-label">Lớp làm đề <span class="text-rose-500">*</span></label>
-                      <select id="modal-dt-lop" required class="editor-select">
-                        <option value="">-- Chọn lớp --</option>
-                      </select>
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <label class="editor-label mb-0">Lớp áp dụng <span class="text-rose-500">*</span></label>
+                        <span id="modal-dt-class-count" class="text-[10px] font-semibold text-slate-500">Đã chọn 0 lớp</span>
+                      </div>
+                      <div id="modal-dt-lops" class="max-h-36 overflow-y-auto space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
+                        <p class="text-xs text-slate-400">Đang tải danh sách lớp...</p>
+                      </div>
                     </div>
                   </div>
 
@@ -615,74 +628,85 @@
 
       <!-- ==================== TAB 3: CHẤM ĐIỂM & SỔ ĐIỂM ==================== -->
       <section id="view-chamthi" data-roles="giangvien" class="tab-view hidden space-y-5 animate-fade-in">
-        
-        <!-- Selectors Bar -->
-        <div class="app-card p-4 space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div id="ct-list-page" class="space-y-5">
+          <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Lớp học</label>
-              <select id="ct-select-lop" onchange="window.uc03.onChonLop()" class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
-                <option value="">-- Chọn lớp học --</option>
-              </select>
+              <h2 class="text-lg font-extrabold text-slate-900">Chấm thi</h2>
+              <p class="text-xs text-slate-500 mt-1">Chọn đề thi và lớp để xem thông tin, sau đó nhập điểm cho từng sinh viên.</p>
             </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Môn thi</label>
-              <select id="ct-select-mon" onchange="window.uc03.onChonMon()" class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
-                <option value="">-- Chọn môn thi --</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Đề thi</label>
-              <select id="ct-select-de" onchange="window.uc03.onChonDe()" class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white" disabled>
-                <option value="">-- Chọn đề thi --</option>
-              </select>
+            <div class="flex items-center gap-3 text-[11px] font-semibold">
+              <span class="inline-flex items-center gap-1.5 text-amber-800"><i class="fa-solid fa-triangle-exclamation"></i><span id="ct-pending-count">0 cần chấm</span></span>
+              <span class="inline-flex items-center gap-1.5 text-emerald-700"><i class="fa-solid fa-circle-check"></i><span id="ct-graded-count">0 đã chấm</span></span>
             </div>
           </div>
 
-          <!-- Exam details pill -->
-          <div id="ct-exam-info" class="pt-2 border-t border-slate-100 hidden flex-wrap items-center gap-2 text-xs text-slate-600">
-            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-mon">Môn: --</span>
-            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-thoiluong">Thời lượng: --</span>
-            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-ngaythi">Ngày thi: --</span>
-            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-hocky">Học kỳ: --</span>
-            <span class="bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-lg font-medium" id="ct-info-namhoc">Năm học: --</span>
+          <div class="app-card p-4 space-y-3 border-l-4 border-amber-400">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i>Đề và lớp cần chấm</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Các lớp chưa chấm hoặc đang chấm dở được ưu tiên hiển thị ở đây.</p>
+            </div>
+            <div class="dt-table-shell">
+              <div class="overflow-x-auto">
+                <table class="dt-table w-full text-left border-collapse text-xs min-w-[760px]">
+                  <thead><tr><th class="py-3 px-5">Đề thi / Môn học</th><th class="py-3 px-4">Lớp</th><th class="py-3 px-4 text-center">Học kỳ</th><th class="py-3 px-4 text-center">Năm học</th><th class="py-3 px-4 text-center">Ngày thi</th><th class="py-3 px-4 text-center">Tiến độ</th><th class="py-3 px-4 text-center">Thao tác</th></tr></thead>
+                  <tbody id="ct-pending-list" class="divide-y divide-slate-100"><tr><td colspan="7" class="py-8 text-center text-slate-400">Đang tải các cặp đề và lớp...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="app-card p-4 space-y-3 border-l-4 border-emerald-400">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i>Đã chấm xong</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Các lớp đã có điểm đầy đủ được đánh dấu xanh.</p>
+            </div>
+            <div class="dt-table-shell">
+              <div class="overflow-x-auto">
+                <table class="dt-table w-full text-left border-collapse text-xs min-w-[760px]">
+                  <thead><tr><th class="py-3 px-5">Đề thi / Môn học</th><th class="py-3 px-4">Lớp</th><th class="py-3 px-4 text-center">Học kỳ</th><th class="py-3 px-4 text-center">Năm học</th><th class="py-3 px-4 text-center">Ngày thi</th><th class="py-3 px-4 text-center">Tiến độ</th><th class="py-3 px-4 text-center">Thao tác</th></tr></thead>
+                  <tbody id="ct-graded-list" class="divide-y divide-slate-100"><tr><td colspan="7" class="py-8 text-center text-slate-400">Chưa có lớp nào chấm xong.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Live Grading Progress Box -->
-        <div id="ct-progress-box" class="glass-card p-4 hidden">
-          <!-- Dynamically updated by uc03_chamThi.js -->
-        </div>
+        <div id="ct-detail-page" class="hidden space-y-5 animate-fade-in">
+          <div class="flex items-center">
+            <button type="button" onclick="window.uc03.quayLaiDanhSach()" class="editor-back-btn"><i class="fa-solid fa-arrow-left text-[11px]"></i><span>Quay lại danh sách</span></button>
+          </div>
+          <div class="app-card overflow-hidden">
+            <div class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-3">
+              <span class="text-xs font-extrabold uppercase tracking-wide">Kết quả chấm thi</span>
+              <span id="ct-detail-status" class="text-[10px] px-2.5 py-1 rounded-full font-bold"></span>
+            </div>
+            <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-xs text-slate-700">
+              <div><span class="text-slate-500">Tên môn thi:</span> <strong id="ct-detail-mon">--</strong></div>
+              <div><span class="text-slate-500">Mã đề thi:</span> <strong id="ct-detail-de">--</strong></div>
+              <div><span class="text-slate-500">Tên lớp:</span> <strong id="ct-detail-lop">--</strong></div>
+              <div><span class="text-slate-500">Mã giảng viên nhập điểm:</span> <strong id="ct-detail-teacher-id">--</strong></div>
+              <div><span class="text-slate-500">Tên giảng viên nhập điểm:</span> <strong id="ct-detail-teacher">--</strong></div>
+              <div><span class="text-slate-500">Học kỳ / năm học:</span> <strong id="ct-detail-term">--</strong></div>
+              <div><span class="text-slate-500">Ngày thi / thời lượng:</span> <strong id="ct-detail-date">--</strong></div>
+            </div>
+          </div>
 
-        <!-- Grading Table -->
-        <div class="glass-card overflow-hidden">
-          <div class="p-4 bg-slate-50/80 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="dt-table-shell">
+          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex items-center space-x-2">
-              <span class="font-bold text-slate-800 text-xs">Bảng điểm thi</span>
-              <span class="text-[11px] text-slate-400" id="ct-student-count">• 0 sinh viên</span>
-            </div>
-
-            <!-- Grade scale reference -->
-            <div class="flex items-center space-x-1.5 text-xs">
-              <span class="grade-A px-1.5 py-0.5 rounded font-mono text-[10px] font-bold">A ≥ 9</span>
-              <span class="grade-B px-1.5 py-0.5 rounded font-mono text-[10px] font-bold">B ≥ 8</span>
-              <span class="grade-C px-1.5 py-0.5 rounded font-mono text-[10px] font-bold">C ≥ 7</span>
-              <span class="grade-D px-1.5 py-0.5 rounded font-mono text-[10px] font-bold">D ≥ 6</span>
-              <span class="grade-E px-1.5 py-0.5 rounded font-mono text-[10px] font-bold">E ≥ 5</span>
-              <span class="grade-F px-1.5 py-0.5 rounded font-mono text-[10px] font-bold">F &lt; 5</span>
+              <span class="font-semibold text-slate-800 text-xs">Danh sách sinh viên và kết quả</span>
+              <span class="text-xs text-slate-400" id="ct-student-count">0 sinh viên</span>
             </div>
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+            <table class="dt-table ct-table w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                <tr>
                   <th class="py-3 px-4 w-12 text-center">STT</th>
                   <th class="py-3 px-4 w-28">MSSV</th>
                   <th class="py-3 px-4 w-52">Họ và tên</th>
-                  <th class="py-3 px-4 w-36">Điểm số (bội số 0.5)</th>
+                  <th class="py-3 px-4 w-36">Điểm số</th>
                   <th class="py-3 px-4 w-28 text-center">Điểm chữ</th>
                   <th class="py-3 px-4">Nhận xét</th>
                   <th class="py-3 px-4 w-20 text-center">Xóa</th>
@@ -700,11 +724,12 @@
               <span>Lưu kết quả chấm</span>
             </button>
           </div>
+          </div>
         </div>
       </section>
 
       <!-- ==================== TAB: TRA CỨU / GIÁM SÁT ĐỀ THI (UC04) ==================== -->
-      <section id="view-tracuu" data-roles="giangvien,quanly" class="tab-view hidden space-y-5 animate-fade-in">
+      <section id="view-tracuu" data-roles="quanly" class="tab-view hidden space-y-5 animate-fade-in">
         <div class="app-card p-4 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
             <label class="text-xs font-bold text-slate-700">Từ khóa
@@ -1163,7 +1188,7 @@
                   <td class="py-2.5 px-3 font-bold text-slate-800">Ghi nhận chấm thi</td>
                   <td class="py-2.5 px-3 text-center font-bold text-amber-700">Bảng điểm lớp (BM3)</td>
                   <td class="py-2.5 px-3 text-center font-bold text-amber-700">Thang điểm 0–10</td>
-                  <td class="py-2.5 px-3">Điểm số từ 0–10, <strong>bước điểm 0.5</strong>. Tự động quy đổi điểm chữ A, B, C, D, E, F.</td>
+                  <td class="py-2.5 px-3">Điểm số từ 0–10. Tự động quy đổi điểm chữ A, B, C, D, E, F.</td>
                   <td class="py-2.5 px-3 font-mono text-amber-600">routes/chamThi.js</td>
                 </tr>
                 <tr>

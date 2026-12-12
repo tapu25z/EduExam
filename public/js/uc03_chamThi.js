@@ -9,11 +9,12 @@ class UC03Controller {
     this.sinhViens = [];
     this.currentDe = null;
     this.currentLop = null;
+    this.studentLoadId = 0;
   }
 
   async khoiTao() {
     await this.taiDanhSachDe();
-    this.capNhatSelectLop();
+    this.renderPendingAssignments();
   }
 
   async taiDanhSachDe() {
@@ -22,149 +23,140 @@ class UC03Controller {
       const data = await res.json();
       if (data.success) {
         this.deThis = data.data;
+        if (this.currentDe && this.currentLop) {
+          this.currentDe = this.deThis.find((de) => de.maDe === this.currentDe.maDe) || this.currentDe;
+          this.currentLop = this.currentDe.cacLop?.find((lop) => lop.maLop === this.currentLop.maLop) || this.currentLop;
+          const status = this.currentLop.trangThaiCham || 'Chưa chấm';
+          const statusEl = document.getElementById('ct-detail-status');
+          if (statusEl) {
+            statusEl.textContent = status;
+            statusEl.className = `text-[10px] px-2.5 py-1 rounded-full font-bold ${status === 'Đã chấm' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
+          }
+        }
+        this.renderPendingAssignments();
       }
     } catch (err) {
       console.warn('Lỗi tải danh sách đề thi:', err);
     }
   }
 
-  capNhatSelectLop() {
-    const selLop = document.getElementById('ct-select-lop');
-    if (!selLop) return;
+  renderPendingAssignments() {
+    const list = document.getElementById('ct-pending-list');
+    const gradedList = document.getElementById('ct-graded-list');
+    const pendingCount = document.getElementById('ct-pending-count');
+    const gradedCount = document.getElementById('ct-graded-count');
+    if (!list || !gradedList) return;
 
-    const currentVal = selLop.value;
-    selLop.innerHTML = '<option value="">-- Chọn lớp học --</option>';
-
-    window.app.lops.forEach(l => {
-      const opt = document.createElement('option');
-      opt.value = l.maLop;
-      opt.textContent = `${l.maLop} - ${l.tenLop}`;
-      selLop.appendChild(opt);
+    const assignments = this.deThis.flatMap((de) => {
+      const classes = de.cacLop?.length
+        ? de.cacLop
+        : de.maLop
+          ? [{ maLop: de.maLop, tenLop: de.tenLop || de.maLop, soSinhVien: 0, soSinhVienCham: 0, trangThaiCham: 'Chưa chấm' }]
+          : [];
+      return classes.filter((lop) => lop.trangThaiCham !== 'Chưa có sinh viên').map((lop) => ({ de, lop }));
     });
 
-    if (currentVal) selLop.value = currentVal;
+    const pending = assignments.filter(({ lop }) => lop.trangThaiCham !== 'Đã chấm');
+    const completed = assignments.filter(({ lop }) => lop.trangThaiCham === 'Đã chấm');
+    if (pendingCount) pendingCount.textContent = `${pending.length} cần chấm`;
+    if (gradedCount) gradedCount.textContent = `${completed.length} đã chấm`;
+
+    const renderRow = ({ de, lop }, isDone) => {
+      const total = Number(lop.soSinhVien || 0);
+      const graded = Number(lop.soSinhVienCham || 0);
+      const status = lop.trangThaiCham || (graded === 0 ? 'Chưa chấm' : 'Đang chấm');
+      const progress = total > 0 ? `${graded}/${total} sinh viên` : status;
+      return `
+        <tr class="dt-table-row ${isDone ? 'bg-emerald-50/20' : 'bg-amber-50/20'}">
+          <td class="py-3 px-5"><div class="flex items-center gap-3"><i class="fa-regular fa-file-lines dt-exam-icon" aria-hidden="true"></i><div><span class="block font-semibold text-slate-800">${this.escapeHtml(de.maDe)}</span><span class="block text-[11px] text-slate-500">${this.escapeHtml(de.tenMon)} (${this.escapeHtml(de.maMon)})</span></div></div></td>
+          <td class="py-3 px-4"><span class="block font-semibold text-slate-700">${this.escapeHtml(lop.maLop)}</span><span class="block text-[11px] text-slate-500">${this.escapeHtml(lop.tenLop)}</span></td>
+          <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(de.hocKy)}</td>
+          <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(de.namHoc)}</td>
+          <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(de.ngayThi)}</td>
+          <td class="py-3 px-4 text-center"><span class="dt-status ${isDone ? 'dt-status-done' : 'dt-status-pending'}"><i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-triangle-exclamation'} mr-1"></i>${this.escapeHtml(status)} · ${this.escapeHtml(progress)}</span></td>
+          <td class="py-3 px-4 text-center"><button type="button" data-ma-de="${this.escapeHtml(de.maDe)}" data-ma-lop="${this.escapeHtml(lop.maLop)}" class="dt-row-action" title="${isDone ? 'Xem bảng điểm' : 'Nhập điểm'}"><i class="fa-solid ${isDone ? 'fa-eye' : 'fa-pen-to-square'}"></i></button></td>
+        </tr>
+      `;
+    };
+
+    list.innerHTML = pending.length
+      ? pending.map((item) => renderRow(item, false)).join('')
+      : '<tr><td colspan="7" class="py-8 text-center text-slate-400">Không còn đề và lớp nào cần chấm.</td></tr>';
+    gradedList.innerHTML = completed.length
+      ? completed.map((item) => renderRow(item, true)).join('')
+      : '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">Chưa có lớp nào chấm xong.</td></tr>';
+
+    document.querySelectorAll('#ct-pending-list button[data-ma-de], #ct-graded-list button[data-ma-de]').forEach((button) => {
+      button.addEventListener('click', () => this.chonCapCham(button.dataset.maDe, button.dataset.maLop));
+    });
   }
 
-  onChonMon() {
-    const maMon = document.getElementById('ct-select-mon')?.value;
-    const maLop = document.getElementById('ct-select-lop')?.value;
-    const selDe = document.getElementById('ct-select-de');
-    if (!selDe) return;
+  chonCapCham(maDe, maLop) {
+    this.moChiTietCham(maDe, maLop);
+  }
 
-    selDe.innerHTML = '<option value="">-- Chọn đề thi --</option>';
+  moChiTietCham(maDe, maLop) {
+    const de = this.deThis.find((item) => item.maDe === maDe);
+    const lop = de?.cacLop?.find((item) => item.maLop === maLop);
+    if (!de) return;
 
-    if (!maLop) {
-      selDe.innerHTML = '<option value="">-- Chọn lớp trước --</option>';
-      selDe.setAttribute('disabled', 'true');
-      this.clearExamInfo();
-      this.taiDanhSachSinhVien();
-      return;
+    this.currentDe = de;
+    this.currentLop = lop || { maLop, tenLop: de.tenLop || maLop };
+    const status = this.currentLop.trangThaiCham || 'Chưa chấm';
+    const statusEl = document.getElementById('ct-detail-status');
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value || '--';
+    };
+    setText('ct-detail-mon', `${de.tenMon} (${de.maMon})`);
+    setText('ct-detail-de', de.maDe);
+    setText('ct-detail-lop', `${this.currentLop.maLop} · ${this.currentLop.tenLop}`);
+    setText('ct-detail-teacher-id', de.tenDangNhapGiangVien || de.giangVienId || '--');
+    setText('ct-detail-teacher', de.tenGiangVien || '--');
+    setText('ct-detail-term', `${de.hocKy} · ${de.namHoc}`);
+    setText('ct-detail-date', `${de.ngayThi} · ${de.thoiLuong} phút`);
+    if (statusEl) {
+      statusEl.textContent = status;
+      statusEl.className = `text-[10px] px-2.5 py-1 rounded-full font-bold ${status === 'Đã chấm' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
     }
 
-    if (!maMon) {
-      selDe.setAttribute('disabled', 'true');
-      this.clearExamInfo();
-      this.taiDanhSachSinhVien();
-      return;
-    }
-
-    const des = this.deThis.filter(d => d.maMon === maMon && (!d.maLop || d.maLop === maLop));
-    if (des.length === 0) {
-      selDe.innerHTML = '<option value="">(Chưa có đề thi nào cho môn này)</option>';
-      selDe.setAttribute('disabled', 'true');
-      this.clearExamInfo();
-      this.taiDanhSachSinhVien();
-      return;
-    }
-
-    des.forEach(d => {
-      const opt = document.createElement('option');
-      opt.value = d.maDe;
-      opt.textContent = `${d.maDe} (${d.hocKy} - ${d.namHoc}, ${d.thoiLuong}p)`;
-      selDe.appendChild(opt);
-    });
-
-    selDe.removeAttribute('disabled');
-    this.clearExamInfo();
+    document.getElementById('ct-list-page')?.classList.add('hidden');
+    document.getElementById('ct-detail-page')?.classList.remove('hidden');
+    const title = document.getElementById('topbar-title');
+    if (title) title.textContent = `Chấm thi · ${maDe} · ${maLop}`;
+    document.querySelector('.workspace-main')?.scrollTo({ top: 0, behavior: 'smooth' });
     this.taiDanhSachSinhVien();
   }
 
-  onChonLop() {
-    const selMon = document.getElementById('ct-select-mon');
-    if (selMon?.value) {
-      this.onChonMon();
-    } else {
-      const selDe = document.getElementById('ct-select-de');
-      if (selDe) {
-        selDe.innerHTML = '<option value="">-- Chọn môn thi --</option>';
-        selDe.setAttribute('disabled', 'true');
-      }
-      this.clearExamInfo();
-      this.taiDanhSachSinhVien();
-    }
-  }
-
-  onChonDe() {
-    const maDe = document.getElementById('ct-select-de')?.value;
-    this.currentDe = this.deThis.find(d => d.maDe === maDe) || null;
-
-    const infoBox = document.getElementById('ct-exam-info');
-    if (this.currentDe && infoBox) {
-      document.getElementById('ct-info-mon').textContent = `Môn: ${this.currentDe.tenMon} (${this.currentDe.maMon})`;
-      document.getElementById('ct-info-thoiluong').textContent = `Thời lượng: ${this.currentDe.thoiLuong} phút`;
-      document.getElementById('ct-info-ngaythi').textContent = `Ngày thi: ${this.currentDe.ngayThi}`;
-      document.getElementById('ct-info-hocky').textContent = `Học kỳ: ${this.currentDe.hocKy}`;
-      document.getElementById('ct-info-namhoc').textContent = `Năm học: ${this.currentDe.namHoc}`;
-      infoBox.classList.remove('hidden');
-      infoBox.classList.add('flex');
-    } else {
-      this.clearExamInfo();
-    }
-
-    this.taiDanhSachSinhVien();
-  }
-
-  clearExamInfo() {
-    const infoBox = document.getElementById('ct-exam-info');
-    if (infoBox) {
-      infoBox.classList.add('hidden');
-      infoBox.classList.remove('flex');
-    }
-    this.currentDe = null;
+  quayLaiDanhSach() {
+    document.getElementById('ct-detail-page')?.classList.add('hidden');
+    document.getElementById('ct-list-page')?.classList.remove('hidden');
+    const title = document.getElementById('topbar-title');
+    if (title) title.textContent = 'Chấm thi';
+    document.querySelector('.workspace-main')?.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async taiDanhSachSinhVien() {
-    const maDe = document.getElementById('ct-select-de')?.value;
-    const maLop = document.getElementById('ct-select-lop')?.value;
+    const requestId = ++this.studentLoadId;
+    const maDe = this.currentDe?.maDe;
+    const maLop = this.currentLop?.maLop;
     const tbody = document.getElementById('ct-table-body');
     const countEl = document.getElementById('ct-student-count');
     if (!tbody) return;
 
     if (!maLop) {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="7" class="py-12 text-center text-slate-400">
-            <div class="w-36 h-28 mx-auto mb-2 opacity-90">
-              <img src="assets/illustrations/grading.svg" alt="Grading" class="w-full h-full object-contain">
-            </div>
-            <p class="text-xs text-slate-500 font-medium">Vui lòng chọn <strong>Lớp học</strong> để hiển thị danh sách sinh viên và sổ điểm.</p>
-          </td>
-        </tr>
-      `;
-      if (countEl) countEl.textContent = 'Tổng số sinh viên: 0';
+      tbody.innerHTML = '<tr><td colspan="7" class="py-14 text-center text-slate-400">Vui lòng chọn lớp học để hiển thị danh sách sinh viên và sổ điểm.</td></tr>';
+      if (countEl) countEl.textContent = '0 sinh viên';
       return;
     }
 
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7" class="py-8 text-center text-slate-400">Đang tải danh sách sinh viên lớp ${maLop}...</td>
-      </tr>
-    `;
+      tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Đang tải danh sách sinh viên lớp ${this.escapeHtml(maLop)}...</td></tr>`;
 
     try {
       const url = `/api/cham-thi/sinh-vien-lop?maLop=${maLop}&maDe=${maDe || ''}`;
       const res = await fetch(url);
       const data = await res.json();
+      if (requestId !== this.studentLoadId) return;
       if (data.success) {
         this.sinhViens = data.data.sinhViens;
         this.renderGradingTable();
@@ -172,6 +164,7 @@ class UC03Controller {
         window.app.toast(data.message, 'error');
       }
     } catch (err) {
+      if (requestId !== this.studentLoadId) return;
       tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-red-500">Lỗi: ${err.message}</td></tr>`;
     }
   }
@@ -198,59 +191,18 @@ class UC03Controller {
     return classes[hash % classes.length];
   }
 
-  updateClassProgress() {
-    const progressBox = document.getElementById('ct-progress-box');
-    if (!progressBox) return;
-
-    if (!this.sinhViens || this.sinhViens.length === 0) {
-      progressBox.classList.add('hidden');
-      return;
-    }
-
-    let gradedCount = 0;
-    this.sinhViens.forEach(sv => {
-      const input = document.getElementById(`diem-${sv.mssv}`);
-      const val = input ? input.value.trim() : (sv.diemSo !== null && sv.diemSo !== undefined ? String(sv.diemSo) : '');
-      if (val !== '') gradedCount++;
-    });
-
-    const totalCount = this.sinhViens.length;
-    const pct = totalCount > 0 ? Math.round((gradedCount / totalCount) * 100) : 0;
-
-    progressBox.innerHTML = `
-      <div class="flex items-center justify-between text-xs mb-1.5">
-        <span class="font-bold text-slate-700 flex items-center space-x-1.5">
-          <i class="fa-solid fa-list-check text-amber-600"></i>
-          <span>Tiến độ vào điểm: <strong>${gradedCount}/${totalCount}</strong> sinh viên</span>
-        </span>
-        <span class="font-mono font-bold text-xs ${pct === 100 ? 'text-emerald-600' : 'text-amber-600'}">${pct}%</span>
-      </div>
-      <div class="liquid-progress-bg h-2.5 w-full">
-        <div class="liquid-progress-fill ${pct === 100 ? 'liquid-bar-emerald' : 'liquid-bar-blue'}" style="width: ${pct}%"></div>
-      </div>
-    `;
-    progressBox.classList.remove('hidden');
-  }
-
   renderGradingTable() {
     const tbody = document.getElementById('ct-table-body');
     const countEl = document.getElementById('ct-student-count');
     if (!tbody) return;
 
     if (this.sinhViens.length === 0) {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="7" class="py-8 text-center text-slate-400">
-            Lớp học này chưa có sinh viên nào trong hệ thống.
-          </td>
-        </tr>
-      `;
-      if (countEl) countEl.textContent = 'Tổng số sinh viên: 0';
-      this.updateClassProgress();
+      tbody.innerHTML = '<tr><td colspan="7" class="py-14 text-center text-slate-400">Lớp học này chưa có sinh viên nào.</td></tr>';
+      if (countEl) countEl.textContent = '0 sinh viên';
       return;
     }
 
-    if (countEl) countEl.textContent = `Tổng số sinh viên: ${this.sinhViens.length}`;
+    if (countEl) countEl.textContent = `${this.sinhViens.length} sinh viên`;
 
     tbody.innerHTML = this.sinhViens.map((sv, idx) => {
       const diemVal = sv.diemSo !== null && sv.diemSo !== undefined ? sv.diemSo : '';
@@ -264,27 +216,27 @@ class UC03Controller {
         : `<span id="grade-badge-${sv.mssv}" class="w-8 h-8 rounded-full border border-dashed border-slate-300 text-slate-300 inline-flex items-center justify-center font-mono text-xs">--</span>`;
 
       return `
-        <tr class="hover:bg-slate-50/80 transition" id="row-${sv.mssv}">
+        <tr class="dt-table-row" id="row-${sv.mssv}">
           <td class="py-3 px-4 text-center font-mono text-slate-400">${idx + 1}</td>
           <td class="py-3 px-4 font-mono font-bold text-slate-800">${sv.mssv}</td>
           <td class="py-3 px-4">
             <div class="flex items-center space-x-3">
               <div class="avatar-circle ${avatarClass} shrink-0">${initials}</div>
-              <span class="font-bold text-slate-800 text-xs">${sv.hoTen}</span>
+              <span class="font-semibold text-slate-800 text-xs">${this.escapeHtml(sv.hoTen)}</span>
             </div>
           </td>
           <td class="py-3 px-4">
             <div class="relative w-32">
               <input type="number" 
                      id="diem-${sv.mssv}" 
-                     step="0.5" 
+                     step="any"
                      min="0" 
                      max="10" 
                      value="${diemVal}" 
                      placeholder="0 - 10"
                      oninput="window.uc03.onDiemChange('${sv.mssv}', this.value)"
                      class="w-full p-2.5 text-xs font-mono font-bold text-slate-800 bg-white/90 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-2xs">
-              <div id="error-${sv.mssv}" class="text-[10px] text-red-600 hidden font-bold mt-0.5">Bội số của 0.5</div>
+              <div id="error-${sv.mssv}" class="text-[10px] text-red-600 hidden font-semibold mt-0.5"></div>
             </div>
           </td>
           <td class="py-3 px-4 text-center" id="container-grade-${sv.mssv}">
@@ -310,7 +262,6 @@ class UC03Controller {
       `;
     }).join('');
 
-    this.updateClassProgress();
   }
 
   onDiemChange(mssv, valStr) {
@@ -322,20 +273,16 @@ class UC03Controller {
       input.classList.remove('border-red-500');
       errBox.classList.add('hidden');
       gradeContainer.innerHTML = '<span class="w-8 h-8 rounded-full border border-dashed border-slate-300 text-slate-300 inline-flex items-center justify-center font-mono text-xs">--</span>';
-      this.updateClassProgress();
       return;
     }
 
     const val = Number(valStr);
 
     const isOutOfRange = isNaN(val) || val < 0 || val > 10;
-    const nhanHai = Math.round(val * 10) / 10 * 2;
-    const isNotMultiple = Math.abs(nhanHai - Math.round(nhanHai)) > 1e-6;
-
-    if (isOutOfRange || isNotMultiple) {
+    if (isOutOfRange) {
       input.classList.add('border-red-500', 'bg-red-50/50');
       errBox.classList.remove('hidden');
-      errBox.textContent = isOutOfRange ? 'Từ 0 đến 10' : 'Bước điểm 0.5';
+      errBox.textContent = 'Điểm từ 0 đến 10';
       gradeContainer.innerHTML = '<span class="text-red-500 font-bold text-[10px] font-mono">LỖI</span>';
       return;
     }
@@ -351,12 +298,11 @@ class UC03Controller {
     else if (val >= 5.0) grade = 'E';
 
     gradeContainer.innerHTML = `<span class="grade-badge-gem grade-${grade}">${grade}</span>`;
-    this.updateClassProgress();
   }
 
   async luuBangDiem() {
-    const maDe = document.getElementById('ct-select-de')?.value;
-    const maLop = document.getElementById('ct-select-lop')?.value;
+    const maDe = this.currentDe?.maDe;
+    const maLop = this.currentLop?.maLop;
 
     if (!maDe) {
       window.app.toast('Vui lòng chọn Mã đề thi trước khi lưu điểm!', 'warning');
@@ -382,13 +328,6 @@ class UC03Controller {
           hasError = true;
           break;
         }
-        const nhanHai = Math.round(val * 10) / 10 * 2;
-        if (Math.abs(nhanHai - Math.round(nhanHai)) > 1e-6) {
-          window.app.toast(`Sinh viên ${sv.mssv}: Điểm ${val} phải là bội số của 0.5 (ví dụ: 7.0, 7.5, 8.0)!`, 'error');
-          hasError = true;
-          break;
-        }
-
         danhSachDiem.push({
           mssv: sv.mssv,
           diemSo: val,
@@ -426,7 +365,7 @@ class UC03Controller {
   }
 
   async xoaDiemSinhVien(mssv) {
-    const maDe = document.getElementById('ct-select-de')?.value;
+    const maDe = this.currentDe?.maDe;
     if (!maDe) return;
 
     window.app.confirm(

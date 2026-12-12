@@ -8,8 +8,11 @@ class UC02Controller {
     this.danhSach = [];
     this.cauHoiTheoMon = [];
     this.cauHoiDaChon = new Set();
+    this.cacLopDaChon = new Set();
     this.diemCauHoi = {};
     this.searchTerm = '';
+    this.filters = { maMon: '', hocKy: '', namHoc: '' };
+    this.filtersInitialized = false;
     this.pickerSearch = '';
   }
 
@@ -50,16 +53,59 @@ class UC02Controller {
     this.render();
   }
 
+  setFilter(name, value) {
+    if (!Object.hasOwn(this.filters, name)) return;
+    this.filters[name] = value;
+    this.taiDanhSach();
+  }
+
+  resetFilters() {
+    this.filters = { maMon: '', hocKy: '', namHoc: '' };
+    ['dt-filter-mon', 'dt-filter-hocky', 'dt-filter-namhoc'].forEach((id) => {
+      const select = document.getElementById(id);
+      if (select) select.value = '';
+    });
+    const search = document.getElementById('dt-search');
+    if (search) search.value = '';
+    this.searchTerm = '';
+    this.taiDanhSach();
+  }
+
+  async initFilters() {
+    if (this.filtersInitialized) return;
+    this.filtersInitialized = true;
+    const select = document.getElementById('dt-filter-namhoc');
+    if (!select) return;
+    try {
+      const response = await fetch('/api/bao-cao/danh-sach-nam');
+      const result = await response.json();
+      if (!result.success) return;
+      result.data.forEach((year) => {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        select.appendChild(option);
+      });
+    } catch (err) {
+      console.warn('Lỗi tải danh sách năm học:', err);
+    }
+  }
+
   getFilteredList() {
     if (!this.searchTerm) return this.danhSach;
     return this.danhSach.filter((item) =>
-      `${item.maDe} ${item.maMon} ${item.tenMon} ${item.maLop} ${item.tenLop}`.toLocaleLowerCase('vi').includes(this.searchTerm)
+      `${item.maDe} ${item.maMon} ${item.tenMon} ${item.maLop} ${item.tenLop} ${(item.cacLop || []).map((lop) => `${lop.maLop} ${lop.tenLop}`).join(' ')}`.toLocaleLowerCase('vi').includes(this.searchTerm)
     );
   }
 
   async taiDanhSach() {
     try {
-      const res = await fetch('/api/de-thi');
+      await this.initFilters();
+      const params = new URLSearchParams();
+      Object.entries(this.filters).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+      });
+      const res = await fetch(`/api/de-thi?${params.toString()}`);
       const data = await res.json();
       if (data.success) {
         this.danhSach = data.data;
@@ -104,6 +150,7 @@ class UC02Controller {
               <div class="min-w-0">
                 <span class="block font-semibold text-slate-800">${item.maDe}</span>
                 <span class="block text-[11px] text-slate-500">${item.tenMon}</span>
+                <span class="block text-[10px] text-slate-400">${(item.cacLop || []).map((lop) => this.escapeHtml(lop.maLop)).join(' · ') || this.escapeHtml(item.maLop || 'Chưa gán lớp')}</span>
               </div>
             </div>
           </td>
@@ -153,7 +200,7 @@ class UC02Controller {
   async openCreateModal() {
     document.getElementById('modal-dt-title').textContent = 'Tạo đề thi mới';
     const sub = document.getElementById('dt-form-subtitle');
-    if (sub) sub.textContent = 'Thiết lập thông tin kỳ thi, gán lớp áp dụng và phân bổ điểm cho 1–5 câu hỏi (tổng 10 điểm).';
+    if (sub) sub.textContent = 'Thiết lập thông tin kỳ thi, chọn một hoặc nhiều lớp và phân bổ điểm cho 1–5 câu hỏi (tổng 10 điểm).';
     const btnSpan = document.querySelector('#dt-submit-btn span');
     if (btnSpan) btnSpan.textContent = 'Tạo đề thi';
     document.getElementById('modal-dt-mode').value = 'create';
@@ -163,7 +210,7 @@ class UC02Controller {
     document.getElementById('modal-dt-thoiluong').value = '90';
     document.getElementById('modal-dt-hocky').value = 'Học kỳ 1';
     document.getElementById('modal-dt-namhoc').value = '2024-2025';
-    this.populateClassSelect('');
+    this.populateClassSelect([]);
 
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('modal-dt-ngaythi').value = today;
@@ -202,14 +249,14 @@ class UC02Controller {
 
       document.getElementById('modal-dt-title').textContent = `Chỉnh sửa đề thi ${item.maDe}`;
       const sub = document.getElementById('dt-form-subtitle');
-      if (sub) sub.textContent = 'Cập nhật thông tin đề thi, lớp áp dụng và phân bổ điểm cho các câu hỏi trong đề.';
+      if (sub) sub.textContent = 'Cập nhật thông tin đề thi, các lớp áp dụng và phân bổ điểm cho các câu hỏi trong đề.';
       const btnSpan = document.querySelector('#dt-submit-btn span');
       if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
       document.getElementById('modal-dt-mode').value = 'edit';
       document.getElementById('modal-dt-made').value = item.maDe;
       document.getElementById('modal-dt-made').setAttribute('readonly', 'true');
       document.getElementById('modal-dt-mon').value = item.maMon;
-      this.populateClassSelect(item.maLop || '');
+      this.populateClassSelect(item.maLops || (item.maLop ? [item.maLop] : []));
       document.getElementById('modal-dt-hocky').value = item.hocKy;
       document.getElementById('modal-dt-namhoc').value = item.namHoc;
       document.getElementById('modal-dt-ngaythi').value = item.ngayThi;
@@ -238,24 +285,33 @@ class UC02Controller {
     }
   }
 
-  populateClassSelect(selectedValue = '') {
-    const select = document.getElementById('modal-dt-lop');
-    if (!select) return;
+  populateClassSelect(selectedValues = []) {
+    const container = document.getElementById('modal-dt-lops');
+    if (!container) return;
     const classes = window.app.lops || [];
-    select.innerHTML = '<option value="">-- Chọn lớp --</option>';
-    classes.forEach((lop) => {
-      const option = document.createElement('option');
-      option.value = lop.maLop;
-      option.textContent = `${lop.maLop} - ${lop.tenLop}`;
-      select.appendChild(option);
-    });
+    this.cacLopDaChon = new Set(selectedValues);
     if (!classes.length) {
-      select.options[0].textContent = '-- Chưa có lớp được phân công --';
-      select.disabled = true;
-    } else {
-      select.disabled = false;
-      select.value = selectedValue;
+      container.innerHTML = '<p class="text-xs text-amber-700">Chưa có lớp nào được phân công cho bạn.</p>';
+      return;
     }
+    container.innerHTML = classes.map((lop) => `
+      <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs hover:border-amber-300 cursor-pointer">
+        <input type="checkbox" value="${this.escapeHtml(lop.maLop)}" ${this.cacLopDaChon.has(lop.maLop) ? 'checked' : ''} onchange="window.uc02.toggleClass(this.value, this.checked)" class="w-4 h-4 accent-amber-700 rounded">
+        <span><strong class="font-mono text-slate-800">${this.escapeHtml(lop.maLop)}</strong><span class="text-slate-500"> · ${this.escapeHtml(lop.tenLop)}</span></span>
+      </label>
+    `).join('');
+    this.updateClassCount();
+  }
+
+  toggleClass(maLop, checked) {
+    if (checked) this.cacLopDaChon.add(maLop);
+    else this.cacLopDaChon.delete(maLop);
+    this.updateClassCount();
+  }
+
+  updateClassCount() {
+    const count = document.getElementById('modal-dt-class-count');
+    if (count) count.textContent = `Đã chọn ${this.cacLopDaChon.size} lớp`;
   }
 
   async onMonChange() {
@@ -440,7 +496,7 @@ class UC02Controller {
     const mode = document.getElementById('modal-dt-mode').value;
     const maDe = document.getElementById('modal-dt-made').value.trim();
     const maMon = document.getElementById('modal-dt-mon').value;
-    const maLop = document.getElementById('modal-dt-lop').value;
+    const maLops = [...this.cacLopDaChon];
     const hocKy = document.getElementById('modal-dt-hocky').value;
     const namHoc = document.getElementById('modal-dt-namhoc').value.trim();
     const ngayThi = document.getElementById('modal-dt-ngaythi').value;
@@ -449,6 +505,11 @@ class UC02Controller {
 
     if (isNaN(thoiLuong) || thoiLuong < 30 || thoiLuong > 180) {
       window.app.toast('Thời lượng thi hợp lệ là từ 30 đến 180 phút!', 'error');
+      return;
+    }
+
+    if (maLops.length === 0) {
+      window.app.toast('Vui lòng chọn ít nhất một lớp áp dụng đề thi.', 'error');
       return;
     }
 
@@ -464,13 +525,13 @@ class UC02Controller {
         res = await fetch('/api/de-thi', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ maDe, maMon, maLop, hocKy, namHoc, ngayThi, thoiLuong, danhSachCauHoi })
+          body: JSON.stringify({ maDe, maMon, maLops, hocKy, namHoc, ngayThi, thoiLuong, danhSachCauHoi })
         });
       } else {
         res = await fetch(`/api/de-thi/${maDe}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ maMon, maLop, hocKy, namHoc, ngayThi, thoiLuong, danhSachCauHoi })
+          body: JSON.stringify({ maMon, maLops, hocKy, namHoc, ngayThi, thoiLuong, danhSachCauHoi })
         });
       }
 

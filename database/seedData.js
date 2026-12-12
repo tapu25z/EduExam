@@ -275,6 +275,15 @@ async function migrateDatabase() {
     await exec('ALTER TABLE DeThi ADD COLUMN maLop VARCHAR(20) REFERENCES Lop(maLop) ON UPDATE CASCADE ON DELETE SET NULL');
   }
 
+  await exec(`
+    CREATE TABLE IF NOT EXISTS DeThi_Lop (
+      maDe VARCHAR(20) NOT NULL,
+      maLop VARCHAR(20) NOT NULL,
+      PRIMARY KEY (maDe, maLop),
+      FOREIGN KEY (maDe) REFERENCES DeThi(maDe) ON UPDATE CASCADE ON DELETE CASCADE,
+      FOREIGN KEY (maLop) REFERENCES Lop(maLop) ON UPDATE CASCADE ON DELETE CASCADE
+    )
+  `);
   await run(`
     UPDATE DeThi
     SET maLop = (
@@ -290,6 +299,17 @@ async function migrateDatabase() {
         JOIN SinhVien sv ON sv.mssv = k.mssv
         WHERE k.maDe = DeThi.maDe
       ) = 1
+  `);
+
+  await run(`
+    INSERT OR IGNORE INTO DeThi_Lop (maDe, maLop)
+    SELECT maDe, maLop FROM DeThi WHERE maLop IS NOT NULL AND maLop <> ''
+  `);
+  await run(`
+    INSERT OR IGNORE INTO DeThi_Lop (maDe, maLop)
+    SELECT DISTINCT k.maDe, sv.maLop
+    FROM KetQuaThi k
+    JOIN SinhVien sv ON sv.mssv = k.mssv
   `);
 
   // 5. Đồng bộ phân công cũ từ Lop.accountId sang Lop_GiangVien (chỉ chèn nếu chưa có bản ghi Lop_GiangVien nào cho lớp đó)
@@ -448,6 +468,7 @@ async function seedDatabase(force = false) {
       'INSERT INTO DeThi (maDe, toChucId, maMon, hocKy, namHoc, maLop, ngayThi, thoiLuong, accountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [dt.maDe, orgId, dt.maMon, dt.hocKy, dt.namHoc, dt.maLop, dt.ngayThi, dt.thoiLuong, teacherId]
     );
+    await run('INSERT OR IGNORE INTO DeThi_Lop (maDe, maLop) VALUES (?, ?)', [dt.maDe, dt.maLop]);
   }
 
   const deThiCauHois = [
