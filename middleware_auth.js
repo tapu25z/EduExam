@@ -1,7 +1,7 @@
 const crypto = require('crypto');
-const { get, run, query } = require('./database/db');
+const { get, run, query, isUniqueViolation } = require('./database/db');
 
-const sessions = new Map();
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const ROLE_LABELS = {
   admin: 'Quản trị viên',
   quanly: 'Quản lý',
@@ -22,12 +22,23 @@ function verifyPassword(password, encoded) {
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
-function revokeUserSessions(accountId) {
-  for (const [token, session] of sessions) {
-    if (session.user.accountId === Number(accountId)) {
-      sessions.delete(token);
-    }
-  }
+async function createSession(accountId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  await run(
+    `INSERT INTO "PhienDangNhap" ("token", "accountId", "expiresAt") VALUES (?, ?, ?)`,
+    [token, Number(accountId), expiresAt]
+  );
+  return token;
+}
+
+async function deleteSession(token) {
+  if (!token) return;
+  await run(`DELETE FROM "PhienDangNhap" WHERE "token" = ?`, [token]);
+}
+
+async function revokeUserSessions(accountId) {
+  await run(`DELETE FROM "PhienDangNhap" WHERE "accountId" = ?`, [Number(accountId)]);
 }
 
 function cleanDisplayName(hoTen, vaiTro) {
@@ -36,7 +47,9 @@ function cleanDisplayName(hoTen, vaiTro) {
 
 async function getUserWithOrg(accountId) {
   const account = await get(
-    'SELECT accountId, tenDangNhap, hoTen, email, soDienThoai, avatarData, vaiTro, trangThai, ngayTao FROM TaiKhoan WHERE accountId = ?',
+    `SELECT "accountId", "tenDangNhap", "hoTen", "email", "soDienThoai", "avatarData", "vaiTro", "trangThai", "ngayTao"
+     FROM "TaiKhoan"
+     WHERE "accountId" = ?`,
     [accountId]
   );
   if (!account) return null;
@@ -57,7 +70,9 @@ async function getUserWithOrg(accountId) {
 
   if (account.vaiTro === 'quanly') {
     const org = await get(
-      'SELECT toChucId, tenToChuc, maThamGia, trangThai, ngayTao FROM ToChuc WHERE ownerAccountId = ?',
+      `SELECT "toChucId", "tenToChuc", "maThamGia", "trangThai", "ngayTao"
+       FROM "ToChuc"
+       WHERE "ownerAccountId" = ?`,
       [account.accountId]
     );
     if (org) {
@@ -65,11 +80,11 @@ async function getUserWithOrg(accountId) {
     }
   } else if (account.vaiTro === 'giangvien') {
     const mem = await get(
-      `SELECT tv.toChucId, tv.trangThai AS trangThaiThanhVien, tv.ngayGui, tv.ngayDuyet,
-              tc.tenToChuc, tc.trangThai AS trangThaiToChuc
-       FROM ThanhVienToChuc tv
-       JOIN ToChuc tc ON tc.toChucId = tv.toChucId
-       WHERE tv.accountId = ?`,
+      `SELECT tv."toChucId", tv."trangThai" AS "trangThaiThanhVien", tv."ngayGui", tv."ngayDuyet",
+              tc."tenToChuc", tc."trangThai" AS "trangThaiToChuc"
+       FROM "ThanhVienToChuc" tv
+       JOIN "ToChuc" tc ON tc."toChucId" = tv."toChucId"
+       WHERE tv."accountId" = ?`,
       [account.accountId]
     );
     if (mem) {
@@ -96,20 +111,26 @@ async function getUserWithOrg(accountId) {
 
 async function requireAuth(req, res, next) {
   try {
-    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    const session = sessions.get(token);
-    if (!session || session.expiresAt < Date.now()) {
-      if (token) sessions.delete(token);
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) {
       return res.status(401).json({ success: false, message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' });
     }
 
-    const freshUser = await getUserWithOrg(session.user.accountId);
+    const session = await get(
+      `SELECT "token", "accountId", "expiresAt" FROM "PhienDangNhap" WHERE "token" = ?`,
+      [token]
+    );
+    if (!session || Number(session.expiresAt) < Date.now()) {
+      await deleteSession(token).catch(() => {});
+      return res.status(401).json({ success: false, message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' });
+    }
+
+    const freshUser = await getUserWithOrg(session.accountId);
     if (!freshUser || freshUser.trangThai !== 'active') {
-      sessions.delete(token);
+      await deleteSession(token).catch(() => {});
       return res.status(401).json({ success: false, message: 'Tài khoản đã bị khóa hoặc không còn tồn tại.' });
     }
 
-    session.user = freshUser;
     req.user = freshUser;
     req.authToken = token;
     next();
@@ -185,14 +206,13 @@ async function login(req, res) {
   if (!tenDangNhap || !matKhau) {
     return res.status(400).json({ success: false, message: 'Nhập tên đăng nhập và mật khẩu.' });
   }
-  const account = await get('SELECT * FROM TaiKhoan WHERE tenDangNhap = ?', [tenDangNhap.trim()]);
+  const account = await get(`SELECT * FROM "TaiKhoan" WHERE "tenDangNhap" = ?`, [tenDangNhap.trim()]);
   if (!account || account.trangThai !== 'active' || !verifyPassword(matKhau, account.matKhauHash)) {
     return res.status(401).json({ success: false, message: 'Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.' });
   }
 
   const user = await getUserWithOrg(account.accountId);
-  const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, { user, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
+  const token = await createSession(account.accountId);
   res.json({ success: true, token, user });
 }
 
@@ -205,20 +225,22 @@ async function register(req, res) {
     });
   }
   const cleanUsername = tenDangNhap.trim();
-  const existing = await get('SELECT accountId FROM TaiKhoan WHERE tenDangNhap = ?', [cleanUsername]);
+  const existing = await get(`SELECT "accountId" FROM "TaiKhoan" WHERE "tenDangNhap" = ?`, [cleanUsername]);
   if (existing) {
     return res.status(400).json({ success: false, message: 'Tên đăng nhập đã tồn tại. Vui lòng chọn tên đăng nhập khác.' });
   }
 
   const { encoded } = hashPassword(matKhau);
   const result = await run(
-    'INSERT INTO TaiKhoan (tenDangNhap, matKhauHash, hoTen, vaiTro, trangThai) VALUES (?, ?, ?, ?, ?)',
+    `INSERT INTO "TaiKhoan" ("tenDangNhap", "matKhauHash", "hoTen", "vaiTro", "trangThai")
+     VALUES (?, ?, ?, ?, ?)
+     RETURNING "accountId"`,
     [cleanUsername, encoded, hoTen.trim(), 'pending', 'active']
   );
 
-  const user = await getUserWithOrg(result.lastID);
-  const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, { user, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
+  const newAccountId = result.firstRow.accountId;
+  const user = await getUserWithOrg(newAccountId);
+  const token = await createSession(newAccountId);
   res.status(201).json({
     success: true,
     message: 'Đăng ký tài khoản thành công. Vui lòng chọn vai trò để tiếp tục.',
@@ -239,10 +261,8 @@ async function selectRole(req, res) {
     return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ. Vui lòng chọn Quản lý hoặc Giảng viên.' });
   }
 
-  await run('UPDATE TaiKhoan SET vaiTro = ? WHERE accountId = ?', [vaiTro, req.user.accountId]);
+  await run(`UPDATE "TaiKhoan" SET "vaiTro" = ? WHERE "accountId" = ?`, [vaiTro, req.user.accountId]);
   const updatedUser = await getUserWithOrg(req.user.accountId);
-  const session = sessions.get(req.authToken);
-  if (session) session.user = updatedUser;
 
   res.json({
     success: true,
@@ -284,12 +304,10 @@ router.put('/profile', requireAuth, async (req, res, next) => {
     }
 
     await run(
-      'UPDATE TaiKhoan SET hoTen = ?, email = ?, soDienThoai = ?, avatarData = ? WHERE accountId = ?',
+      `UPDATE "TaiKhoan" SET "hoTen" = ?, "email" = ?, "soDienThoai" = ?, "avatarData" = ? WHERE "accountId" = ?`,
       [hoTen.trim(), email.trim(), soDienThoai.trim(), avatarData, req.user.accountId]
     );
     const updatedUser = await getUserWithOrg(req.user.accountId);
-    const session = sessions.get(req.authToken);
-    if (session) session.user = updatedUser;
     req.user = updatedUser;
 
     res.json({ success: true, message: 'Đã lưu thông tin hồ sơ.', data: updatedUser });
@@ -301,7 +319,7 @@ router.put('/profile', requireAuth, async (req, res, next) => {
 router.post('/change-password', requireAuth, async (req, res, next) => {
   try {
     const { matKhauHienTai, matKhauMoi } = req.body || {};
-    const account = await get('SELECT matKhauHash FROM TaiKhoan WHERE accountId = ?', [req.user.accountId]);
+    const account = await get(`SELECT "matKhauHash" FROM "TaiKhoan" WHERE "accountId" = ?`, [req.user.accountId]);
     if (!account || !verifyPassword(matKhauHienTai, account.matKhauHash)) {
       return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại chưa đúng.' });
     }
@@ -309,16 +327,20 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Mật khẩu mới cần từ 8 đến 128 ký tự.' });
     }
     const { encoded } = hashPassword(matKhauMoi);
-    await run('UPDATE TaiKhoan SET matKhauHash = ? WHERE accountId = ?', [encoded, req.user.accountId]);
+    await run(`UPDATE "TaiKhoan" SET "matKhauHash" = ? WHERE "accountId" = ?`, [encoded, req.user.accountId]);
     res.json({ success: true, message: 'Đã đổi mật khẩu.' });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/logout', requireAuth, (req, res) => {
-  sessions.delete(req.authToken);
-  res.json({ success: true });
+router.post('/logout', requireAuth, async (req, res, next) => {
+  try {
+    await deleteSession(req.authToken);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
 });
 
 const accountsRouter = require('express').Router();
@@ -328,31 +350,31 @@ accountsRouter.get('/', async (req, res) => {
   try {
     const { vaiTro, trangThai, tuKhoa } = req.query;
     let sql = `
-      SELECT t.accountId, t.tenDangNhap, t.hoTen, t.email, t.soDienThoai, t.vaiTro, t.trangThai, t.ngayTao,
-             COALESCE(orgOwned.toChucId, orgMem.toChucId) AS toChucId,
-             COALESCE(orgOwned.tenToChuc, orgMem.tenToChuc) AS tenToChuc,
-             tv.trangThai AS trangThaiThanhVien
-      FROM TaiKhoan t
-      LEFT JOIN ToChuc orgOwned ON orgOwned.ownerAccountId = t.accountId
-      LEFT JOIN ThanhVienToChuc tv ON tv.accountId = t.accountId
-      LEFT JOIN ToChuc orgMem ON orgMem.toChucId = tv.toChucId
+      SELECT t."accountId", t."tenDangNhap", t."hoTen", t."email", t."soDienThoai", t."vaiTro", t."trangThai", t."ngayTao",
+             COALESCE(orgOwned."toChucId", orgMem."toChucId") AS "toChucId",
+             COALESCE(orgOwned."tenToChuc", orgMem."tenToChuc") AS "tenToChuc",
+             tv."trangThai" AS "trangThaiThanhVien"
+      FROM "TaiKhoan" t
+      LEFT JOIN "ToChuc" orgOwned ON orgOwned."ownerAccountId" = t."accountId"
+      LEFT JOIN "ThanhVienToChuc" tv ON tv."accountId" = t."accountId"
+      LEFT JOIN "ToChuc" orgMem ON orgMem."toChucId" = tv."toChucId"
       WHERE 1=1
     `;
     const params = [];
     if (vaiTro) {
-      sql += ' AND t.vaiTro = ?';
+      sql += ` AND t."vaiTro" = ?`;
       params.push(vaiTro);
     }
     if (trangThai) {
-      sql += ' AND t.trangThai = ?';
+      sql += ` AND t."trangThai" = ?`;
       params.push(trangThai);
     }
     if (tuKhoa?.trim()) {
-      sql += ' AND (t.tenDangNhap LIKE ? OR t.hoTen LIKE ? OR COALESCE(orgOwned.tenToChuc, orgMem.tenToChuc, \'\') LIKE ?)';
+      sql += ` AND (t."tenDangNhap" ILIKE ? OR t."hoTen" ILIKE ? OR COALESCE(orgOwned."tenToChuc", orgMem."tenToChuc", '') ILIKE ?)`;
       const kw = `%${tuKhoa.trim()}%`;
       params.push(kw, kw, kw);
     }
-    sql += ' ORDER BY CASE t.vaiTro WHEN \'admin\' THEN 0 WHEN \'quanly\' THEN 1 WHEN \'giangvien\' THEN 2 ELSE 3 END, t.accountId ASC';
+    sql += ` ORDER BY CASE t."vaiTro" WHEN 'admin' THEN 0 WHEN 'quanly' THEN 1 WHEN 'giangvien' THEN 2 ELSE 3 END, t."accountId" ASC`;
     const data = await query(sql, params);
     res.json({ success: true, data });
   } catch (err) {
@@ -374,25 +396,27 @@ accountsRouter.post('/', async (req, res) => {
   try {
     const { encoded } = hashPassword(matKhau);
     const result = await run(
-      'INSERT INTO TaiKhoan (tenDangNhap, matKhauHash, hoTen, vaiTro, trangThai) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO "TaiKhoan" ("tenDangNhap", "matKhauHash", "hoTen", "vaiTro", "trangThai")
+       VALUES (?, ?, ?, ?, ?)
+       RETURNING "accountId"`,
       [tenDangNhap.trim(), encoded, hoTen.trim(), vaiTro, 'active']
     );
     res.status(201).json({
       success: true,
       message: `Đã tạo tài khoản ${ROLE_LABELS[vaiTro].toLowerCase()}.`,
-      accountId: result.lastID
+      accountId: result.firstRow.accountId
     });
   } catch (err) {
     res.status(400).json({
       success: false,
-      message: err.message.includes('UNIQUE') ? 'Tên đăng nhập đã được sử dụng.' : 'Không thể tạo tài khoản.'
+      message: isUniqueViolation(err) ? 'Tên đăng nhập đã được sử dụng.' : 'Không thể tạo tài khoản.'
     });
   }
 });
 
 accountsRouter.put('/:id', async (req, res) => {
   try {
-    const account = await get('SELECT * FROM TaiKhoan WHERE accountId = ?', [req.params.id]);
+    const account = await get(`SELECT * FROM "TaiKhoan" WHERE "accountId" = ?`, [req.params.id]);
     if (!account) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
     }
@@ -411,17 +435,17 @@ accountsRouter.put('/:id', async (req, res) => {
     if (matKhauMoi) {
       const { encoded } = hashPassword(matKhauMoi);
       await run(
-        'UPDATE TaiKhoan SET hoTen = ?, trangThai = ?, matKhauHash = ? WHERE accountId = ?',
+        `UPDATE "TaiKhoan" SET "hoTen" = ?, "trangThai" = ?, "matKhauHash" = ? WHERE "accountId" = ?`,
         [hoTen?.trim() || account.hoTen, trangThai, encoded, account.accountId]
       );
     } else {
       await run(
-        'UPDATE TaiKhoan SET hoTen = ?, trangThai = ? WHERE accountId = ?',
+        `UPDATE "TaiKhoan" SET "hoTen" = ?, "trangThai" = ? WHERE "accountId" = ?`,
         [hoTen?.trim() || account.hoTen, trangThai, account.accountId]
       );
     }
 
-    revokeUserSessions(account.accountId);
+    await revokeUserSessions(account.accountId);
     res.json({ success: true, message: 'Đã cập nhật tài khoản. Các phiên đăng nhập cũ đã bị thu hồi.' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi cập nhật tài khoản: ' + err.message });

@@ -7,6 +7,7 @@ class UC01Controller {
     this.danhSach = [];
     this.sort = { key: null, dir: 'asc' };
     this.editingItem = null;
+    this.isReadOnly = false;
   }
 
   toggleSort(key) {
@@ -162,7 +163,22 @@ class UC01Controller {
     if (listPage) listPage.classList.remove('hidden');
   }
 
+  setFormReadOnly(locked) {
+    this.isReadOnly = Boolean(locked);
+    ['modal-ch-mon', 'modal-ch-dokho', 'modal-ch-noidung', 'modal-ch-dapan'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = this.isReadOnly;
+    });
+    document.querySelectorAll('#ch-diff-pills .editor-diff-pill').forEach((btn) => {
+      btn.disabled = this.isReadOnly;
+      btn.classList.toggle('opacity-60', this.isReadOnly);
+    });
+    const submitBtn = document.getElementById('ch-submit-btn');
+    if (submitBtn) submitBtn.classList.toggle('hidden', this.isReadOnly);
+  }
+
   setDifficulty(val) {
+    if (this.isReadOnly) return;
     const sel = document.getElementById('modal-ch-dokho');
     if (sel) sel.value = val;
     this.syncDifficultyPills();
@@ -186,6 +202,7 @@ class UC01Controller {
 
   openCreateModal() {
     this.editingItem = null;
+    this.setFormReadOnly(false);
     document.getElementById('modal-ch-title').textContent = 'Soạn câu hỏi mới';
     const btnSpan = document.querySelector('#ch-submit-btn span');
     if (btnSpan) btnSpan.textContent = 'Lưu câu hỏi';
@@ -215,7 +232,9 @@ class UC01Controller {
 
       const item = data.data;
       this.editingItem = item;
-      document.getElementById('modal-ch-title').textContent = `Chỉnh sửa câu hỏi ${item.maCauHoi}`;
+      const isLocked = Boolean(item.daDungTrongDe);
+      this.setFormReadOnly(isLocked);
+      document.getElementById('modal-ch-title').textContent = isLocked ? `Chi tiết câu hỏi ${item.maCauHoi}` : `Chỉnh sửa câu hỏi ${item.maCauHoi}`;
       const btnSpan = document.querySelector('#ch-submit-btn span');
       if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
       document.getElementById('modal-ch-mode').value = 'edit';
@@ -231,11 +250,11 @@ class UC01Controller {
       const lockNotice = document.getElementById('ch-lock-notice');
       const lockText = document.getElementById('ch-lock-notice-text');
       if (dangerZone) dangerZone.classList.remove('hidden');
-      if (item.daDungTrongDe) {
+      if (isLocked) {
         deleteBtn?.classList.add('hidden');
         lockNotice?.classList.remove('hidden');
         if (lockText) {
-          lockText.textContent = `Câu hỏi đang dùng trong đề [${item.danhSachMaDe || ''}], không thể xóa.`;
+          lockText.textContent = `Câu hỏi đang dùng trong đề [${item.danhSachMaDe || ''}] — đã khóa chỉnh sửa và xóa (QĐ1).`;
         }
       } else {
         deleteBtn?.classList.remove('hidden');
@@ -262,6 +281,7 @@ class UC01Controller {
 
   async submitForm(event) {
     event.preventDefault();
+    if (this.isReadOnly) return;
     const mode = document.getElementById('modal-ch-mode').value;
     const maCauHoi = document.getElementById('modal-ch-made').value.trim();
     const maMon = document.getElementById('modal-ch-mon').value;

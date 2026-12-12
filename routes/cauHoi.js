@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { query, get, run } = require('../database/db');
+const { query, get, run, isUniqueViolation } = require('../database/db');
 const { requireRole, requireApprovedOrg } = require('../middleware_auth');
 
 const DO_KHO_HOP_LE = ['Dễ', 'Trung Bình', 'Phức Tạp', 'Khó'];
@@ -11,28 +11,28 @@ router.get('/', async (req, res) => {
   try {
     const { maMon, doKho, tuKhoa } = req.query;
     let sql = `
-      SELECT ch.maCauHoi, ch.toChucId, ch.maMon, mh.tenMon, ch.doKho, ch.noiDung, ch.dapAn, ch.ngayTao,
-             COUNT(dtch.maDe) AS soLanDung,
-             GROUP_CONCAT(dtch.maDe, ', ') AS danhSachMaDe
-      FROM CauHoi ch
-      JOIN MonHoc mh ON mh.toChucId = ch.toChucId AND mh.maMon = ch.maMon
-      LEFT JOIN DeThi_CauHoi dtch ON dtch.maCauHoi = ch.maCauHoi
-      WHERE ch.toChucId = ? AND ch.accountId = ?
+      SELECT ch."maCauHoi", ch."toChucId", ch."maMon", mh."tenMon", ch."doKho", ch."noiDung", ch."dapAn", ch."ngayTao",
+             COUNT(dtch."maDe") AS "soLanDung",
+             STRING_AGG(dtch."maDe", ', ' ORDER BY dtch."maDe") AS "danhSachMaDe"
+      FROM "CauHoi" ch
+      JOIN "MonHoc" mh ON mh."toChucId" = ch."toChucId" AND mh."maMon" = ch."maMon"
+      LEFT JOIN "DeThi_CauHoi" dtch ON dtch."maCauHoi" = ch."maCauHoi"
+      WHERE ch."toChucId" = ? AND ch."accountId" = ?
     `;
     const params = [req.toChucId, req.user.accountId];
     if (maMon) {
-      sql += ' AND ch.maMon = ?';
+      sql += ` AND ch."maMon" = ?`;
       params.push(maMon);
     }
     if (doKho) {
-      sql += ' AND ch.doKho = ?';
+      sql += ` AND ch."doKho" = ?`;
       params.push(doKho);
     }
     if (tuKhoa) {
-      sql += ' AND (ch.noiDung LIKE ? OR ch.maCauHoi LIKE ?)';
+      sql += ` AND (ch."noiDung" ILIKE ? OR ch."maCauHoi" ILIKE ?)`;
       params.push(`%${tuKhoa}%`, `%${tuKhoa}%`);
     }
-    sql += ' GROUP BY ch.maCauHoi ORDER BY ch.ngayTao DESC, ch.rowid DESC';
+    sql += ` GROUP BY ch."maCauHoi", mh."tenMon" ORDER BY ch."ngayTao" DESC, ch."maCauHoi" DESC`;
     const data = await query(sql, params);
     res.json({ success: true, data: data.map((x) => ({ ...x, daDungTrongDe: x.soLanDung > 0 })) });
   } catch (err) {
@@ -43,12 +43,14 @@ router.get('/', async (req, res) => {
 router.get('/:maCauHoi', async (req, res) => {
   try {
     const item = await get(
-      `SELECT ch.*, mh.tenMon, COUNT(dtch.maDe) AS soLanDung, GROUP_CONCAT(dtch.maDe, ', ') AS danhSachMaDe
-       FROM CauHoi ch
-       JOIN MonHoc mh ON mh.toChucId = ch.toChucId AND mh.maMon = ch.maMon
-       LEFT JOIN DeThi_CauHoi dtch ON dtch.maCauHoi = ch.maCauHoi
-       WHERE ch.maCauHoi = ? AND ch.toChucId = ? AND ch.accountId = ?
-       GROUP BY ch.maCauHoi`,
+      `SELECT ch.*, mh."tenMon",
+              COUNT(dtch."maDe") AS "soLanDung",
+              STRING_AGG(dtch."maDe", ', ' ORDER BY dtch."maDe") AS "danhSachMaDe"
+       FROM "CauHoi" ch
+       JOIN "MonHoc" mh ON mh."toChucId" = ch."toChucId" AND mh."maMon" = ch."maMon"
+       LEFT JOIN "DeThi_CauHoi" dtch ON dtch."maCauHoi" = ch."maCauHoi"
+       WHERE ch."maCauHoi" = ? AND ch."toChucId" = ? AND ch."accountId" = ?
+       GROUP BY ch."maCauHoi", mh."tenMon"`,
       [req.params.maCauHoi, req.toChucId, req.user.accountId]
     );
     if (!item) {
@@ -83,13 +85,13 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const monHoc = await get('SELECT maMon FROM MonHoc WHERE toChucId = ? AND maMon = ?', [req.toChucId, maMon]);
+    const monHoc = await get(`SELECT "maMon" FROM "MonHoc" WHERE "toChucId" = ? AND "maMon" = ?`, [req.toChucId, maMon]);
     if (!monHoc) {
       return res.status(400).json({ success: false, message: 'Môn học không tồn tại trong tổ chức của bạn.' });
     }
 
     await run(
-      `INSERT INTO CauHoi (maCauHoi, toChucId, maMon, doKho, noiDung, dapAn, accountId, ngayTao)
+      `INSERT INTO "CauHoi" ("maCauHoi", "toChucId", "maMon", "doKho", "noiDung", "dapAn", "accountId", "ngayTao")
        VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
       [maCauHoi, req.toChucId, maMon, doKho, noiDung.trim(), dapAn.trim(), req.user.accountId]
     );
@@ -100,7 +102,7 @@ router.post('/', async (req, res) => {
       data: { maCauHoi }
     });
   } catch (err) {
-    const trungMa = err.message.includes('UNIQUE') || err.message.includes('PRIMARY');
+    const trungMa = isUniqueViolation(err);
     return res.status(trungMa ? 400 : 500).json({
       success: false,
       message: trungMa ? 'Mã câu hỏi đã tồn tại trong hệ thống.' : 'Không thể lưu câu hỏi.'
@@ -113,23 +115,41 @@ router.put('/:maCauHoi', async (req, res) => {
     const { maMon, doKho, noiDung, dapAn } = req.body || {};
     const id = req.params.maCauHoi;
     const current = await get(
-      'SELECT * FROM CauHoi WHERE maCauHoi = ? AND toChucId = ? AND accountId = ?',
+      `SELECT * FROM "CauHoi" WHERE "maCauHoi" = ? AND "toChucId" = ? AND "accountId" = ?`,
       [id, req.toChucId, req.user.accountId]
     );
     if (!current) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy câu hỏi trong tài khoản.' });
     }
+
+    // QĐ1: Không cho phép chỉnh sửa câu hỏi đã được đưa vào đề thi
+    const used = await get(
+      `SELECT dtch."maDe"
+       FROM "DeThi_CauHoi" dtch
+       JOIN "DeThi" dt ON dt."maDe" = dtch."maDe"
+       WHERE dtch."maCauHoi" = ? AND dt."toChucId" = ?
+       LIMIT 1`,
+      [id, req.toChucId]
+    );
+    if (used) {
+      return res.status(400).json({
+        success: false,
+        ruleViolated: 'QĐ1',
+        message: `Câu hỏi đã được dùng trong đề ${used.maDe}, không thể chỉnh sửa.`
+      });
+    }
+
     if (!maMon || !DO_KHO_HOP_LE.includes(doKho) || !noiDung?.trim() || !dapAn?.trim()) {
       return res.status(400).json({ success: false, message: 'Môn học, độ khó, nội dung và đáp án đúng là bắt buộc.' });
     }
 
-    const monHoc = await get('SELECT maMon FROM MonHoc WHERE toChucId = ? AND maMon = ?', [req.toChucId, maMon]);
+    const monHoc = await get(`SELECT "maMon" FROM "MonHoc" WHERE "toChucId" = ? AND "maMon" = ?`, [req.toChucId, maMon]);
     if (!monHoc) {
       return res.status(400).json({ success: false, message: 'Môn học không tồn tại trong tổ chức của bạn.' });
     }
 
     await run(
-      'UPDATE CauHoi SET maMon = ?, doKho = ?, noiDung = ?, dapAn = ? WHERE maCauHoi = ? AND toChucId = ? AND accountId = ?',
+      `UPDATE "CauHoi" SET "maMon" = ?, "doKho" = ?, "noiDung" = ?, "dapAn" = ? WHERE "maCauHoi" = ? AND "toChucId" = ? AND "accountId" = ?`,
       [maMon, doKho, noiDung.trim(), dapAn.trim(), id, req.toChucId, req.user.accountId]
     );
     res.json({ success: true, message: 'Đã cập nhật câu hỏi.' });
@@ -142,14 +162,18 @@ router.delete('/:maCauHoi', async (req, res) => {
   try {
     const id = req.params.maCauHoi;
     const current = await get(
-      'SELECT maCauHoi FROM CauHoi WHERE maCauHoi = ? AND toChucId = ? AND accountId = ?',
+      `SELECT "maCauHoi" FROM "CauHoi" WHERE "maCauHoi" = ? AND "toChucId" = ? AND "accountId" = ?`,
       [id, req.toChucId, req.user.accountId]
     );
     if (!current) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy câu hỏi trong tài khoản.' });
     }
     const used = await get(
-      'SELECT dtch.maDe FROM DeThi_CauHoi dtch JOIN DeThi dt ON dt.maDe = dtch.maDe WHERE dtch.maCauHoi = ? AND dt.toChucId = ? LIMIT 1',
+      `SELECT dtch."maDe"
+       FROM "DeThi_CauHoi" dtch
+       JOIN "DeThi" dt ON dt."maDe" = dtch."maDe"
+       WHERE dtch."maCauHoi" = ? AND dt."toChucId" = ?
+       LIMIT 1`,
       [id, req.toChucId]
     );
     if (used) {
@@ -159,7 +183,11 @@ router.delete('/:maCauHoi', async (req, res) => {
         message: `Câu hỏi đã được dùng trong đề ${used.maDe}.`
       });
     }
-    await run('DELETE FROM CauHoi WHERE maCauHoi = ? AND toChucId = ? AND accountId = ?', [id, req.toChucId, req.user.accountId]);
+    await run(`DELETE FROM "CauHoi" WHERE "maCauHoi" = ? AND "toChucId" = ? AND "accountId" = ?`, [
+      id,
+      req.toChucId,
+      req.user.accountId
+    ]);
     res.json({ success: true, message: 'Đã xóa câu hỏi.' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi xóa câu hỏi: ' + err.message });

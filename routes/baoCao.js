@@ -9,17 +9,17 @@ router.get('/danh-sach-nam', async (req, res) => {
   try {
     const isManager = req.user.vaiTro === 'quanly';
     const { giangVienId } = req.query;
-    let sql = 'SELECT DISTINCT namHoc FROM DeThi WHERE toChucId = ?';
+    let sql = `SELECT DISTINCT "namHoc" FROM "DeThi" WHERE "toChucId" = ?`;
     const params = [req.toChucId];
 
     if (!isManager) {
-      sql += ' AND accountId = ?';
+      sql += ` AND "accountId" = ?`;
       params.push(req.user.accountId);
     } else if (giangVienId) {
-      sql += ' AND accountId = ?';
+      sql += ` AND "accountId" = ?`;
       params.push(giangVienId);
     }
-    sql += ' ORDER BY namHoc DESC';
+    sql += ` ORDER BY "namHoc" DESC`;
 
     const rows = await query(sql, params);
     const danhSach = rows.map((r) => r.namHoc);
@@ -46,47 +46,47 @@ router.get('/', async (req, res) => {
 
     const filterByAcc = !isManager ? req.user.accountId : (giangVienId ? Number(giangVienId) : null);
 
-    let tongDeSql = 'SELECT COUNT(*) AS tongDe FROM DeThi WHERE namHoc = ? AND toChucId = ?';
+    let tongDeSql = `SELECT COUNT(*) AS "tongDe" FROM "DeThi" WHERE "namHoc" = ? AND "toChucId" = ?`;
     const tongDeParams = [namHoc, req.toChucId];
     if (filterByAcc) {
-      tongDeSql += ' AND accountId = ?';
+      tongDeSql += ` AND "accountId" = ?`;
       tongDeParams.push(filterByAcc);
     }
     const [tongDeRow] = await query(tongDeSql, tongDeParams);
     const tongSoDeThi = tongDeRow?.tongDe || 0;
 
     let tongBaiSql = `
-      SELECT COUNT(kqt.mssv) AS tongBaiCham
-      FROM KetQuaThi kqt
-      JOIN DeThi dt ON kqt.maDe = dt.maDe
-      WHERE dt.namHoc = ? AND dt.toChucId = ?
+      SELECT COUNT(kqt."mssv") AS "tongBaiCham"
+      FROM "KetQuaThi" kqt
+      JOIN "DeThi" dt ON kqt."maDe" = dt."maDe"
+      WHERE dt."namHoc" = ? AND dt."toChucId" = ?
     `;
     const tongBaiParams = [namHoc, req.toChucId];
     if (filterByAcc) {
-      tongBaiSql += ' AND dt.accountId = ?';
+      tongBaiSql += ` AND dt."accountId" = ?`;
       tongBaiParams.push(filterByAcc);
     }
     const [tongBaiChamRow] = await query(tongBaiSql, tongBaiParams);
     const tongSoBaiCham = tongBaiChamRow?.tongBaiCham || 0;
 
     let monSql = `
-      SELECT mh.maMon,
-             mh.tenMon,
-             COUNT(DISTINCT dt.maDe) AS soLuongDeThi,
-             COUNT(kqt.mssv) AS soLuongBaiCham
-      FROM MonHoc mh
-      LEFT JOIN DeThi dt ON mh.toChucId = dt.toChucId AND mh.maMon = dt.maMon AND dt.namHoc = ?
+      SELECT mh."maMon",
+             mh."tenMon",
+             COUNT(DISTINCT dt."maDe") AS "soLuongDeThi",
+             COUNT(kqt."mssv") AS "soLuongBaiCham"
+      FROM "MonHoc" mh
+      LEFT JOIN "DeThi" dt ON mh."toChucId" = dt."toChucId" AND mh."maMon" = dt."maMon" AND dt."namHoc" = ?
     `;
     const monParams = [namHoc];
     if (filterByAcc) {
-      monSql += ' AND dt.accountId = ?';
+      monSql += ` AND dt."accountId" = ?`;
       monParams.push(filterByAcc);
     }
     monSql += `
-      LEFT JOIN KetQuaThi kqt ON dt.maDe = kqt.maDe
-      WHERE mh.toChucId = ?
-      GROUP BY mh.toChucId, mh.maMon, mh.tenMon
-      ORDER BY mh.maMon ASC
+      LEFT JOIN "KetQuaThi" kqt ON dt."maDe" = kqt."maDe"
+      WHERE mh."toChucId" = ?
+      GROUP BY mh."toChucId", mh."maMon", mh."tenMon"
+      ORDER BY mh."maMon" ASC
     `;
     monParams.push(req.toChucId);
 

@@ -12,71 +12,78 @@ const DEFAULT_SUBJECTS = [
 
 function hashSeedPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
-  return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
+  return `${salt}:${crypto.scryptSync(String(password), salt, 64).toString('hex')}`;
 }
 
 async function initDatabase() {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   await exec(schemaSql);
-  console.log('✅ Khởi tạo các bảng CSDL SQLite thành công!');
+  console.log('✅ Khởi tạo các bảng CSDL PostgreSQL thành công!');
 }
 
 async function ensureDemoAccountsAndOrg() {
-  let adminAcc = await get("SELECT * FROM TaiKhoan WHERE vaiTro = 'admin' ORDER BY accountId ASC LIMIT 1");
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+  const managerPassword = process.env.MANAGER_PASSWORD || 'quanly123';
+  const teacherPassword = process.env.TEACHER_PASSWORD || 'gv123456';
+
+  let adminAcc = await get(`SELECT * FROM "TaiKhoan" WHERE "vaiTro" = 'admin' ORDER BY "accountId" ASC LIMIT 1`);
   if (!adminAcc) {
-    const existingAdminUser = await get("SELECT * FROM TaiKhoan WHERE tenDangNhap = 'admin'");
+    const existingAdminUser = await get(`SELECT * FROM "TaiKhoan" WHERE "tenDangNhap" = 'admin'`);
     if (existingAdminUser) {
-      await run("UPDATE TaiKhoan SET vaiTro = 'admin', trangThai = 'active' WHERE accountId = ?", [existingAdminUser.accountId]);
+      await run(`UPDATE "TaiKhoan" SET "vaiTro" = 'admin', "trangThai" = 'active' WHERE "accountId" = ?`, [
+        existingAdminUser.accountId
+      ]);
     } else {
       await run(
-        'INSERT INTO TaiKhoan (tenDangNhap, matKhauHash, hoTen, vaiTro, trangThai) VALUES (?, ?, ?, ?, ?)',
-        ['admin', hashSeedPassword('admin123'), 'Quản trị viên', 'admin', 'active']
+        `INSERT INTO "TaiKhoan" ("tenDangNhap", "matKhauHash", "hoTen", "vaiTro", "trangThai") VALUES (?, ?, ?, ?, ?)`,
+        ['admin', hashSeedPassword(adminPassword), 'Quản trị viên', 'admin', 'active']
       );
     }
-    adminAcc = await get("SELECT * FROM TaiKhoan WHERE vaiTro = 'admin' ORDER BY accountId ASC LIMIT 1");
+    adminAcc = await get(`SELECT * FROM "TaiKhoan" WHERE "vaiTro" = 'admin' ORDER BY "accountId" ASC LIMIT 1`);
   }
 
-  let managerAcc = await get("SELECT * FROM TaiKhoan WHERE tenDangNhap = 'quanly'");
+  let managerAcc = await get(`SELECT * FROM "TaiKhoan" WHERE "tenDangNhap" = 'quanly'`);
   if (!managerAcc) {
     await run(
-      'INSERT INTO TaiKhoan (tenDangNhap, matKhauHash, hoTen, vaiTro, trangThai) VALUES (?, ?, ?, ?, ?)',
-      ['quanly', hashSeedPassword('quanly123'), 'Quản lý đào tạo', 'quanly', 'active']
+      `INSERT INTO "TaiKhoan" ("tenDangNhap", "matKhauHash", "hoTen", "vaiTro", "trangThai") VALUES (?, ?, ?, ?, ?)`,
+      ['quanly', hashSeedPassword(managerPassword), 'Quản lý đào tạo', 'quanly', 'active']
     );
-    managerAcc = await get("SELECT * FROM TaiKhoan WHERE tenDangNhap = 'quanly'");
+    managerAcc = await get(`SELECT * FROM "TaiKhoan" WHERE "tenDangNhap" = 'quanly'`);
   }
 
-  let teacherAcc = await get("SELECT * FROM TaiKhoan WHERE tenDangNhap = 'giangvien'");
+  let teacherAcc = await get(`SELECT * FROM "TaiKhoan" WHERE "tenDangNhap" = 'giangvien'`);
   if (!teacherAcc) {
     await run(
-      'INSERT INTO TaiKhoan (tenDangNhap, matKhauHash, hoTen, vaiTro, trangThai) VALUES (?, ?, ?, ?, ?)',
-      ['giangvien', hashSeedPassword('gv123456'), 'Giảng viên', 'giangvien', 'active']
+      `INSERT INTO "TaiKhoan" ("tenDangNhap", "matKhauHash", "hoTen", "vaiTro", "trangThai") VALUES (?, ?, ?, ?, ?)`,
+      ['giangvien', hashSeedPassword(teacherPassword), 'Giảng viên', 'giangvien', 'active']
     );
-    teacherAcc = await get("SELECT * FROM TaiKhoan WHERE tenDangNhap = 'giangvien'");
+    teacherAcc = await get(`SELECT * FROM "TaiKhoan" WHERE "tenDangNhap" = 'giangvien'`);
   }
 
-  let demoOrg = await get('SELECT * FROM ToChuc WHERE ownerAccountId = ?', [managerAcc.accountId]);
+  let demoOrg = await get(`SELECT * FROM "ToChuc" WHERE "ownerAccountId" = ?`, [managerAcc.accountId]);
   if (!demoOrg) {
-    const existingCode = await get("SELECT * FROM ToChuc WHERE maThamGia = 'UIT2026'");
+    const existingCode = await get(`SELECT * FROM "ToChuc" WHERE "maThamGia" = 'UIT2026'`);
     const code = existingCode ? `UIT${managerAcc.accountId}` : 'UIT2026';
     await run(
-      'INSERT INTO ToChuc (tenToChuc, maThamGia, ownerAccountId, trangThai) VALUES (?, ?, ?, ?)',
-      ['Đại học CNTT - Khoa CNPM', code, managerAcc.accountId, 'active']
+      `INSERT INTO "ToChuc" ("tenToChuc", "maThamGia", "ownerAccountId", "trangThai") VALUES (?, ?, ?, ?)`,
+      ['Trường đại học Công nghệ Thông tin - ĐHQG.HCM', code, managerAcc.accountId, 'active']
     );
-    demoOrg = await get('SELECT * FROM ToChuc WHERE ownerAccountId = ?', [managerAcc.accountId]);
+    demoOrg = await get(`SELECT * FROM "ToChuc" WHERE "ownerAccountId" = ?`, [managerAcc.accountId]);
   }
 
-  // Bảo đảm tất cả giảng viên cũ chưa gắn tổ chức được đưa vào tổ chức mẫu ở trạng thái approved
+  // Bảo đảm tất cả giảng viên chưa gắn tổ chức được đưa vào tổ chức mẫu ở trạng thái approved
   const orphanTeachers = await query(`
-    SELECT t.accountId
-    FROM TaiKhoan t
-    LEFT JOIN ThanhVienToChuc tv ON tv.accountId = t.accountId
-    WHERE t.vaiTro = 'giangvien' AND tv.accountId IS NULL
+    SELECT t."accountId"
+    FROM "TaiKhoan" t
+    LEFT JOIN "ThanhVienToChuc" tv ON tv."accountId" = t."accountId"
+    WHERE t."vaiTro" = 'giangvien' AND tv."accountId" IS NULL
   `);
   for (const row of orphanTeachers) {
     await run(
-      `INSERT INTO ThanhVienToChuc (accountId, toChucId, trangThai, ngayDuyet)
-       VALUES (?, ?, 'approved', CURRENT_TIMESTAMP)`,
+      `INSERT INTO "ThanhVienToChuc" ("accountId", "toChucId", "trangThai", "ngayDuyet")
+       VALUES (?, ?, 'approved', CURRENT_TIMESTAMP)
+       ON CONFLICT ("accountId") DO NOTHING`,
       [row.accountId, demoOrg.toChucId]
     );
   }
@@ -85,279 +92,50 @@ async function ensureDemoAccountsAndOrg() {
 }
 
 async function migrateDatabase() {
-  const hasColumn = async (table, column) =>
-    (await query(`PRAGMA table_info(${table})`)).some((row) => row.name === column);
-
-  // 1. Rebuild TaiKhoan nếu CHECK constraint chưa hỗ trợ 'quanly' / 'pending', giữ nguyên email, soDienThoai, avatarData
-  const taiKhoanMaster = await get("SELECT sql FROM sqlite_master WHERE type='table' AND name='TaiKhoan'");
-  if (taiKhoanMaster && !taiKhoanMaster.sql.includes("'quanly'")) {
-    const hasEmail = await hasColumn('TaiKhoan', 'email');
-    const hasPhone = await hasColumn('TaiKhoan', 'soDienThoai');
-    const hasAvatar = await hasColumn('TaiKhoan', 'avatarData');
-    await exec(`
-      PRAGMA foreign_keys = OFF;
-      BEGIN TRANSACTION;
-      CREATE TABLE TaiKhoan_new (
-        accountId INTEGER PRIMARY KEY AUTOINCREMENT,
-        tenDangNhap TEXT NOT NULL UNIQUE,
-        matKhauHash TEXT NOT NULL,
-        hoTen TEXT NOT NULL,
-        email TEXT,
-        soDienThoai TEXT,
-        avatarData TEXT,
-        vaiTro TEXT NOT NULL CHECK (vaiTro IN ('admin', 'quanly', 'giangvien', 'pending')) DEFAULT 'pending',
-        trangThai TEXT NOT NULL CHECK (trangThai IN ('active', 'disabled')) DEFAULT 'active',
-        ngayTao TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-      );
-      INSERT INTO TaiKhoan_new (accountId, tenDangNhap, matKhauHash, hoTen, email, soDienThoai, avatarData, vaiTro, trangThai, ngayTao)
-      SELECT accountId, tenDangNhap, matKhauHash, hoTen,
-             ${hasEmail ? 'email' : 'NULL'},
-             ${hasPhone ? 'soDienThoai' : 'NULL'},
-             ${hasAvatar ? 'avatarData' : 'NULL'},
-             vaiTro, trangThai, ngayTao
-      FROM TaiKhoan;
-      DROP TABLE TaiKhoan;
-      ALTER TABLE TaiKhoan_new RENAME TO TaiKhoan;
-      COMMIT;
-      PRAGMA foreign_keys = ON;
-    `);
-  }
-
-  // Bảo đảm 3 cột hồ sơ tồn tại nếu TaiKhoan có schema cũ hơn
-  for (const [table, column, type] of [
-    ['TaiKhoan', 'email', 'TEXT'],
-    ['TaiKhoan', 'soDienThoai', 'TEXT'],
-    ['TaiKhoan', 'avatarData', 'TEXT']
-  ]) {
-    if (!(await hasColumn(table, column))) {
-      await exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
-    }
-  }
-
-  // 2. Tạo ToChuc, ThanhVienToChuc, Lop_GiangVien nếu chưa có
+  // Bảo đảm các cột bổ sung luôn tồn tại trên PostgreSQL
   await exec(`
-    CREATE TABLE IF NOT EXISTS ToChuc (
-      toChucId INTEGER PRIMARY KEY AUTOINCREMENT,
-      tenToChuc TEXT NOT NULL,
-      maThamGia TEXT NOT NULL UNIQUE,
-      ownerAccountId INTEGER NOT NULL UNIQUE,
-      trangThai TEXT NOT NULL CHECK (trangThai IN ('active', 'locked')) DEFAULT 'active',
-      ngayTao TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (ownerAccountId) REFERENCES TaiKhoan(accountId) ON UPDATE CASCADE ON DELETE RESTRICT
-    );
-    CREATE TABLE IF NOT EXISTS ThanhVienToChuc (
-      accountId INTEGER PRIMARY KEY,
-      toChucId INTEGER NOT NULL,
-      trangThai TEXT NOT NULL CHECK (trangThai IN ('pending', 'approved', 'rejected')) DEFAULT 'pending',
-      ngayGui TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      ngayDuyet TEXT,
-      FOREIGN KEY (accountId) REFERENCES TaiKhoan(accountId) ON UPDATE CASCADE ON DELETE CASCADE,
-      FOREIGN KEY (toChucId) REFERENCES ToChuc(toChucId) ON UPDATE CASCADE ON DELETE CASCADE
-    );
-    CREATE TABLE IF NOT EXISTS Lop_GiangVien (
-      maLop VARCHAR(20) NOT NULL,
-      accountId INTEGER NOT NULL,
-      ngayPhanCong TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (maLop, accountId),
-      FOREIGN KEY (maLop) REFERENCES Lop(maLop) ON UPDATE CASCADE ON DELETE CASCADE,
-      FOREIGN KEY (accountId) REFERENCES TaiKhoan(accountId) ON UPDATE CASCADE ON DELETE CASCADE
-    );
+    ALTER TABLE "TaiKhoan" ADD COLUMN IF NOT EXISTS "email" TEXT;
+    ALTER TABLE "TaiKhoan" ADD COLUMN IF NOT EXISTS "soDienThoai" TEXT;
+    ALTER TABLE "TaiKhoan" ADD COLUMN IF NOT EXISTS "avatarData" TEXT;
+    ALTER TABLE "CauHoi" ADD COLUMN IF NOT EXISTS "ngayTao" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
+    ALTER TABLE "DeThi" ADD COLUMN IF NOT EXISTS "maLop" VARCHAR(20) REFERENCES "Lop"("maLop") ON UPDATE CASCADE ON DELETE SET NULL;
   `);
 
-  const { teacherAcc, demoOrg } = await ensureDemoAccountsAndOrg();
+  await ensureDemoAccountsAndOrg();
 
-  // 3. Bổ sung các cột cũ nếu DB từ giai đoạn rất sớm
-  for (const [table, column, type] of [
-    ['CauHoi', 'dapAn', "TEXT NOT NULL DEFAULT ''"],
-    ['CauHoi', 'accountId', 'INTEGER'],
-    ['DeThi', 'accountId', 'INTEGER'],
-    ['Lop', 'accountId', 'INTEGER'],
-    ['DeThi_CauHoi', 'diemToiDa', 'REAL NOT NULL DEFAULT 0']
-  ]) {
-    if (!(await hasColumn(table, column))) {
-      await exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
-    }
-  }
-
-  await run('UPDATE CauHoi SET accountId = ? WHERE accountId IS NULL', [teacherAcc.accountId]);
-  await run('UPDATE DeThi SET accountId = ? WHERE accountId IS NULL', [teacherAcc.accountId]);
-  await run('UPDATE Lop SET accountId = ? WHERE accountId IS NULL', [teacherAcc.accountId]);
-
-  // 4. Rebuild MonHoc, CauHoi, DeThi, Lop sang mô hình gắn toChucId
-  const needsOrgMigration =
-    !(await hasColumn('MonHoc', 'toChucId')) ||
-    !(await hasColumn('CauHoi', 'toChucId')) ||
-    !(await hasColumn('DeThi', 'toChucId')) ||
-    !(await hasColumn('Lop', 'toChucId'));
-
-  if (needsOrgMigration) {
-    const orgId = Number(demoOrg.toChucId);
-    const monHasOrg = await hasColumn('MonHoc', 'toChucId');
-    const cauHoiHasOrg = await hasColumn('CauHoi', 'toChucId');
-    const deThiHasOrg = await hasColumn('DeThi', 'toChucId');
-    const lopHasOrg = await hasColumn('Lop', 'toChucId');
-
-    await exec(`
-      PRAGMA foreign_keys = OFF;
-      BEGIN TRANSACTION;
-
-      CREATE TABLE MonHoc_new (
-        toChucId INTEGER NOT NULL,
-        maMon VARCHAR(20) NOT NULL,
-        tenMon VARCHAR(100) NOT NULL,
-        PRIMARY KEY (toChucId, maMon),
-        FOREIGN KEY (toChucId) REFERENCES ToChuc(toChucId) ON UPDATE CASCADE ON DELETE CASCADE
-      );
-      INSERT INTO MonHoc_new (toChucId, maMon, tenMon)
-      SELECT ${monHasOrg ? 'COALESCE(toChucId, ' + orgId + ')' : orgId}, maMon, tenMon FROM MonHoc;
-      DROP TABLE MonHoc;
-      ALTER TABLE MonHoc_new RENAME TO MonHoc;
-
-      CREATE TABLE CauHoi_new (
-        maCauHoi VARCHAR(20) PRIMARY KEY,
-        toChucId INTEGER NOT NULL,
-        maMon VARCHAR(20) NOT NULL,
-        doKho VARCHAR(20) NOT NULL CHECK (doKho IN ('Dễ', 'Trung Bình', 'Phức Tạp', 'Khó')),
-        noiDung TEXT NOT NULL,
-        dapAn TEXT NOT NULL DEFAULT '',
-        accountId INTEGER NOT NULL,
-        FOREIGN KEY (toChucId) REFERENCES ToChuc(toChucId) ON UPDATE CASCADE ON DELETE CASCADE,
-        FOREIGN KEY (toChucId, maMon) REFERENCES MonHoc(toChucId, maMon) ON UPDATE CASCADE ON DELETE RESTRICT,
-        FOREIGN KEY (accountId) REFERENCES TaiKhoan(accountId) ON UPDATE CASCADE ON DELETE RESTRICT
-      );
-      INSERT INTO CauHoi_new (maCauHoi, toChucId, maMon, doKho, noiDung, dapAn, accountId)
-      SELECT maCauHoi, ${cauHoiHasOrg ? 'COALESCE(toChucId, ' + orgId + ')' : orgId}, maMon, doKho, noiDung, COALESCE(dapAn, ''), COALESCE(accountId, ${teacherAcc.accountId}) FROM CauHoi;
-      DROP TABLE CauHoi;
-      ALTER TABLE CauHoi_new RENAME TO CauHoi;
-
-      CREATE TABLE DeThi_new (
-        maDe VARCHAR(20) PRIMARY KEY,
-        toChucId INTEGER NOT NULL,
-        maMon VARCHAR(20) NOT NULL,
-        hocKy VARCHAR(20) NOT NULL,
-        namHoc VARCHAR(20) NOT NULL,
-        ngayThi DATE NOT NULL,
-        thoiLuong INTEGER NOT NULL CHECK (thoiLuong >= 30 AND thoiLuong <= 180),
-        accountId INTEGER NOT NULL,
-        FOREIGN KEY (toChucId) REFERENCES ToChuc(toChucId) ON UPDATE CASCADE ON DELETE CASCADE,
-        FOREIGN KEY (toChucId, maMon) REFERENCES MonHoc(toChucId, maMon) ON UPDATE CASCADE ON DELETE RESTRICT,
-        FOREIGN KEY (accountId) REFERENCES TaiKhoan(accountId) ON UPDATE CASCADE ON DELETE RESTRICT
-      );
-      INSERT INTO DeThi_new (maDe, toChucId, maMon, hocKy, namHoc, ngayThi, thoiLuong, accountId)
-      SELECT maDe, ${deThiHasOrg ? 'COALESCE(toChucId, ' + orgId + ')' : orgId}, maMon, hocKy, namHoc, ngayThi, thoiLuong, COALESCE(accountId, ${teacherAcc.accountId}) FROM DeThi;
-      DROP TABLE DeThi;
-      ALTER TABLE DeThi_new RENAME TO DeThi;
-
-      CREATE TABLE Lop_new (
-        maLop VARCHAR(20) PRIMARY KEY,
-        tenLop VARCHAR(100) NOT NULL,
-        toChucId INTEGER NOT NULL,
-        accountId INTEGER,
-        FOREIGN KEY (toChucId) REFERENCES ToChuc(toChucId) ON UPDATE CASCADE ON DELETE CASCADE,
-        FOREIGN KEY (accountId) REFERENCES TaiKhoan(accountId) ON UPDATE CASCADE ON DELETE SET NULL
-      );
-      INSERT INTO Lop_new (maLop, tenLop, toChucId, accountId)
-      SELECT maLop, tenLop, ${lopHasOrg ? 'COALESCE(toChucId, ' + orgId + ')' : orgId}, accountId FROM Lop;
-      DROP TABLE Lop;
-      ALTER TABLE Lop_new RENAME TO Lop;
-
-      COMMIT;
-      PRAGMA foreign_keys = ON;
-    `);
-  }
-
-  if (!(await hasColumn('CauHoi', 'ngayTao'))) {
-    await exec('ALTER TABLE CauHoi ADD COLUMN ngayTao TEXT');
-  }
-  await run("UPDATE CauHoi SET ngayTao = CURRENT_TIMESTAMP WHERE ngayTao IS NULL OR ngayTao = ''");
-
-  if (!(await hasColumn('DeThi', 'maLop'))) {
-    await exec('ALTER TABLE DeThi ADD COLUMN maLop VARCHAR(20) REFERENCES Lop(maLop) ON UPDATE CASCADE ON DELETE SET NULL');
-  }
-
-  await exec(`
-    CREATE TABLE IF NOT EXISTS DeThi_Lop (
-      maDe VARCHAR(20) NOT NULL,
-      maLop VARCHAR(20) NOT NULL,
-      PRIMARY KEY (maDe, maLop),
-      FOREIGN KEY (maDe) REFERENCES DeThi(maDe) ON UPDATE CASCADE ON DELETE CASCADE,
-      FOREIGN KEY (maLop) REFERENCES Lop(maLop) ON UPDATE CASCADE ON DELETE CASCADE
-    )
+  // Đồng bộ bảng liên kết DeThi_Lop & Lop_GiangVien nếu có dữ liệu cũ
+  await run(`
+    INSERT INTO "DeThi_Lop" ("maDe", "maLop")
+    SELECT "maDe", "maLop" FROM "DeThi" WHERE "maLop" IS NOT NULL AND "maLop" <> ''
+    ON CONFLICT ("maDe", "maLop") DO NOTHING
   `);
   await run(`
-    UPDATE DeThi
-    SET maLop = (
-      SELECT MIN(sv.maLop)
-      FROM KetQuaThi k
-      JOIN SinhVien sv ON sv.mssv = k.mssv
-      WHERE k.maDe = DeThi.maDe
-    )
-    WHERE maLop IS NULL
-      AND (
-        SELECT COUNT(DISTINCT sv.maLop)
-        FROM KetQuaThi k
-        JOIN SinhVien sv ON sv.mssv = k.mssv
-        WHERE k.maDe = DeThi.maDe
-      ) = 1
-  `);
-
-  await run(`
-    INSERT OR IGNORE INTO DeThi_Lop (maDe, maLop)
-    SELECT maDe, maLop FROM DeThi WHERE maLop IS NOT NULL AND maLop <> ''
+    INSERT INTO "DeThi_Lop" ("maDe", "maLop")
+    SELECT DISTINCT k."maDe", sv."maLop"
+    FROM "KetQuaThi" k
+    JOIN "SinhVien" sv ON sv."mssv" = k."mssv"
+    ON CONFLICT ("maDe", "maLop") DO NOTHING
   `);
   await run(`
-    INSERT OR IGNORE INTO DeThi_Lop (maDe, maLop)
-    SELECT DISTINCT k.maDe, sv.maLop
-    FROM KetQuaThi k
-    JOIN SinhVien sv ON sv.mssv = k.mssv
+    INSERT INTO "Lop_GiangVien" ("maLop", "accountId")
+    SELECT l."maLop", l."accountId"
+    FROM "Lop" l
+    WHERE l."accountId" IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM "Lop_GiangVien" lg WHERE lg."maLop" = l."maLop")
+    ON CONFLICT ("maLop", "accountId") DO NOTHING
   `);
 
-  // 5. Đồng bộ phân công cũ từ Lop.accountId sang Lop_GiangVien (chỉ chèn nếu chưa có bản ghi Lop_GiangVien nào cho lớp đó)
-  await run(`
-    INSERT OR IGNORE INTO Lop_GiangVien (maLop, accountId)
-    SELECT l.maLop, l.accountId
-    FROM Lop l
-    WHERE l.accountId IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM Lop_GiangVien lg WHERE lg.maLop = l.maLop)
-  `);
-
-  // 6. Bảo đảm các đề thi cũ có diemToiDa hợp lệ (tổng = 10)
-  const zeroPointExams = await query(`
-    SELECT dtch.maDe, COUNT(*) AS n
-    FROM DeThi_CauHoi dtch
-    JOIN DeThi dt ON dt.maDe = dtch.maDe
-    WHERE dtch.diemToiDa = 0
-    GROUP BY dtch.maDe
-  `);
-  for (const row of zeroPointExams) {
-    const questions = await query('SELECT maCauHoi FROM DeThi_CauHoi WHERE maDe = ? ORDER BY maCauHoi', [row.maDe]);
-    const each = Math.floor((10 / questions.length) * 2) / 2;
-    let remaining = 10;
-    for (let i = 0; i < questions.length; i++) {
-      const score = i === questions.length - 1 ? remaining : each;
-      remaining -= score;
-      await run('UPDATE DeThi_CauHoi SET diemToiDa = ? WHERE maDe = ? AND maCauHoi = ?', [score, row.maDe, questions[i].maCauHoi]);
-    }
-  }
-
-  await run("UPDATE CauHoi SET dapAn = 'Đáp án chuẩn theo giáo trình môn học.' WHERE TRIM(COALESCE(dapAn, '')) = ''");
-
-  await exec(`
-    CREATE INDEX IF NOT EXISTS idx_cauhoi_org_acc ON CauHoi(toChucId, accountId);
-    CREATE INDEX IF NOT EXISTS idx_dethi_org_acc ON DeThi(toChucId, accountId);
-    CREATE INDEX IF NOT EXISTS idx_lop_org_acc ON Lop(toChucId, accountId);
-    CREATE INDEX IF NOT EXISTS idx_lop_gv_acc ON Lop_GiangVien(accountId);
-    CREATE INDEX IF NOT EXISTS idx_tv_org ON ThanhVienToChuc(toChucId, trangThai);
-  `);
+  // Dọn các phiên đăng nhập đã hết hạn khi khởi động
+  await run(`DELETE FROM "PhienDangNhap" WHERE "expiresAt" < ?`, [Date.now()]);
 }
 
 async function seedDatabase(force = false) {
   await initDatabase();
   await migrateDatabase();
 
-  const countRow = await query('SELECT COUNT(*) as count FROM MonHoc');
+  const countRow = await query(`SELECT COUNT(*) AS count FROM "MonHoc"`);
   if (countRow[0].count > 0 && !force) {
-    console.log('ℹ️ CSDL đã có dữ liệu mẫu, không cần nạp lại.');
+    console.log('ℹ️ CSDL PostgreSQL đã có dữ liệu mẫu, không cần nạp lại.');
     return;
   }
 
@@ -368,19 +146,24 @@ async function seedDatabase(force = false) {
   if (force) {
     console.log('🔄 Đang xóa sạch và nạp lại dữ liệu mẫu...');
     await exec(`
-      DELETE FROM KetQuaThi;
-      DELETE FROM DeThi_CauHoi;
-      DELETE FROM DeThi;
-      DELETE FROM CauHoi;
-      DELETE FROM SinhVien;
-      DELETE FROM Lop_GiangVien;
-      DELETE FROM Lop;
-      DELETE FROM MonHoc;
+      DELETE FROM "KetQuaThi";
+      DELETE FROM "DeThi_CauHoi";
+      DELETE FROM "DeThi_Lop";
+      DELETE FROM "DeThi";
+      DELETE FROM "CauHoi";
+      DELETE FROM "SinhVien";
+      DELETE FROM "Lop_GiangVien";
+      DELETE FROM "Lop";
+      DELETE FROM "MonHoc";
     `);
   }
 
   for (const m of DEFAULT_SUBJECTS) {
-    await run('INSERT INTO MonHoc (toChucId, maMon, tenMon) VALUES (?, ?, ?)', [orgId, m.maMon, m.tenMon]);
+    await run(`INSERT INTO "MonHoc" ("toChucId", "maMon", "tenMon") VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, [
+      orgId,
+      m.maMon,
+      m.tenMon
+    ]);
   }
 
   const lops = [
@@ -390,8 +173,16 @@ async function seedDatabase(force = false) {
     { maLop: 'IT003.P11', tenLop: 'CTDL & GT - Lớp P11' }
   ];
   for (const l of lops) {
-    await run('INSERT INTO Lop (maLop, tenLop, toChucId, accountId) VALUES (?, ?, ?, ?)', [l.maLop, l.tenLop, orgId, teacherId]);
-    await run('INSERT INTO Lop_GiangVien (maLop, accountId) VALUES (?, ?)', [l.maLop, teacherId]);
+    await run(`INSERT INTO "Lop" ("maLop", "tenLop", "toChucId", "accountId") VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`, [
+      l.maLop,
+      l.tenLop,
+      orgId,
+      teacherId
+    ]);
+    await run(`INSERT INTO "Lop_GiangVien" ("maLop", "accountId") VALUES (?, ?) ON CONFLICT DO NOTHING`, [
+      l.maLop,
+      teacherId
+    ]);
   }
 
   const sinhViens = [
@@ -420,7 +211,11 @@ async function seedDatabase(force = false) {
     { mssv: '24523003', maLop: 'IT003.P11', hoTen: 'Trịnh Lan Anh' }
   ];
   for (const sv of sinhViens) {
-    await run('INSERT INTO SinhVien (mssv, maLop, hoTen) VALUES (?, ?, ?)', [sv.mssv, sv.maLop, sv.hoTen]);
+    await run(`INSERT INTO "SinhVien" ("mssv", "maLop", "hoTen") VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, [
+      sv.mssv,
+      sv.maLop,
+      sv.hoTen
+    ]);
   }
 
   const cauHois = [
@@ -449,7 +244,8 @@ async function seedDatabase(force = false) {
   ];
   for (const ch of cauHois) {
     await run(
-      'INSERT INTO CauHoi (maCauHoi, toChucId, maMon, doKho, noiDung, dapAn, accountId, ngayTao) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
+      `INSERT INTO "CauHoi" ("maCauHoi", "toChucId", "maMon", "doKho", "noiDung", "dapAn", "accountId", "ngayTao")
+       VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING`,
       [ch.maCauHoi, orgId, ch.maMon, ch.doKho, ch.noiDung, ch.dapAn, teacherId]
     );
   }
@@ -465,10 +261,11 @@ async function seedDatabase(force = false) {
   ];
   for (const dt of deThis) {
     await run(
-      'INSERT INTO DeThi (maDe, toChucId, maMon, hocKy, namHoc, maLop, ngayThi, thoiLuong, accountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      `INSERT INTO "DeThi" ("maDe", "toChucId", "maMon", "hocKy", "namHoc", "maLop", "ngayThi", "thoiLuong", "accountId")
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
       [dt.maDe, orgId, dt.maMon, dt.hocKy, dt.namHoc, dt.maLop, dt.ngayThi, dt.thoiLuong, teacherId]
     );
-    await run('INSERT OR IGNORE INTO DeThi_Lop (maDe, maLop) VALUES (?, ?)', [dt.maDe, dt.maLop]);
+    await run(`INSERT INTO "DeThi_Lop" ("maDe", "maLop") VALUES (?, ?) ON CONFLICT DO NOTHING`, [dt.maDe, dt.maLop]);
   }
 
   const deThiCauHois = [
@@ -498,7 +295,11 @@ async function seedDatabase(force = false) {
     { maDe: 'IT001_K1_2324', maCauHoi: 'CH_IT001_02', diemToiDa: 5.0 }
   ];
   for (const link of deThiCauHois) {
-    await run('INSERT INTO DeThi_CauHoi (maDe, maCauHoi, diemToiDa) VALUES (?, ?, ?)', [link.maDe, link.maCauHoi, link.diemToiDa]);
+    await run(`INSERT INTO "DeThi_CauHoi" ("maDe", "maCauHoi", "diemToiDa") VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, [
+      link.maDe,
+      link.maCauHoi,
+      link.diemToiDa
+    ]);
   }
 
   const ketQuas = [
@@ -526,12 +327,12 @@ async function seedDatabase(force = false) {
   ];
   for (const kq of ketQuas) {
     await run(
-      'INSERT INTO KetQuaThi (maDe, mssv, diemSo, diemChu, ghiChu) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO "KetQuaThi" ("maDe", "mssv", "diemSo", "diemChu", "ghiChu") VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
       [kq.maDe, kq.mssv, kq.diemSo, kq.diemChu, kq.ghiChu]
     );
   }
 
-  console.log('✅ Đã nạp thành công bộ dữ liệu mẫu đa tổ chức, 3 vai trò & nhiều GV/lớp!');
+  console.log('✅ Đã nạp thành công bộ dữ liệu mẫu đa tổ chức, 3 vai trò & nhiều GV/lớp lên PostgreSQL!');
 }
 
 module.exports = {

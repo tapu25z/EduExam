@@ -14,9 +14,15 @@
   ],
   "author": "Nhóm 30 - SE104.R13 (Bùi Huỳnh Tây, Phạm Ngọc Phú Thịnh, Lê Quang Huy)",
   "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "dependencies": {
     "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "sqlite3": "^5.1.7"
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1"
   }
 }

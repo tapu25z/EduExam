@@ -1,6 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
-const { query, get, run } = require('../database/db');
+const { query, get, run, withTransaction } = require('../database/db');
 const { DEFAULT_SUBJECTS } = require('../database/seedData');
 const { requireRole, requireApprovedOrg, getUserWithOrg } = require('../middleware_auth');
 
@@ -13,7 +13,7 @@ async function generateUniqueJoinCode() {
     for (let i = 0; i < 8; i++) {
       code += CODE_CHARS[crypto.randomInt(0, CODE_CHARS.length)];
     }
-    const existing = await get('SELECT toChucId FROM ToChuc WHERE maThamGia = ?', [code]);
+    const existing = await get(`SELECT "toChucId" FROM "ToChuc" WHERE "maThamGia" = ?`, [code]);
     if (!existing) return code;
   }
   throw new Error('Không thể sinh mã tham gia duy nhất.');
@@ -21,24 +21,28 @@ async function generateUniqueJoinCode() {
 
 async function unassignLecturerFromOrgClasses(accountId, toChucId) {
   await run(
-    `DELETE FROM Lop_GiangVien
-     WHERE accountId = ?
-       AND maLop IN (SELECT maLop FROM Lop WHERE toChucId = ?)`,
+    `DELETE FROM "Lop_GiangVien"
+     WHERE "accountId" = ?
+       AND "maLop" IN (SELECT "maLop" FROM "Lop" WHERE "toChucId" = ?)`,
     [accountId, toChucId]
   );
   await run(
-    `UPDATE Lop
-     SET accountId = (
-       SELECT lg.accountId FROM Lop_GiangVien lg WHERE lg.maLop = Lop.maLop ORDER BY lg.ngayPhanCong ASC, lg.accountId ASC LIMIT 1
+    `UPDATE "Lop"
+     SET "accountId" = (
+       SELECT lg."accountId"
+       FROM "Lop_GiangVien" lg
+       WHERE lg."maLop" = "Lop"."maLop"
+       ORDER BY lg."ngayPhanCong" ASC, lg."accountId" ASC
+       LIMIT 1
      )
-     WHERE toChucId = ? AND accountId = ?`,
+     WHERE "toChucId" = ? AND "accountId" = ?`,
     [toChucId, accountId]
   );
 }
 
 router.post('/', requireRole('quanly'), async (req, res) => {
   try {
-    const existing = await get('SELECT * FROM ToChuc WHERE ownerAccountId = ?', [req.user.accountId]);
+    const existing = await get(`SELECT * FROM "ToChuc" WHERE "ownerAccountId" = ?`, [req.user.accountId]);
     if (existing) {
       return res.status(400).json({ success: false, message: 'Mỗi tài khoản quản lý chỉ được tạo một tổ chức.' });
     }
@@ -49,19 +53,25 @@ router.post('/', requireRole('quanly'), async (req, res) => {
     }
 
     const maThamGia = await generateUniqueJoinCode();
-    const result = await run(
-      'INSERT INTO ToChuc (tenToChuc, maThamGia, ownerAccountId, trangThai) VALUES (?, ?, ?, ?)',
-      [tenToChuc.trim(), maThamGia, req.user.accountId, 'active']
-    );
+    await withTransaction(async () => {
+      const result = await run(
+        `INSERT INTO "ToChuc" ("tenToChuc", "maThamGia", "ownerAccountId", "trangThai")
+         VALUES (?, ?, ?, ?)
+         RETURNING "toChucId"`,
+        [tenToChuc.trim(), maThamGia, req.user.accountId, 'active']
+      );
+      const newOrgId = result.firstRow.toChucId;
 
-    if (khoiTaoMonMau !== false) {
-      for (const m of DEFAULT_SUBJECTS) {
-        await run(
-          'INSERT INTO MonHoc (toChucId, maMon, tenMon) VALUES (?, ?, ?)',
-          [result.lastID, m.maMon, m.tenMon]
-        );
+      if (khoiTaoMonMau !== false) {
+        for (const m of DEFAULT_SUBJECTS) {
+          await run(`INSERT INTO "MonHoc" ("toChucId", "maMon", "tenMon") VALUES (?, ?, ?)`, [
+            newOrgId,
+            m.maMon,
+            m.tenMon
+          ]);
+        }
       }
-    }
+    });
 
     const user = await getUserWithOrg(req.user.accountId);
     res.status(201).json({
@@ -96,7 +106,7 @@ router.put('/me', requireRole('quanly'), requireApprovedOrg, async (req, res) =>
     if (!tenToChuc?.trim() || tenToChuc.trim().length < 3) {
       return res.status(400).json({ success: false, message: 'Tên tổ chức cần có ít nhất 3 ký tự.' });
     }
-    await run('UPDATE ToChuc SET tenToChuc = ? WHERE toChucId = ?', [tenToChuc.trim(), req.toChucId]);
+    await run(`UPDATE "ToChuc" SET "tenToChuc" = ? WHERE "toChucId" = ?`, [tenToChuc.trim(), req.toChucId]);
     const user = await getUserWithOrg(req.user.accountId);
     res.json({ success: true, message: 'Đã cập nhật tên tổ chức.', data: user.toChuc, user });
   } catch (err) {
@@ -107,7 +117,7 @@ router.put('/me', requireRole('quanly'), requireApprovedOrg, async (req, res) =>
 router.post('/tao-lai-ma', requireRole('quanly'), requireApprovedOrg, async (req, res) => {
   try {
     const newCode = await generateUniqueJoinCode();
-    await run('UPDATE ToChuc SET maThamGia = ? WHERE toChucId = ?', [newCode, req.toChucId]);
+    await run(`UPDATE "ToChuc" SET "maThamGia" = ? WHERE "toChucId" = ?`, [newCode, req.toChucId]);
     const user = await getUserWithOrg(req.user.accountId);
     res.json({
       success: true,
@@ -127,7 +137,7 @@ router.post('/tham-gia', requireRole('giangvien'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập mã tham gia tổ chức.' });
     }
 
-    const currentMem = await get('SELECT * FROM ThanhVienToChuc WHERE accountId = ?', [req.user.accountId]);
+    const currentMem = await get(`SELECT * FROM "ThanhVienToChuc" WHERE "accountId" = ?`, [req.user.accountId]);
     if (currentMem && currentMem.trangThai === 'approved') {
       return res.status(400).json({
         success: false,
@@ -135,7 +145,7 @@ router.post('/tham-gia', requireRole('giangvien'), async (req, res) => {
       });
     }
 
-    const org = await get('SELECT * FROM ToChuc WHERE UPPER(maThamGia) = ?', [code]);
+    const org = await get(`SELECT * FROM "ToChuc" WHERE UPPER("maThamGia") = ?`, [code]);
     if (!org) {
       return res.status(404).json({ success: false, message: 'Mã tham gia không chính xác hoặc tổ chức không tồn tại.' });
     }
@@ -145,14 +155,14 @@ router.post('/tham-gia', requireRole('giangvien'), async (req, res) => {
 
     if (currentMem) {
       await run(
-        `UPDATE ThanhVienToChuc
-         SET toChucId = ?, trangThai = 'pending', ngayGui = CURRENT_TIMESTAMP, ngayDuyet = NULL
-         WHERE accountId = ?`,
+        `UPDATE "ThanhVienToChuc"
+         SET "toChucId" = ?, "trangThai" = 'pending', "ngayGui" = CURRENT_TIMESTAMP, "ngayDuyet" = NULL
+         WHERE "accountId" = ?`,
         [org.toChucId, req.user.accountId]
       );
     } else {
       await run(
-        `INSERT INTO ThanhVienToChuc (accountId, toChucId, trangThai, ngayGui)
+        `INSERT INTO "ThanhVienToChuc" ("accountId", "toChucId", "trangThai", "ngayGui")
          VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)`,
         [req.user.accountId, org.toChucId]
       );
@@ -171,13 +181,15 @@ router.post('/tham-gia', requireRole('giangvien'), async (req, res) => {
 
 router.delete('/tham-gia', requireRole('giangvien'), async (req, res) => {
   try {
-    const currentMem = await get('SELECT * FROM ThanhVienToChuc WHERE accountId = ?', [req.user.accountId]);
+    const currentMem = await get(`SELECT * FROM "ThanhVienToChuc" WHERE "accountId" = ?`, [req.user.accountId]);
     if (!currentMem) {
       return res.status(404).json({ success: false, message: 'Bạn chưa gửi yêu cầu hoặc chưa tham gia tổ chức nào.' });
     }
 
-    await unassignLecturerFromOrgClasses(req.user.accountId, currentMem.toChucId);
-    await run('DELETE FROM ThanhVienToChuc WHERE accountId = ?', [req.user.accountId]);
+    await withTransaction(async () => {
+      await unassignLecturerFromOrgClasses(req.user.accountId, currentMem.toChucId);
+      await run(`DELETE FROM "ThanhVienToChuc" WHERE "accountId" = ?`, [req.user.accountId]);
+    });
 
     const user = await getUserWithOrg(req.user.accountId);
     res.json({
@@ -193,17 +205,17 @@ router.delete('/tham-gia', requireRole('giangvien'), async (req, res) => {
 router.get('/thanh-vien', requireRole('quanly'), requireApprovedOrg, async (req, res) => {
   try {
     const rows = await query(
-      `SELECT tv.accountId, tv.toChucId, tv.trangThai, tv.ngayGui, tv.ngayDuyet,
-              t.tenDangNhap, t.hoTen, t.trangThai AS trangThaiTaiKhoan,
+      `SELECT tv."accountId", tv."toChucId", tv."trangThai", tv."ngayGui", tv."ngayDuyet",
+              t."tenDangNhap", t."hoTen", t."trangThai" AS "trangThaiTaiKhoan",
               (SELECT COUNT(*)
-               FROM Lop_GiangVien lg
-               JOIN Lop l ON l.maLop = lg.maLop
-               WHERE l.toChucId = tv.toChucId AND lg.accountId = tv.accountId) AS soLopPhuTrach,
-              (SELECT COUNT(*) FROM DeThi d WHERE d.toChucId = tv.toChucId AND d.accountId = tv.accountId) AS soDeThi
-       FROM ThanhVienToChuc tv
-       JOIN TaiKhoan t ON t.accountId = tv.accountId
-       WHERE tv.toChucId = ?
-       ORDER BY CASE tv.trangThai WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, tv.ngayGui DESC`,
+               FROM "Lop_GiangVien" lg
+               JOIN "Lop" l ON l."maLop" = lg."maLop"
+               WHERE l."toChucId" = tv."toChucId" AND lg."accountId" = tv."accountId") AS "soLopPhuTrach",
+              (SELECT COUNT(*) FROM "DeThi" d WHERE d."toChucId" = tv."toChucId" AND d."accountId" = tv."accountId") AS "soDeThi"
+       FROM "ThanhVienToChuc" tv
+       JOIN "TaiKhoan" t ON t."accountId" = tv."accountId"
+       WHERE tv."toChucId" = ?
+       ORDER BY CASE tv."trangThai" WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, tv."ngayGui" DESC`,
       [req.toChucId]
     );
     res.json({ success: true, data: rows });
@@ -220,23 +232,25 @@ router.put('/thanh-vien/:accountId', requireRole('quanly'), requireApprovedOrg, 
     }
 
     const mem = await get(
-      `SELECT tv.*, t.hoTen
-       FROM ThanhVienToChuc tv
-       JOIN TaiKhoan t ON t.accountId = tv.accountId
-       WHERE tv.accountId = ? AND tv.toChucId = ?`,
+      `SELECT tv.*, t."hoTen"
+       FROM "ThanhVienToChuc" tv
+       JOIN "TaiKhoan" t ON t."accountId" = tv."accountId"
+       WHERE tv."accountId" = ? AND tv."toChucId" = ?`,
       [req.params.accountId, req.toChucId]
     );
     if (!mem) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên trong tổ chức của bạn.' });
     }
 
-    await run(
-      'UPDATE ThanhVienToChuc SET trangThai = ?, ngayDuyet = CURRENT_TIMESTAMP WHERE accountId = ? AND toChucId = ?',
-      [trangThai, mem.accountId, req.toChucId]
-    );
-    if (trangThai === 'rejected') {
-      await unassignLecturerFromOrgClasses(mem.accountId, req.toChucId);
-    }
+    await withTransaction(async () => {
+      await run(
+        `UPDATE "ThanhVienToChuc" SET "trangThai" = ?, "ngayDuyet" = CURRENT_TIMESTAMP WHERE "accountId" = ? AND "toChucId" = ?`,
+        [trangThai, mem.accountId, req.toChucId]
+      );
+      if (trangThai === 'rejected') {
+        await unassignLecturerFromOrgClasses(mem.accountId, req.toChucId);
+      }
+    });
 
     res.json({
       success: true,
@@ -252,18 +266,20 @@ router.put('/thanh-vien/:accountId', requireRole('quanly'), requireApprovedOrg, 
 router.delete('/thanh-vien/:accountId', requireRole('quanly'), requireApprovedOrg, async (req, res) => {
   try {
     const mem = await get(
-      `SELECT tv.*, t.hoTen
-       FROM ThanhVienToChuc tv
-       JOIN TaiKhoan t ON t.accountId = tv.accountId
-       WHERE tv.accountId = ? AND tv.toChucId = ?`,
+      `SELECT tv.*, t."hoTen"
+       FROM "ThanhVienToChuc" tv
+       JOIN "TaiKhoan" t ON t."accountId" = tv."accountId"
+       WHERE tv."accountId" = ? AND tv."toChucId" = ?`,
       [req.params.accountId, req.toChucId]
     );
     if (!mem) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên trong tổ chức.' });
     }
 
-    await unassignLecturerFromOrgClasses(mem.accountId, req.toChucId);
-    await run('DELETE FROM ThanhVienToChuc WHERE accountId = ? AND toChucId = ?', [mem.accountId, req.toChucId]);
+    await withTransaction(async () => {
+      await unassignLecturerFromOrgClasses(mem.accountId, req.toChucId);
+      await run(`DELETE FROM "ThanhVienToChuc" WHERE "accountId" = ? AND "toChucId" = ?`, [mem.accountId, req.toChucId]);
+    });
 
     res.json({ success: true, message: `Đã gỡ giảng viên "${mem.hoTen}" khỏi tổ chức.` });
   } catch (err) {

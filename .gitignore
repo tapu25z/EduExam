@@ -10,3 +10,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 .codex-review/
+
+# Legacy SQLite files
+database/*.sqlite
+database/*.sqlite-*

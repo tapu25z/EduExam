@@ -1,5 +1,5 @@
 const express = require('express');
-const { query, get, run } = require('../database/db');
+const { query, get, run, withTransaction, isUniqueViolation } = require('../database/db');
 const { requireRole, requireApprovedOrg } = require('../middleware_auth');
 
 const router = express.Router();
@@ -23,7 +23,7 @@ async function validateQuestionSet(list, maMon, toChucId, accountId) {
 
   const marks = ids.map(() => '?').join(',');
   const found = await query(
-    `SELECT maCauHoi, maMon FROM CauHoi WHERE toChucId = ? AND accountId = ? AND maCauHoi IN (${marks})`,
+    `SELECT "maCauHoi", "maMon" FROM "CauHoi" WHERE "toChucId" = ? AND "accountId" = ? AND "maCauHoi" IN (${marks})`,
     [toChucId, accountId, ...ids]
   );
   if (found.length !== ids.length) return 'Có câu hỏi không thuộc tài khoản hoặc không còn tồn tại.';
@@ -33,10 +33,10 @@ async function validateQuestionSet(list, maMon, toChucId, accountId) {
 
 async function validateClassAssignment(maLop, toChucId, accountId) {
   return get(
-    `SELECT l.maLop
-     FROM Lop l
-     WHERE l.maLop = ? AND l.toChucId = ?
-       AND EXISTS (SELECT 1 FROM Lop_GiangVien lg WHERE lg.maLop = l.maLop AND lg.accountId = ?)`,
+    `SELECT l."maLop"
+     FROM "Lop" l
+     WHERE l."maLop" = ? AND l."toChucId" = ?
+       AND EXISTS (SELECT 1 FROM "Lop_GiangVien" lg WHERE lg."maLop" = l."maLop" AND lg."accountId" = ?)`,
     [maLop, toChucId, accountId]
   );
 }
@@ -48,17 +48,17 @@ function normalizeClassIds(body = {}) {
 
 async function getExamClasses(maDe, toChucId) {
   const rows = await query(
-    `SELECT l.maLop, l.tenLop,
-            COUNT(DISTINCT sv.mssv) AS soSinhVien,
-            COUNT(DISTINCT k.mssv) AS soSinhVienCham
-     FROM DeThi_Lop dl
-     JOIN DeThi dt ON dt.maDe = dl.maDe AND dt.toChucId = ?
-     JOIN Lop l ON l.maLop = dl.maLop AND l.toChucId = dt.toChucId
-     LEFT JOIN SinhVien sv ON sv.maLop = l.maLop
-     LEFT JOIN KetQuaThi k ON k.maDe = dl.maDe AND k.mssv = sv.mssv
-     WHERE dl.maDe = ?
-     GROUP BY l.maLop, l.tenLop
-     ORDER BY l.maLop`,
+    `SELECT l."maLop", l."tenLop",
+            COUNT(DISTINCT sv."mssv") AS "soSinhVien",
+            COUNT(DISTINCT k."mssv") AS "soSinhVienCham"
+     FROM "DeThi_Lop" dl
+     JOIN "DeThi" dt ON dt."maDe" = dl."maDe" AND dt."toChucId" = ?
+     JOIN "Lop" l ON l."maLop" = dl."maLop" AND l."toChucId" = dt."toChucId"
+     LEFT JOIN "SinhVien" sv ON sv."maLop" = l."maLop"
+     LEFT JOIN "KetQuaThi" k ON k."maDe" = dl."maDe" AND k."mssv" = sv."mssv"
+     WHERE dl."maDe" = ?
+     GROUP BY l."maLop", l."tenLop"
+     ORDER BY l."maLop"`,
     [toChucId, maDe]
   );
   return rows.map((row) => ({
@@ -79,60 +79,60 @@ router.get('/', async (req, res) => {
     const isManager = req.user.vaiTro === 'quanly';
 
     let sql = `
-      SELECT dt.maDe, dt.toChucId, dt.maMon, mh.tenMon, dt.hocKy, dt.namHoc, dt.maLop, l.tenLop, dt.ngayThi, dt.thoiLuong,
-             dt.accountId AS giangVienId, tk.hoTen AS tenGiangVien, tk.tenDangNhap AS tenDangNhapGiangVien,
-             COUNT(DISTINCT dtch.maCauHoi) AS soCauHoi,
-             COUNT(DISTINCT kqt.mssv) AS soBaiCham
-      FROM DeThi dt
-      JOIN MonHoc mh ON mh.toChucId = dt.toChucId AND mh.maMon = dt.maMon
-      JOIN TaiKhoan tk ON tk.accountId = dt.accountId
-      LEFT JOIN Lop l ON l.maLop = dt.maLop AND l.toChucId = dt.toChucId
-      LEFT JOIN DeThi_CauHoi dtch ON dtch.maDe = dt.maDe
-      LEFT JOIN KetQuaThi kqt ON kqt.maDe = dt.maDe
-      WHERE dt.toChucId = ?
+      SELECT dt."maDe", dt."toChucId", dt."maMon", mh."tenMon", dt."hocKy", dt."namHoc", dt."maLop", l."tenLop", dt."ngayThi", dt."thoiLuong",
+             dt."accountId" AS "giangVienId", tk."hoTen" AS "tenGiangVien", tk."tenDangNhap" AS "tenDangNhapGiangVien",
+             COUNT(DISTINCT dtch."maCauHoi") AS "soCauHoi",
+             COUNT(DISTINCT kqt."mssv") AS "soBaiCham"
+      FROM "DeThi" dt
+      JOIN "MonHoc" mh ON mh."toChucId" = dt."toChucId" AND mh."maMon" = dt."maMon"
+      JOIN "TaiKhoan" tk ON tk."accountId" = dt."accountId"
+      LEFT JOIN "Lop" l ON l."maLop" = dt."maLop" AND l."toChucId" = dt."toChucId"
+      LEFT JOIN "DeThi_CauHoi" dtch ON dtch."maDe" = dt."maDe"
+      LEFT JOIN "KetQuaThi" kqt ON kqt."maDe" = dt."maDe"
+      WHERE dt."toChucId" = ?
     `;
     const params = [req.toChucId];
 
     if (!isManager) {
-      sql += ' AND dt.accountId = ?';
+      sql += ` AND dt."accountId" = ?`;
       params.push(req.user.accountId);
     } else if (giangVienId) {
-      sql += ' AND dt.accountId = ?';
+      sql += ` AND dt."accountId" = ?`;
       params.push(giangVienId);
     }
 
     if (maMon) {
-      sql += ' AND dt.maMon = ?';
+      sql += ` AND dt."maMon" = ?`;
       params.push(maMon);
     }
     if (hocKy) {
-      sql += ' AND dt.hocKy = ?';
+      sql += ` AND dt."hocKy" = ?`;
       params.push(hocKy);
     }
     if (namHoc) {
-      sql += ' AND dt.namHoc = ?';
+      sql += ` AND dt."namHoc" = ?`;
       params.push(namHoc);
     }
     if (tuKhoa) {
-      sql += ' AND (dt.maDe LIKE ? OR mh.tenMon LIKE ? OR tk.hoTen LIKE ?)';
+      sql += ` AND (dt."maDe" ILIKE ? OR mh."tenMon" ILIKE ? OR tk."hoTen" ILIKE ?)`;
       params.push(`%${tuKhoa}%`, `%${tuKhoa}%`, `%${tuKhoa}%`);
     }
 
-    sql += ' GROUP BY dt.maDe ORDER BY dt.namHoc DESC, dt.ngayThi DESC';
+    sql += ` GROUP BY dt."maDe", mh."tenMon", l."tenLop", tk."hoTen", tk."tenDangNhap" ORDER BY dt."namHoc" DESC, dt."ngayThi" DESC`;
     const rows = await query(sql, params);
     const classRows = rows.length
       ? await query(
-          `SELECT dl.maDe, l.maLop, l.tenLop,
-                  COUNT(DISTINCT sv.mssv) AS soSinhVien,
-                  COUNT(DISTINCT k.mssv) AS soSinhVienCham
-           FROM DeThi_Lop dl
-           JOIN DeThi dt ON dt.maDe = dl.maDe AND dt.toChucId = ?
-           JOIN Lop l ON l.maLop = dl.maLop AND l.toChucId = dt.toChucId
-           LEFT JOIN SinhVien sv ON sv.maLop = l.maLop
-           LEFT JOIN KetQuaThi k ON k.maDe = dl.maDe AND k.mssv = sv.mssv
-           WHERE dl.maDe IN (${rows.map(() => '?').join(',')})
-           GROUP BY dl.maDe, l.maLop, l.tenLop
-           ORDER BY l.maLop`,
+          `SELECT dl."maDe", l."maLop", l."tenLop",
+                  COUNT(DISTINCT sv."mssv") AS "soSinhVien",
+                  COUNT(DISTINCT k."mssv") AS "soSinhVienCham"
+           FROM "DeThi_Lop" dl
+           JOIN "DeThi" dt ON dt."maDe" = dl."maDe" AND dt."toChucId" = ?
+           JOIN "Lop" l ON l."maLop" = dl."maLop" AND l."toChucId" = dt."toChucId"
+           LEFT JOIN "SinhVien" sv ON sv."maLop" = l."maLop"
+           LEFT JOIN "KetQuaThi" k ON k."maDe" = dl."maDe" AND k."mssv" = sv."mssv"
+           WHERE dl."maDe" IN (${rows.map(() => '?').join(',')})
+           GROUP BY dl."maDe", l."maLop", l."tenLop"
+           ORDER BY l."maLop"`,
           [req.toChucId, ...rows.map((x) => x.maDe)]
         )
       : [];
@@ -146,21 +146,24 @@ router.get('/', async (req, res) => {
           : Number(row.soSinhVienCham) === 0
             ? 'Chưa chấm'
             : Number(row.soSinhVienCham) < Number(row.soSinhVien)
-            ? 'Đang chấm'
-            : 'Đã chấm'
+              ? 'Đang chấm'
+              : 'Đã chấm'
       });
     }
-    res.json({ success: true, data: rows.map((x) => {
-      const cacLop = classesByExam.get(x.maDe) || [];
-      return {
-        ...x,
-        maLop: cacLop[0]?.maLop || x.maLop,
-        tenLop: cacLop.map((lop) => lop.tenLop).join(', ') || x.tenLop,
-        maLops: cacLop.map((lop) => lop.maLop),
-        cacLop,
-        daCoKetQuaCham: x.soBaiCham > 0
-      };
-    }) });
+    res.json({
+      success: true,
+      data: rows.map((x) => {
+        const cacLop = classesByExam.get(x.maDe) || [];
+        return {
+          ...x,
+          maLop: cacLop[0]?.maLop || x.maLop,
+          tenLop: cacLop.map((lop) => lop.tenLop).join(', ') || x.tenLop,
+          maLops: cacLop.map((lop) => lop.maLop),
+          cacLop,
+          daCoKetQuaCham: x.soBaiCham > 0
+        };
+      })
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi tải đề thi: ' + err.message });
   }
@@ -170,21 +173,21 @@ router.get('/:maDe', async (req, res) => {
   try {
     const isManager = req.user.vaiTro === 'quanly';
     let sql = `
-      SELECT dt.*, mh.tenMon, l.tenLop, tk.hoTen AS tenGiangVien, tk.tenDangNhap AS tenDangNhapGiangVien,
-             COUNT(DISTINCT k.mssv) AS soBaiCham
-      FROM DeThi dt
-      JOIN MonHoc mh ON mh.toChucId = dt.toChucId AND mh.maMon = dt.maMon
-      JOIN TaiKhoan tk ON tk.accountId = dt.accountId
-      LEFT JOIN Lop l ON l.maLop = dt.maLop AND l.toChucId = dt.toChucId
-      LEFT JOIN KetQuaThi k ON k.maDe = dt.maDe
-      WHERE dt.maDe = ? AND dt.toChucId = ?
+      SELECT dt.*, mh."tenMon", l."tenLop", tk."hoTen" AS "tenGiangVien", tk."tenDangNhap" AS "tenDangNhapGiangVien",
+             COUNT(DISTINCT k."mssv") AS "soBaiCham"
+      FROM "DeThi" dt
+      JOIN "MonHoc" mh ON mh."toChucId" = dt."toChucId" AND mh."maMon" = dt."maMon"
+      JOIN "TaiKhoan" tk ON tk."accountId" = dt."accountId"
+      LEFT JOIN "Lop" l ON l."maLop" = dt."maLop" AND l."toChucId" = dt."toChucId"
+      LEFT JOIN "KetQuaThi" k ON k."maDe" = dt."maDe"
+      WHERE dt."maDe" = ? AND dt."toChucId" = ?
     `;
     const params = [req.params.maDe, req.toChucId];
     if (!isManager) {
-      sql += ' AND dt.accountId = ?';
+      sql += ` AND dt."accountId" = ?`;
       params.push(req.user.accountId);
     }
-    sql += ' GROUP BY dt.maDe';
+    sql += ` GROUP BY dt."maDe", mh."tenMon", l."tenLop", tk."hoTen", tk."tenDangNhap"`;
 
     const dt = await get(sql, params);
     if (!dt) {
@@ -192,26 +195,29 @@ router.get('/:maDe', async (req, res) => {
     }
 
     const cauHois = await query(
-      `SELECT ch.maCauHoi, ch.maMon, ch.doKho, ch.noiDung, ch.dapAn, dtch.diemToiDa
-       FROM DeThi_CauHoi dtch
-       JOIN CauHoi ch ON ch.maCauHoi = dtch.maCauHoi
-       WHERE dtch.maDe = ?
-       ORDER BY ch.maCauHoi`,
+      `SELECT ch."maCauHoi", ch."maMon", ch."doKho", ch."noiDung", ch."dapAn", dtch."diemToiDa"
+       FROM "DeThi_CauHoi" dtch
+       JOIN "CauHoi" ch ON ch."maCauHoi" = dtch."maCauHoi"
+       WHERE dtch."maDe" = ?
+       ORDER BY ch."maCauHoi"`,
       [dt.maDe]
     );
 
     const cacLop = await getExamClasses(dt.maDe, req.toChucId);
     const cacLopDaCham = cacLop.filter((lop) => Number(lop.soSinhVienCham) > 0);
-    res.json({ success: true, data: {
-      ...dt,
-      maLop: cacLop[0]?.maLop || dt.maLop,
-      tenLop: cacLop.map((lop) => lop.tenLop).join(', ') || dt.tenLop,
-      maLops: cacLop.map((lop) => lop.maLop),
-      cacLop,
-      daCoKetQuaCham: dt.soBaiCham > 0,
-      cauHois,
-      cacLopDaCham
-    } });
+    res.json({
+      success: true,
+      data: {
+        ...dt,
+        maLop: cacLop[0]?.maLop || dt.maLop,
+        tenLop: cacLop.map((lop) => lop.tenLop).join(', ') || dt.tenLop,
+        maLops: cacLop.map((lop) => lop.maLop),
+        cacLop,
+        daCoKetQuaCham: dt.soBaiCham > 0,
+        cauHois,
+        cacLopDaCham
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi tải chi tiết đề thi: ' + err.message });
   }
@@ -229,7 +235,7 @@ router.post('/', requireRole('giangvien'), async (req, res) => {
     return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: 'Thời lượng phải từ 30 đến 180 phút.' });
   }
 
-  const monHoc = await get('SELECT maMon FROM MonHoc WHERE toChucId = ? AND maMon = ?', [req.toChucId, maMon]);
+  const monHoc = await get(`SELECT "maMon" FROM "MonHoc" WHERE "toChucId" = ? AND "maMon" = ?`, [req.toChucId, maMon]);
   if (!monHoc) {
     return res.status(400).json({ success: false, message: 'Môn học không thuộc tổ chức của bạn.' });
   }
@@ -243,38 +249,43 @@ router.post('/', requireRole('giangvien'), async (req, res) => {
   const err = await validateQuestionSet(questions, maMon, req.toChucId, req.user.accountId);
   if (err) return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: err });
 
-  let examCreated = false;
+  const cleanMaDe = maDe.trim();
   try {
-    await run(
-      'INSERT INTO DeThi(maDe, toChucId, maMon, hocKy, namHoc, maLop, ngayThi, thoiLuong, accountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [maDe.trim(), req.toChucId, maMon, hocKy, namHoc.trim(), maLops[0], ngayThi, duration, req.user.accountId]
-    );
-    examCreated = true;
-    for (const maLop of maLops) {
-      await run('INSERT INTO DeThi_Lop(maDe, maLop) VALUES (?, ?)', [maDe.trim(), maLop]);
-    }
-    for (const q of questions) {
-      await run('INSERT INTO DeThi_CauHoi(maDe, maCauHoi, diemToiDa) VALUES (?, ?, ?)', [maDe.trim(), q.maCauHoi, q.diemToiDa]);
-    }
-    res.status(201).json({ success: true, message: `Đã tạo đề thi ${maDe.trim()} với tổng điểm 10.`, data: { maDe: maDe.trim() } });
+    await withTransaction(async () => {
+      await run(
+        `INSERT INTO "DeThi" ("maDe", "toChucId", "maMon", "hocKy", "namHoc", "maLop", "ngayThi", "thoiLuong", "accountId")
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [cleanMaDe, req.toChucId, maMon, hocKy, namHoc.trim(), maLops[0], ngayThi, duration, req.user.accountId]
+      );
+      for (const maLop of maLops) {
+        await run(`INSERT INTO "DeThi_Lop" ("maDe", "maLop") VALUES (?, ?)`, [cleanMaDe, maLop]);
+      }
+      for (const q of questions) {
+        await run(`INSERT INTO "DeThi_CauHoi" ("maDe", "maCauHoi", "diemToiDa") VALUES (?, ?, ?)`, [
+          cleanMaDe,
+          q.maCauHoi,
+          q.diemToiDa
+        ]);
+      }
+    });
+    res.status(201).json({ success: true, message: `Đã tạo đề thi ${cleanMaDe} với tổng điểm 10.`, data: { maDe: cleanMaDe } });
   } catch (e) {
-    if (examCreated) {
-      await run('DELETE FROM DeThi_Lop WHERE maDe = ?', [maDe.trim()]).catch(() => {});
-      await run('DELETE FROM DeThi_CauHoi WHERE maDe = ?', [maDe.trim()]).catch(() => {});
-      await run('DELETE FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?', [maDe.trim(), req.toChucId, req.user.accountId]).catch(() => {});
-    }
     res.status(400).json({
       success: false,
-      message: e.message.includes('UNIQUE') || e.message.includes('PRIMARY') ? 'Mã đề đã tồn tại trong hệ thống.' : 'Không thể lưu đề thi.'
+      message: isUniqueViolation(e) ? 'Mã đề đã tồn tại trong hệ thống.' : 'Không thể lưu đề thi.'
     });
   }
 });
 
 router.put('/:maDe', requireRole('giangvien'), async (req, res) => {
   const id = req.params.maDe;
-  const dt = await get('SELECT * FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?', [id, req.toChucId, req.user.accountId]);
+  const dt = await get(`SELECT * FROM "DeThi" WHERE "maDe" = ? AND "toChucId" = ? AND "accountId" = ?`, [
+    id,
+    req.toChucId,
+    req.user.accountId
+  ]);
   if (!dt) return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi trong tài khoản.' });
-  if ((await get('SELECT COUNT(*) AS n FROM KetQuaThi WHERE maDe = ?', [id])).n) {
+  if ((await get(`SELECT COUNT(*) AS n FROM "KetQuaThi" WHERE "maDe" = ?`, [id])).n) {
     return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: 'Đề đã có kết quả chấm và được khóa.' });
   }
 
@@ -295,51 +306,57 @@ router.put('/:maDe', requireRole('giangvien'), async (req, res) => {
   const err = await validateQuestionSet(questions, maMon, req.toChucId, req.user.accountId);
   if (err) return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: err });
 
-  const oldQuestions = await query('SELECT maCauHoi, diemToiDa FROM DeThi_CauHoi WHERE maDe = ?', [id]);
-  const oldClassRows = await query('SELECT maLop FROM DeThi_Lop WHERE maDe = ?', [id]);
   try {
-    await run(
-      'UPDATE DeThi SET maMon = ?, hocKy = ?, namHoc = ?, maLop = ?, ngayThi = ?, thoiLuong = ? WHERE maDe = ? AND toChucId = ? AND accountId = ?',
-      [maMon, hocKy, namHoc.trim(), maLops[0], ngayThi, duration, id, req.toChucId, req.user.accountId]
-    );
-    await run('DELETE FROM DeThi_Lop WHERE maDe = ?', [id]);
-    for (const maLop of maLops) {
-      await run('INSERT INTO DeThi_Lop(maDe, maLop) VALUES (?, ?)', [id, maLop]);
-    }
-    await run('DELETE FROM DeThi_CauHoi WHERE maDe = ?', [id]);
-    for (const q of questions) {
-      await run('INSERT INTO DeThi_CauHoi(maDe, maCauHoi, diemToiDa) VALUES (?, ?, ?)', [id, q.maCauHoi, q.diemToiDa]);
-    }
+    await withTransaction(async () => {
+      await run(
+        `UPDATE "DeThi" SET "maMon" = ?, "hocKy" = ?, "namHoc" = ?, "maLop" = ?, "ngayThi" = ?, "thoiLuong" = ?
+         WHERE "maDe" = ? AND "toChucId" = ? AND "accountId" = ?`,
+        [maMon, hocKy, namHoc.trim(), maLops[0], ngayThi, duration, id, req.toChucId, req.user.accountId]
+      );
+      await run(`DELETE FROM "DeThi_Lop" WHERE "maDe" = ?`, [id]);
+      for (const maLop of maLops) {
+        await run(`INSERT INTO "DeThi_Lop" ("maDe", "maLop") VALUES (?, ?)`, [id, maLop]);
+      }
+      await run(`DELETE FROM "DeThi_CauHoi" WHERE "maDe" = ?`, [id]);
+      for (const q of questions) {
+        await run(`INSERT INTO "DeThi_CauHoi" ("maDe", "maCauHoi", "diemToiDa") VALUES (?, ?, ?)`, [
+          id,
+          q.maCauHoi,
+          q.diemToiDa
+        ]);
+      }
+    });
     res.json({ success: true, message: 'Đã cập nhật đề thi.' });
   } catch (e) {
-    await run('DELETE FROM DeThi_CauHoi WHERE maDe = ?', [id]).catch(() => {});
-    await run(
-      'UPDATE DeThi SET maMon = ?, hocKy = ?, namHoc = ?, maLop = ?, ngayThi = ?, thoiLuong = ? WHERE maDe = ? AND toChucId = ? AND accountId = ?',
-      [dt.maMon, dt.hocKy, dt.namHoc, dt.maLop, dt.ngayThi, dt.thoiLuong, id, req.toChucId, req.user.accountId]
-    ).catch(() => {});
-    await run('DELETE FROM DeThi_Lop WHERE maDe = ?', [id]).catch(() => {});
-    for (const lop of oldClassRows) {
-      await run('INSERT INTO DeThi_Lop(maDe, maLop) VALUES (?, ?)', [id, lop.maLop]).catch(() => {});
-    }
-    for (const q of oldQuestions) {
-      await run('INSERT INTO DeThi_CauHoi(maDe, maCauHoi, diemToiDa) VALUES (?, ?, ?)', [id, q.maCauHoi, q.diemToiDa]).catch(() => {});
-    }
-    res.status(400).json({ success: false, message: e.message.includes('UNIQUE') ? 'Mã câu hỏi trong đề bị trùng.' : 'Không thể cập nhật đề thi.' });
+    res.status(400).json({
+      success: false,
+      message: isUniqueViolation(e) ? 'Mã câu hỏi trong đề bị trùng.' : 'Không thể cập nhật đề thi.'
+    });
   }
 });
 
 router.delete('/:maDe', requireRole('giangvien'), async (req, res) => {
   try {
     const id = req.params.maDe;
-    const current = await get('SELECT maDe, maLop FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?', [id, req.toChucId, req.user.accountId]);
+    const current = await get(`SELECT "maDe", "maLop" FROM "DeThi" WHERE "maDe" = ? AND "toChucId" = ? AND "accountId" = ?`, [
+      id,
+      req.toChucId,
+      req.user.accountId
+    ]);
     if (!current) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi trong tài khoản.' });
     }
-    if ((await get('SELECT COUNT(*) AS n FROM KetQuaThi WHERE maDe = ?', [id])).n) {
+    if ((await get(`SELECT COUNT(*) AS n FROM "KetQuaThi" WHERE "maDe" = ?`, [id])).n) {
       return res.status(400).json({ success: false, ruleViolated: 'QĐ2', message: 'Đề đã có kết quả chấm và được khóa.' });
     }
-    await run('DELETE FROM DeThi_CauHoi WHERE maDe = ?', [id]);
-    await run('DELETE FROM DeThi WHERE maDe = ? AND toChucId = ? AND accountId = ?', [id, req.toChucId, req.user.accountId]);
+    await withTransaction(async () => {
+      await run(`DELETE FROM "DeThi_CauHoi" WHERE "maDe" = ?`, [id]);
+      await run(`DELETE FROM "DeThi" WHERE "maDe" = ? AND "toChucId" = ? AND "accountId" = ?`, [
+        id,
+        req.toChucId,
+        req.user.accountId
+      ]);
+    });
     res.json({ success: true, message: 'Đã xóa đề thi.' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi xóa đề thi: ' + err.message });

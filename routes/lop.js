@@ -1,5 +1,5 @@
 const express = require('express');
-const { query, get, run } = require('../database/db');
+const { query, get, run, withTransaction, isUniqueViolation } = require('../database/db');
 const { requireRole, requireApprovedOrg } = require('../middleware_auth');
 
 const router = express.Router();
@@ -33,10 +33,10 @@ async function validateAssignedLecturers(giangVienIds, giangVienId, toChucId) {
 
   const marks = normalized.map(() => '?').join(',');
   const members = await query(
-    `SELECT tv.accountId
-     FROM ThanhVienToChuc tv
-     JOIN TaiKhoan t ON t.accountId = tv.accountId
-     WHERE tv.toChucId = ? AND tv.trangThai = 'approved' AND t.vaiTro = 'giangvien' AND tv.accountId IN (${marks})`,
+    `SELECT tv."accountId"
+     FROM "ThanhVienToChuc" tv
+     JOIN "TaiKhoan" t ON t."accountId" = tv."accountId"
+     WHERE tv."toChucId" = ? AND tv."trangThai" = 'approved' AND t."vaiTro" = 'giangvien' AND tv."accountId" IN (${marks})`,
     [toChucId, ...normalized]
   );
 
@@ -52,11 +52,11 @@ async function attachLecturersToClasses(rows) {
   const classIds = rows.map((r) => r.maLop);
   const marks = classIds.map(() => '?').join(',');
   const assignments = await query(
-    `SELECT lg.maLop, tk.accountId, tk.hoTen, tk.tenDangNhap
-     FROM Lop_GiangVien lg
-     JOIN TaiKhoan tk ON tk.accountId = lg.accountId
-     WHERE lg.maLop IN (${marks})
-     ORDER BY lg.ngayPhanCong ASC, tk.hoTen ASC`,
+    `SELECT lg."maLop", tk."accountId", tk."hoTen", tk."tenDangNhap"
+     FROM "Lop_GiangVien" lg
+     JOIN "TaiKhoan" tk ON tk."accountId" = lg."accountId"
+     WHERE lg."maLop" IN (${marks})
+     ORDER BY lg."ngayPhanCong" ASC, tk."hoTen" ASC`,
     classIds
   );
 
@@ -83,29 +83,29 @@ async function attachLecturersToClasses(rows) {
 }
 
 async function syncClassLecturers(maLop, accountIds) {
-  await run('DELETE FROM Lop_GiangVien WHERE maLop = ?', [maLop]);
+  await run(`DELETE FROM "Lop_GiangVien" WHERE "maLop" = ?`, [maLop]);
   for (const accountId of accountIds) {
-    await run('INSERT INTO Lop_GiangVien (maLop, accountId) VALUES (?, ?)', [maLop, accountId]);
+    await run(`INSERT INTO "Lop_GiangVien" ("maLop", "accountId") VALUES (?, ?)`, [maLop, accountId]);
   }
-  await run('UPDATE Lop SET accountId = ? WHERE maLop = ?', [accountIds[0] || null, maLop]);
+  await run(`UPDATE "Lop" SET "accountId" = ? WHERE "maLop" = ?`, [accountIds[0] || null, maLop]);
 }
 
 router.get('/', async (req, res) => {
   try {
     const isManager = req.user.vaiTro === 'quanly';
     let sql = `
-      SELECT l.maLop, l.tenLop, l.toChucId, l.accountId AS giangVienId,
-             COUNT(sv.mssv) AS soSinhVien
-      FROM Lop l
-      LEFT JOIN SinhVien sv ON sv.maLop = l.maLop
-      WHERE l.toChucId = ?
+      SELECT l."maLop", l."tenLop", l."toChucId", l."accountId" AS "giangVienId",
+             COUNT(sv."mssv") AS "soSinhVien"
+      FROM "Lop" l
+      LEFT JOIN "SinhVien" sv ON sv."maLop" = l."maLop"
+      WHERE l."toChucId" = ?
     `;
     const params = [req.toChucId];
     if (!isManager) {
-      sql += ' AND EXISTS (SELECT 1 FROM Lop_GiangVien lg WHERE lg.maLop = l.maLop AND lg.accountId = ?)';
+      sql += ` AND EXISTS (SELECT 1 FROM "Lop_GiangVien" lg WHERE lg."maLop" = l."maLop" AND lg."accountId" = ?)`;
       params.push(req.user.accountId);
     }
-    sql += ' GROUP BY l.maLop ORDER BY l.maLop ASC';
+    sql += ` GROUP BY l."maLop" ORDER BY l."maLop" ASC`;
 
     const rows = await query(sql, params);
     const enriched = await attachLecturersToClasses(rows);
@@ -134,31 +134,25 @@ router.post('/', requireRole('quanly'), async (req, res) => {
     return res.status(400).json({ success: false, message: lecturerCheck.message });
   }
 
-  let classCreated = false;
   try {
     const cleanCode = maLop.trim();
-    await run(
-      'INSERT INTO Lop (maLop, tenLop, toChucId, accountId) VALUES (?, ?, ?, ?)',
-      [cleanCode, tenLop.trim(), req.toChucId, lecturerCheck.accountIds[0] || null]
-    );
-    classCreated = true;
-
-    for (const accId of lecturerCheck.accountIds) {
-      await run('INSERT INTO Lop_GiangVien (maLop, accountId) VALUES (?, ?)', [cleanCode, accId]);
-    }
-    for (const sv of normalizedStudents) {
-      await run('INSERT INTO SinhVien (mssv, maLop, hoTen) VALUES (?, ?, ?)', [sv.mssv, cleanCode, sv.hoTen]);
-    }
+    await withTransaction(async () => {
+      await run(
+        `INSERT INTO "Lop" ("maLop", "tenLop", "toChucId", "accountId") VALUES (?, ?, ?, ?)`,
+        [cleanCode, tenLop.trim(), req.toChucId, lecturerCheck.accountIds[0] || null]
+      );
+      for (const accId of lecturerCheck.accountIds) {
+        await run(`INSERT INTO "Lop_GiangVien" ("maLop", "accountId") VALUES (?, ?)`, [cleanCode, accId]);
+      }
+      for (const sv of normalizedStudents) {
+        await run(`INSERT INTO "SinhVien" ("mssv", "maLop", "hoTen") VALUES (?, ?, ?)`, [sv.mssv, cleanCode, sv.hoTen]);
+      }
+    });
     res.status(201).json({ success: true, message: 'Đã tạo lớp học.' });
   } catch (err) {
-    if (classCreated) {
-      await run('DELETE FROM SinhVien WHERE maLop = ?', [maLop.trim()]).catch(() => {});
-      await run('DELETE FROM Lop_GiangVien WHERE maLop = ?', [maLop.trim()]).catch(() => {});
-      await run('DELETE FROM Lop WHERE maLop = ? AND toChucId = ?', [maLop.trim(), req.toChucId]).catch(() => {});
-    }
     res.status(400).json({
       success: false,
-      message: err.message.includes('UNIQUE') || err.message.includes('PRIMARY')
+      message: isUniqueViolation(err)
         ? 'Mã lớp hoặc MSSV đã tồn tại trong hệ thống.'
         : 'Không thể lưu lớp học.'
     });
@@ -167,21 +161,30 @@ router.post('/', requireRole('quanly'), async (req, res) => {
 
 router.put('/:maLop', requireRole('quanly'), async (req, res) => {
   try {
-    const current = await get('SELECT * FROM Lop WHERE maLop = ? AND toChucId = ?', [req.params.maLop, req.toChucId]);
+    const current = await get(`SELECT * FROM "Lop" WHERE "maLop" = ? AND "toChucId" = ?`, [req.params.maLop, req.toChucId]);
     if (!current) return res.status(404).json({ success: false, message: 'Không tìm thấy lớp thuộc tổ chức.' });
 
     const { tenLop, giangVienIds, giangVienId } = req.body || {};
     if (!tenLop?.trim()) return res.status(400).json({ success: false, message: 'Tên lớp không được để trống.' });
 
-    await run('UPDATE Lop SET tenLop = ? WHERE maLop = ? AND toChucId = ?', [tenLop.trim(), current.maLop, req.toChucId]);
-
+    let lecturerCheck = null;
     if (giangVienIds !== undefined || giangVienId !== undefined) {
-      const lecturerCheck = await validateAssignedLecturers(giangVienIds, giangVienId, req.toChucId);
+      lecturerCheck = await validateAssignedLecturers(giangVienIds, giangVienId, req.toChucId);
       if (!lecturerCheck.valid) {
         return res.status(400).json({ success: false, message: lecturerCheck.message });
       }
-      await syncClassLecturers(current.maLop, lecturerCheck.accountIds);
     }
+
+    await withTransaction(async () => {
+      await run(`UPDATE "Lop" SET "tenLop" = ? WHERE "maLop" = ? AND "toChucId" = ?`, [
+        tenLop.trim(),
+        current.maLop,
+        req.toChucId
+      ]);
+      if (lecturerCheck) {
+        await syncClassLecturers(current.maLop, lecturerCheck.accountIds);
+      }
+    });
 
     res.json({ success: true, message: 'Đã cập nhật lớp học.' });
   } catch (err) {
@@ -191,7 +194,7 @@ router.put('/:maLop', requireRole('quanly'), async (req, res) => {
 
 router.put('/:maLop/phan-cong', requireRole('quanly'), async (req, res) => {
   try {
-    const current = await get('SELECT * FROM Lop WHERE maLop = ? AND toChucId = ?', [req.params.maLop, req.toChucId]);
+    const current = await get(`SELECT * FROM "Lop" WHERE "maLop" = ? AND "toChucId" = ?`, [req.params.maLop, req.toChucId]);
     if (!current) return res.status(404).json({ success: false, message: 'Không tìm thấy lớp thuộc tổ chức.' });
 
     const lecturerCheck = await validateAssignedLecturers(req.body?.giangVienIds, req.body?.giangVienId, req.toChucId);
@@ -199,7 +202,9 @@ router.put('/:maLop/phan-cong', requireRole('quanly'), async (req, res) => {
       return res.status(400).json({ success: false, message: lecturerCheck.message });
     }
 
-    await syncClassLecturers(current.maLop, lecturerCheck.accountIds);
+    await withTransaction(async () => {
+      await syncClassLecturers(current.maLop, lecturerCheck.accountIds);
+    });
     res.json({
       success: true,
       message: lecturerCheck.accountIds.length
@@ -213,17 +218,22 @@ router.put('/:maLop/phan-cong', requireRole('quanly'), async (req, res) => {
 
 router.delete('/:maLop', requireRole('quanly'), async (req, res) => {
   try {
-    const current = await get('SELECT * FROM Lop WHERE maLop = ? AND toChucId = ?', [req.params.maLop, req.toChucId]);
+    const current = await get(`SELECT * FROM "Lop" WHERE "maLop" = ? AND "toChucId" = ?`, [req.params.maLop, req.toChucId]);
     if (!current) return res.status(404).json({ success: false, message: 'Không tìm thấy lớp thuộc tổ chức.' });
 
-    const graded = await get('SELECT COUNT(*) AS n FROM KetQuaThi k JOIN SinhVien s ON s.mssv = k.mssv WHERE s.maLop = ?', [current.maLop]);
+    const graded = await get(
+      `SELECT COUNT(*) AS n FROM "KetQuaThi" k JOIN "SinhVien" s ON s."mssv" = k."mssv" WHERE s."maLop" = ?`,
+      [current.maLop]
+    );
     if (graded.n) {
       return res.status(400).json({ success: false, ruleViolated: 'QĐ5', message: 'Không thể xóa lớp đã có kết quả chấm thi.' });
     }
 
-    await run('DELETE FROM SinhVien WHERE maLop = ?', [current.maLop]);
-    await run('DELETE FROM Lop_GiangVien WHERE maLop = ?', [current.maLop]);
-    await run('DELETE FROM Lop WHERE maLop = ? AND toChucId = ?', [current.maLop, req.toChucId]);
+    await withTransaction(async () => {
+      await run(`DELETE FROM "SinhVien" WHERE "maLop" = ?`, [current.maLop]);
+      await run(`DELETE FROM "Lop_GiangVien" WHERE "maLop" = ?`, [current.maLop]);
+      await run(`DELETE FROM "Lop" WHERE "maLop" = ? AND "toChucId" = ?`, [current.maLop, req.toChucId]);
+    });
     res.json({ success: true, message: 'Đã xóa lớp học.' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi xóa lớp học: ' + err.message });
@@ -234,19 +244,19 @@ router.get('/:maLop/sinh-vien', async (req, res) => {
   try {
     const isManager = req.user.vaiTro === 'quanly';
     const lop = isManager
-      ? await get('SELECT * FROM Lop WHERE maLop = ? AND toChucId = ?', [req.params.maLop, req.toChucId])
+      ? await get(`SELECT * FROM "Lop" WHERE "maLop" = ? AND "toChucId" = ?`, [req.params.maLop, req.toChucId])
       : await get(
           `SELECT l.*
-           FROM Lop l
-           WHERE l.maLop = ? AND l.toChucId = ?
-             AND EXISTS (SELECT 1 FROM Lop_GiangVien lg WHERE lg.maLop = l.maLop AND lg.accountId = ?)`,
+           FROM "Lop" l
+           WHERE l."maLop" = ? AND l."toChucId" = ?
+             AND EXISTS (SELECT 1 FROM "Lop_GiangVien" lg WHERE lg."maLop" = l."maLop" AND lg."accountId" = ?)`,
           [req.params.maLop, req.toChucId, req.user.accountId]
         );
 
     if (!lop) return res.status(404).json({ success: false, message: 'Không tìm thấy lớp trong phạm vi được phép.' });
 
     const [enrichedLop] = await attachLecturersToClasses([lop]);
-    const sinhViens = await query('SELECT * FROM SinhVien WHERE maLop = ? ORDER BY mssv', [lop.maLop]);
+    const sinhViens = await query(`SELECT * FROM "SinhVien" WHERE "maLop" = ? ORDER BY "mssv"`, [lop.maLop]);
     res.json({ success: true, data: { lop: enrichedLop, sinhViens } });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi tải sinh viên: ' + err.message });
@@ -255,7 +265,7 @@ router.get('/:maLop/sinh-vien', async (req, res) => {
 
 router.post('/:maLop/sinh-vien', requireRole('quanly'), async (req, res) => {
   try {
-    const lop = await get('SELECT * FROM Lop WHERE maLop = ? AND toChucId = ?', [req.params.maLop, req.toChucId]);
+    const lop = await get(`SELECT * FROM "Lop" WHERE "maLop" = ? AND "toChucId" = ?`, [req.params.maLop, req.toChucId]);
     if (!lop) return res.status(404).json({ success: false, message: 'Không tìm thấy lớp.' });
 
     const { mssv, hoTen } = req.body || {};
@@ -263,30 +273,33 @@ router.post('/:maLop/sinh-vien', requireRole('quanly'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'MSSV và họ tên là bắt buộc.' });
     }
 
-    await run('INSERT INTO SinhVien (mssv, maLop, hoTen) VALUES (?, ?, ?)', [mssv.trim(), lop.maLop, hoTen.trim()]);
+    await run(`INSERT INTO "SinhVien" ("mssv", "maLop", "hoTen") VALUES (?, ?, ?)`, [mssv.trim(), lop.maLop, hoTen.trim()]);
     res.status(201).json({ success: true, message: 'Đã thêm sinh viên.' });
-  } catch (_err) {
-    res.status(400).json({ success: false, message: 'MSSV đã tồn tại trong hệ thống.' });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: isUniqueViolation(err) ? 'MSSV đã tồn tại trong hệ thống.' : 'Không thể thêm sinh viên.'
+    });
   }
 });
 
 router.delete('/:maLop/sinh-vien/:mssv', requireRole('quanly'), async (req, res) => {
   try {
     const student = await get(
-      `SELECT s.mssv
-       FROM SinhVien s
-       JOIN Lop l ON l.maLop = s.maLop
-       WHERE s.mssv = ? AND l.maLop = ? AND l.toChucId = ?`,
+      `SELECT s."mssv"
+       FROM "SinhVien" s
+       JOIN "Lop" l ON l."maLop" = s."maLop"
+       WHERE s."mssv" = ? AND l."maLop" = ? AND l."toChucId" = ?`,
       [req.params.mssv, req.params.maLop, req.toChucId]
     );
     if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy sinh viên trong lớp.' });
 
-    const graded = await get('SELECT COUNT(*) AS n FROM KetQuaThi WHERE mssv = ?', [student.mssv]);
+    const graded = await get(`SELECT COUNT(*) AS n FROM "KetQuaThi" WHERE "mssv" = ?`, [student.mssv]);
     if (graded.n) {
       return res.status(400).json({ success: false, ruleViolated: 'QĐ5', message: 'Không thể xóa sinh viên đã có kết quả chấm thi.' });
     }
 
-    await run('DELETE FROM SinhVien WHERE mssv = ?', [student.mssv]);
+    await run(`DELETE FROM "SinhVien" WHERE "mssv" = ?`, [student.mssv]);
     res.json({ success: true, message: 'Đã xóa sinh viên khỏi lớp.' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Lỗi xóa sinh viên: ' + err.message });
