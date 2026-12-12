@@ -163,7 +163,7 @@
 
     </div>
     <div class="sidebar-bottom no-print">
-      <a href="/profile" aria-label="Cài đặt tài khoản" title="Cài đặt tài khoản"><i class="fa-solid fa-gear"></i></a>
+      <a href="/profile" aria-label="Cài đặt tài khoản"><i class="fa-solid fa-gear"></i><span>Cài đặt tài khoản</span></a>
     </div>
   </aside>
 
@@ -598,16 +598,79 @@
 
       <!-- ==================== TAB: LỚP HỌC & SINH VIÊN ==================== -->
       <section id="view-lophoc" data-roles="quanly,giangvien" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900" id="lophoc-title">Quản lý lớp học</h2>
-            <p class="text-xs text-slate-500 mt-1" id="lophoc-subtitle">Quản lý lớp, danh sách sinh viên và phân công nhiều giảng viên phụ trách.</p>
+        <!-- Trang danh sách lớp học -->
+        <div id="lophoc-list-page" class="space-y-5">
+          <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900" id="lophoc-title">Quản lý lớp học</h2>
+              <p class="text-xs text-slate-500 mt-1" id="lophoc-subtitle">Quản lý lớp, danh sách sinh viên và phân công nhiều giảng viên phụ trách.</p>
+            </div>
+            <button data-roles="quanly" onclick="window.uc07.openCreate()" class="hidden liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
+              <i class="fa-solid fa-plus mr-1"></i>Tạo lớp
+            </button>
           </div>
-          <button data-roles="quanly" onclick="window.uc07.openCreate()" class="hidden liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
-            <i class="fa-solid fa-plus mr-1"></i>Tạo lớp
-          </button>
+          <div id="class-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
         </div>
-        <div id="class-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+        <!-- Trang riêng: Tạo / Cập nhật lớp học & Phân công giảng viên -->
+        <div id="lophoc-form-page" class="hidden space-y-5 max-w-4xl mx-auto animate-fade-in">
+          <div class="flex items-center justify-between gap-3">
+            <button type="button" onclick="window.uc07.closeClass()" class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-amber-700 transition cursor-pointer">
+              <i class="fa-solid fa-chevron-left text-[11px]"></i>
+              <span>Quay lại danh sách lớp</span>
+            </button>
+          </div>
+
+          <form onsubmit="window.uc07.saveClass(event)" class="app-card bg-white overflow-hidden">
+            <div class="px-6 sm:px-8 py-5 border-b border-slate-100 bg-slate-50/60">
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-tight" id="class-modal-title">Tạo lớp học mới</h2>
+              <p class="text-xs text-slate-500 mt-1" id="class-form-subtitle">Điền thông tin lớp, chọn giảng viên phụ trách và nhập danh sách sinh viên ban đầu (nếu có).</p>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6">
+              <input id="class-mode" type="hidden" value="create">
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="block text-xs font-bold text-slate-700">
+                  Mã lớp <span class="text-rose-500">*</span>
+                  <input id="class-code" required placeholder="VD: SE104.R13" class="mt-1.5 w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl font-mono focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 outline-none bg-white">
+                </label>
+                <label class="block text-xs font-bold text-slate-700">
+                  Tên lớp <span class="text-rose-500">*</span>
+                  <input id="class-name" required placeholder="VD: Nhập môn CNPM - R13" class="mt-1.5 w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 outline-none bg-white">
+                </label>
+              </div>
+
+              <div id="class-lecturer-wrap" class="border border-slate-200 rounded-2xl p-5 bg-slate-50/70 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-extrabold text-slate-800 block">Giảng viên phụ trách</span>
+                    <span class="text-[11px] text-slate-500">Có thể chọn 1 hoặc nhiều giảng viên cùng phụ trách lớp học này.</span>
+                  </div>
+                  <span id="class-lecturers-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">Đã chọn: 0</span>
+                </div>
+                <div id="class-lecturers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
+                  <!-- Checkboxes rendered by uc07_lopHoc.js -->
+                </div>
+              </div>
+
+              <div id="class-students-input" class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="class-students" class="text-xs font-bold text-slate-700">
+                    Danh sách sinh viên ban đầu <span class="font-normal text-slate-400">(tùy chọn, mỗi dòng: MSSV | Họ tên)</span>
+                  </label>
+                  <span id="class-students-count" class="text-[11px] font-semibold text-slate-500">0 sinh viên</span>
+                </div>
+                <textarea id="class-students" rows="6" oninput="window.uc07.updateStudentCount()" class="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 outline-none bg-white leading-relaxed" placeholder="24520001 | Nguyễn Văn A&#10;24520002 | Trần Thị B"></textarea>
+              </div>
+            </div>
+
+            <div class="px-6 sm:px-8 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+              <button type="button" onclick="window.uc07.closeClass()" class="px-4 py-2.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition cursor-pointer">Hủy bỏ</button>
+              <button type="submit" id="class-submit-btn" class="px-5 py-2.5 text-xs liquid-btn-primary text-white rounded-xl font-bold shadow-xs cursor-pointer">Tạo lớp học</button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <!-- ==================== TAB: GIẢNG VIÊN & TỔ CHỨC (QUẢN LÝ) ==================== -->
@@ -1069,39 +1132,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: XÁC NHẬN XÓA ==================== -->
-  <!-- ==================== MODAL: LỚP HỌC & PHÂN CÔNG NHIỀU GIẢNG VIÊN ==================== -->
-  <div id="modal-class" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <form onsubmit="window.uc07.saveClass(event)" class="glass-modal bg-white w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 bg-slate-100/70 border-b border-slate-200/80 flex justify-between items-center">
-        <h3 class="font-bold text-slate-800 text-sm" id="class-modal-title">Tạo lớp học</h3>
-        <button type="button" onclick="window.uc07.closeClass()" class="text-slate-400 hover:text-slate-700">✕</button>
-      </div>
-      <div class="p-6 space-y-4 overflow-y-auto flex-1">
-        <input id="class-mode" type="hidden" value="create">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label class="block text-xs font-bold text-slate-700">Mã lớp<input id="class-code" required placeholder="VD: SE104.R13" class="mt-1 w-full p-2.5 border rounded-xl font-mono"></label>
-          <label class="block text-xs font-bold text-slate-700">Tên lớp<input id="class-name" required placeholder="VD: Nhập môn CNPM - R13" class="mt-1 w-full p-2.5 border rounded-xl"></label>
-        </div>
-
-        <div id="class-lecturer-wrap" class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-800">Giảng viên phụ trách (chọn 1 hoặc nhiều)</span>
-            <span id="class-lecturers-count" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Đã chọn: 0</span>
-          </div>
-          <div id="class-lecturers-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-            <!-- Checkboxes rendered by uc07_lopHoc.js -->
-          </div>
-        </div>
-
-        <label id="class-students-input" class="block text-xs font-bold text-slate-700">Danh sách sinh viên (mỗi dòng: MSSV | Họ tên)<textarea id="class-students" rows="4" class="mt-1 w-full p-2.5 border rounded-xl" placeholder="24520001 | Nguyễn Văn A"></textarea></label>
-      </div>
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
-        <button type="button" onclick="window.uc07.closeClass()" class="px-4 py-2 text-xs bg-slate-100 rounded-xl">Hủy</button>
-        <button class="px-4 py-2 text-xs liquid-btn-primary text-white rounded-xl font-bold">Lưu lớp</button>
-      </div>
-    </form>
-  </div>
+  <!-- ==================== MODAL: SINH VIÊN LỚP HỌC ==================== -->
 
   <div id="modal-students" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
     <div class="glass-modal bg-white w-full max-w-2xl p-6 space-y-4">

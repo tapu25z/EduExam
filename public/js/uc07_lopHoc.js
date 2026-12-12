@@ -22,6 +22,7 @@ class UC07Controller {
   }
 
   async load() {
+    this.showListView();
     const r = await fetch('/api/lop');
     const j = await r.json();
     if (!j.success) return window.app.toast(j.message, 'error');
@@ -125,19 +126,54 @@ class UC07Controller {
     this.renderLecturerPicker();
   }
 
+  updateStudentCount() {
+    const el = document.getElementById('class-students-count');
+    const ta = document.getElementById('class-students');
+    if (!el || !ta) return;
+    const count = ta.value
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean).length;
+    el.textContent = `${count} sinh viên`;
+  }
+
+  showFormView(topbarTitle) {
+    const listPage = document.getElementById('lophoc-list-page');
+    const formPage = document.getElementById('lophoc-form-page');
+    if (listPage) listPage.classList.add('hidden');
+    if (formPage) formPage.classList.remove('hidden');
+    const titleEl = document.getElementById('topbar-title');
+    if (titleEl && topbarTitle) titleEl.textContent = topbarTitle;
+    const main = document.querySelector('.workspace-main');
+    if (main) main.scrollTop = 0;
+  }
+
+  showListView() {
+    const listPage = document.getElementById('lophoc-list-page');
+    const formPage = document.getElementById('lophoc-form-page');
+    if (formPage) formPage.classList.add('hidden');
+    if (listPage) listPage.classList.remove('hidden');
+  }
+
   async openCreate() {
     if (!this.isManager()) return;
     await window.app.taiMetadata();
     this.selectedLecturers = new Set();
-    document.getElementById('class-modal-title').textContent = 'Tạo lớp học';
+    document.getElementById('class-modal-title').textContent = 'Tạo lớp học mới';
+    const sub = document.getElementById('class-form-subtitle');
+    if (sub) sub.textContent = 'Điền thông tin lớp, chọn giảng viên phụ trách và nhập danh sách sinh viên ban đầu (nếu có).';
+    const btn = document.getElementById('class-submit-btn');
+    if (btn) btn.textContent = 'Tạo lớp học';
     document.getElementById('class-mode').value = 'create';
     document.getElementById('class-code').readOnly = false;
     document.getElementById('class-code').value = '';
     document.getElementById('class-name').value = '';
     document.getElementById('class-students').value = '';
     document.getElementById('class-students-input').classList.remove('hidden');
+    this.updateStudentCount();
     this.renderLecturerPicker();
-    this.show('modal-class');
+    this.showFormView('Tạo lớp học mới');
+    setTimeout(() => document.getElementById('class-code')?.focus(), 50);
   }
 
   async edit(code) {
@@ -150,14 +186,18 @@ class UC07Controller {
     const ids = Array.isArray(l.giangVienIds) ? l.giangVienIds.map(Number) : l.giangVienId ? [Number(l.giangVienId)] : [];
     this.selectedLecturers = new Set(ids);
 
-    document.getElementById('class-modal-title').textContent = 'Cập nhật lớp & phân công giảng viên';
+    document.getElementById('class-modal-title').textContent = `Cập nhật lớp ${l.maLop}`;
+    const sub = document.getElementById('class-form-subtitle');
+    if (sub) sub.textContent = 'Chỉnh sửa tên lớp và danh sách giảng viên phụ trách.';
+    const btn = document.getElementById('class-submit-btn');
+    if (btn) btn.textContent = 'Lưu thay đổi';
     document.getElementById('class-mode').value = 'edit';
     document.getElementById('class-code').value = l.maLop;
     document.getElementById('class-code').readOnly = true;
     document.getElementById('class-name').value = l.tenLop;
     document.getElementById('class-students-input').classList.add('hidden');
     this.renderLecturerPicker();
-    this.show('modal-class');
+    this.showFormView('Cập nhật lớp học');
   }
 
   async saveClass(e) {
@@ -296,9 +336,15 @@ class UC07Controller {
   }
 
   closeClass() {
-    const el = document.getElementById('modal-class');
-    el.classList.add('hidden');
-    el.classList.remove('flex');
+    const formPage = document.getElementById('lophoc-form-page');
+    if (!formPage || formPage.classList.contains('hidden')) return;
+    this.showListView();
+    if (window.app?.currentTab === 'lophoc') {
+      const titleEl = document.getElementById('topbar-title');
+      if (titleEl) {
+        titleEl.textContent = this.isManager() ? 'Lớp học & Phân công' : 'Lớp phụ trách';
+      }
+    }
   }
 
   closeStudents() {

@@ -909,7 +909,7 @@ body.app-shell {
 }
 .app-sidebar {
   position: relative;
-  z-index: 20;
+  z-index: 40;
   width: 78px !important;
   height: 100%;
   overflow: visible;
@@ -936,32 +936,106 @@ body.app-shell {
 .app-sidebar .nav-item {
   position: relative;
   display: flex;
-  width: 100%;
-  min-height: 54px;
+  width: calc(100% - 10px);
+  min-height: 52px;
   align-items: center;
   justify-content: center;
   gap: 0;
-  margin: 0;
-  padding: 0;
+  margin: 4px 0 4px 10px;
+  padding: 0 10px 0 0;
   border: 0 !important;
-  border-radius: 0;
+  border-radius: 26px 0 0 26px;
   background: transparent !important;
   color: #fff8e5 !important;
   transition: background .2s ease, color .2s ease;
 }
 .app-sidebar .nav-item i { width: auto !important; margin: 0; color: currentColor !important; font-size: 22px; }
-.app-sidebar .nav-item > span { position: absolute; left: -9999px; }
-.app-sidebar .nav-item:hover { color: #fff !important; background: rgba(255,255,255,.12) !important; box-shadow: none; }
+.app-sidebar .nav-item > span,
+.app-sidebar .sidebar-bottom a > span {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 60;
+  padding: 6px 11px;
+  border-radius: 7px;
+  background: #262626;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%) translateX(-4px);
+  transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
+}
+.app-sidebar .nav-item > span::before,
+.app-sidebar .sidebar-bottom a > span::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 5px solid transparent;
+  border-right-color: #262626;
+}
+.app-sidebar .nav-item:hover,
+.app-sidebar .nav-item:focus-visible { z-index: 50; }
+.app-sidebar .nav-item:hover > span,
+.app-sidebar .nav-item:focus-visible > span,
+.app-sidebar .sidebar-bottom a:hover > span,
+.app-sidebar .sidebar-bottom a:focus-visible > span {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
+}
+.app-sidebar .nav-item:hover {
+  color: #fff !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
 .app-sidebar .nav-item.active {
-  z-index: 1;
+  z-index: 2;
   color: #805400 !important;
-  background: #fffbeb !important;
-  box-shadow: none;
+  background: #f8f7f5 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+.app-sidebar .nav-item.active::before,
+.app-sidebar .nav-item.active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.app-sidebar .nav-item.active::before {
+  top: -17.5px;
+  background: radial-gradient(circle at 0 0, transparent 17.5px, #f8f7f5 18px);
+}
+.app-sidebar .nav-item.active::after {
+  bottom: -17.5px;
+  background: radial-gradient(circle at 0 100%, transparent 17.5px, #f8f7f5 18px);
+}
+.app-sidebar .nav-item.active:hover,
+.app-sidebar .nav-item.active:focus-visible {
+  z-index: 50;
+  color: #805400 !important;
+  background: #f8f7f5 !important;
 }
 .app-sidebar .nav-item.hidden { display: none !important; }
 .sidebar-bottom { display: flex; height: 84px; align-items: center; justify-content: center; border-top: 1px solid rgba(255,248,229,.22); }
-.sidebar-bottom a { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 16px; color: #fff8e5; font-size: 20px; transition: background .2s ease, transform .2s ease; }
-.sidebar-bottom a:hover { color: #fff; transform: rotate(12deg); background: rgba(255,255,255,.12); }
+.sidebar-bottom a { position: relative; display: grid; width: 48px; height: 48px; place-items: center; border-radius: 16px; color: #fff8e5; font-size: 20px; transition: background .2s ease; }
+.sidebar-bottom a i { transition: transform .2s ease; }
+.sidebar-bottom a:hover,
+.sidebar-bottom a:focus-visible { z-index: 50; color: #fff; background: rgba(255,255,255,.12); }
+.sidebar-bottom a:hover i { transform: rotate(12deg); }
 .app-shell-content {
   min-width: 0;
   height: 100%;
@@ -1091,7 +1165,7 @@ body.app-shell {
 }
 @media (prefers-reduced-motion: reduce) {
   .welcome-wave { animation: none; }
-  .launch-card, .launch-arrow, .app-sidebar .nav-item { transition: none; }
+  .launch-card, .launch-arrow, .app-sidebar .nav-item, .app-sidebar .nav-item > span, .app-sidebar .sidebar-bottom a > span, .sidebar-bottom a i { transition: none; }
 }
 
 /* Exam list: simple file-list layout. */
