@@ -96,8 +96,55 @@ class UC01Controller {
     this.taiDanhSach();
   }
 
+  showFormView(topbarTitle) {
+    if (window.app?.currentTab !== 'cauhoi') {
+      window.app?.switchTab('cauhoi');
+    }
+    const listPage = document.getElementById('cauhoi-list-page');
+    const formPage = document.getElementById('cauhoi-form-page');
+    if (listPage) listPage.classList.add('hidden');
+    if (formPage) formPage.classList.remove('hidden');
+    const titleEl = document.getElementById('topbar-title');
+    if (titleEl && topbarTitle) titleEl.textContent = topbarTitle;
+    const main = document.querySelector('.workspace-main');
+    if (main) main.scrollTop = 0;
+  }
+
+  showListView() {
+    const listPage = document.getElementById('cauhoi-list-page');
+    const formPage = document.getElementById('cauhoi-form-page');
+    if (formPage) formPage.classList.add('hidden');
+    if (listPage) listPage.classList.remove('hidden');
+  }
+
+  setDifficulty(val) {
+    const sel = document.getElementById('modal-ch-dokho');
+    if (sel) sel.value = val;
+    this.syncDifficultyPills();
+  }
+
+  syncDifficultyPills() {
+    const val = document.getElementById('modal-ch-dokho')?.value || 'Trung Bình';
+    document.querySelectorAll('#ch-diff-pills .editor-diff-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.diff === val);
+    });
+  }
+
+  updateCharCounts() {
+    const nd = document.getElementById('modal-ch-noidung')?.value || '';
+    const da = document.getElementById('modal-ch-dapan')?.value || '';
+    const ndEl = document.getElementById('ch-noidung-count');
+    const daEl = document.getElementById('ch-dapan-count');
+    if (ndEl) ndEl.textContent = `${nd.length} ký tự`;
+    if (daEl) daEl.textContent = `${da.length} ký tự`;
+  }
+
   openCreateModal() {
     document.getElementById('modal-ch-title').textContent = 'Soạn câu hỏi mới';
+    const sub = document.getElementById('ch-form-subtitle');
+    if (sub) sub.textContent = 'Biên soạn nội dung, đáp án chuẩn và gán phân loại cho ngân hàng câu hỏi.';
+    const btnSpan = document.querySelector('#ch-submit-btn span');
+    if (btnSpan) btnSpan.textContent = 'Lưu câu hỏi';
     document.getElementById('modal-ch-mode').value = 'create';
     document.getElementById('modal-ch-made').value = '';
     document.getElementById('modal-ch-made').removeAttribute('readonly');
@@ -106,7 +153,10 @@ class UC01Controller {
     document.getElementById('modal-ch-noidung').value = '';
     document.getElementById('modal-ch-dapan').value = '';
 
-    document.getElementById('modal-cauhoi').classList.remove('hidden');
+    this.syncDifficultyPills();
+    this.updateCharCounts();
+    this.showFormView('Soạn câu hỏi mới');
+    setTimeout(() => document.getElementById('modal-ch-made')?.focus(), 50);
   }
 
   async openEditModal(maCauHoi) {
@@ -119,7 +169,11 @@ class UC01Controller {
       }
 
       const item = data.data;
-      document.getElementById('modal-ch-title').textContent = 'Chỉnh sửa câu hỏi';
+      document.getElementById('modal-ch-title').textContent = `Chỉnh sửa câu hỏi ${item.maCauHoi}`;
+      const sub = document.getElementById('ch-form-subtitle');
+      if (sub) sub.textContent = 'Cập nhật môn học, độ khó, nội dung câu hỏi và đáp án chuẩn.';
+      const btnSpan = document.querySelector('#ch-submit-btn span');
+      if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
       document.getElementById('modal-ch-mode').value = 'edit';
       document.getElementById('modal-ch-made').value = item.maCauHoi;
       document.getElementById('modal-ch-made').setAttribute('readonly', 'true');
@@ -128,15 +182,22 @@ class UC01Controller {
       document.getElementById('modal-ch-noidung').value = item.noiDung;
       document.getElementById('modal-ch-dapan').value = item.dapAn || '';
 
-      document.getElementById('modal-cauhoi').classList.remove('hidden');
+      this.syncDifficultyPills();
+      this.updateCharCounts();
+      this.showFormView('Chỉnh sửa câu hỏi');
     } catch (err) {
       window.app.toast('Lỗi mở câu hỏi: ' + err.message, 'error');
     }
   }
 
   closeModal() {
-    const modal = document.getElementById('modal-cauhoi');
-    if (modal) modal.classList.add('hidden');
+    const formPage = document.getElementById('cauhoi-form-page');
+    if (!formPage || formPage.classList.contains('hidden')) return;
+    this.showListView();
+    if (window.app?.currentTab === 'cauhoi') {
+      const titleEl = document.getElementById('topbar-title');
+      if (titleEl) titleEl.textContent = 'Câu hỏi';
+    }
   }
 
   async submitForm(event) {

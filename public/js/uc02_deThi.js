@@ -10,6 +10,39 @@ class UC02Controller {
     this.cauHoiDaChon = new Set();
     this.diemCauHoi = {};
     this.searchTerm = '';
+    this.pickerSearch = '';
+  }
+
+  escapeHtml(text = '') {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  setPickerSearch(value) {
+    this.pickerSearch = value.trim().toLocaleLowerCase('vi');
+    this.renderQuestionPicker();
+  }
+
+  setDurationPreset(minutes) {
+    const input = document.getElementById('modal-dt-thoiluong');
+    if (input) input.value = String(minutes);
+  }
+
+  autoDistributeScores() {
+    const ids = Array.from(this.cauHoiDaChon);
+    if (!ids.length) {
+      window.app.toast('Hãy chọn ít nhất 1 câu hỏi trước khi chia điểm.', 'warning');
+      return;
+    }
+    const baseHalf = Math.floor(20 / ids.length); // in 0.5-point units (total 20 units = 10.0)
+    let remainder = 20 - baseHalf * ids.length;
+    ids.forEach((id) => {
+      const units = baseHalf + (remainder > 0 ? 1 : 0);
+      if (remainder > 0) remainder--;
+      this.diemCauHoi[id] = units / 2;
+    });
+    this.renderQuestionPicker();
   }
 
   setSearchTerm(value) {
@@ -96,8 +129,33 @@ class UC02Controller {
     }).join('');
   }
 
+  showFormView(topbarTitle) {
+    if (window.app?.currentTab !== 'dethi') {
+      window.app?.switchTab('dethi');
+    }
+    const listPage = document.getElementById('dethi-list-page');
+    const formPage = document.getElementById('dethi-form-page');
+    if (listPage) listPage.classList.add('hidden');
+    if (formPage) formPage.classList.remove('hidden');
+    const titleEl = document.getElementById('topbar-title');
+    if (titleEl && topbarTitle) titleEl.textContent = topbarTitle;
+    const main = document.querySelector('.workspace-main');
+    if (main) main.scrollTop = 0;
+  }
+
+  showListView() {
+    const listPage = document.getElementById('dethi-list-page');
+    const formPage = document.getElementById('dethi-form-page');
+    if (formPage) formPage.classList.add('hidden');
+    if (listPage) listPage.classList.remove('hidden');
+  }
+
   async openCreateModal() {
-    document.getElementById('modal-dt-title').innerHTML = '<i class="fa-solid fa-plus text-amber-600"></i><span>Tạo đề thi mới</span>';
+    document.getElementById('modal-dt-title').textContent = 'Tạo đề thi mới';
+    const sub = document.getElementById('dt-form-subtitle');
+    if (sub) sub.textContent = 'Thiết lập thông tin kỳ thi, gán lớp áp dụng và phân bổ điểm cho 1–5 câu hỏi (tổng 10 điểm).';
+    const btnSpan = document.querySelector('#dt-submit-btn span');
+    if (btnSpan) btnSpan.textContent = 'Tạo đề thi';
     document.getElementById('modal-dt-mode').value = 'create';
     document.getElementById('modal-dt-made').value = '';
     document.getElementById('modal-dt-made').removeAttribute('readonly');
@@ -112,15 +170,19 @@ class UC02Controller {
 
     this.cauHoiDaChon.clear();
     this.diemCauHoi = {};
+    this.pickerSearch = '';
+    const pickerSearchInput = document.getElementById('dt-q-search');
+    if (pickerSearchInput) pickerSearchInput.value = '';
     this.updateCountPill();
 
     const selMon = document.getElementById('modal-dt-mon');
     if (selMon && !selMon.value && window.app.monHocs.length > 0) {
       selMon.value = window.app.monHocs[0].maMon;
     }
-    await this.onMonChange();
 
-    document.getElementById('modal-dethi').classList.remove('hidden');
+    this.showFormView('Tạo đề thi mới');
+    await this.onMonChange();
+    setTimeout(() => document.getElementById('modal-dt-made')?.focus(), 50);
   }
 
   async openEditModal(maDe) {
@@ -138,7 +200,11 @@ class UC02Controller {
         return;
       }
 
-      document.getElementById('modal-dt-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-600"></i><span>Chỉnh sửa đề thi</span>';
+      document.getElementById('modal-dt-title').textContent = `Chỉnh sửa đề thi ${item.maDe}`;
+      const sub = document.getElementById('dt-form-subtitle');
+      if (sub) sub.textContent = 'Cập nhật thông tin đề thi, lớp áp dụng và phân bổ điểm cho các câu hỏi trong đề.';
+      const btnSpan = document.querySelector('#dt-submit-btn span');
+      if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
       document.getElementById('modal-dt-mode').value = 'edit';
       document.getElementById('modal-dt-made').value = item.maDe;
       document.getElementById('modal-dt-made').setAttribute('readonly', 'true');
@@ -151,17 +217,25 @@ class UC02Controller {
 
       this.cauHoiDaChon = new Set(item.cauHois.map(c => c.maCauHoi));
       this.diemCauHoi = Object.fromEntries(item.cauHois.map(c => [c.maCauHoi, Number(c.diemToiDa)]));
-      await this.onMonChange();
+      this.pickerSearch = '';
+      const pickerSearchInput = document.getElementById('dt-q-search');
+      if (pickerSearchInput) pickerSearchInput.value = '';
 
-      document.getElementById('modal-dethi').classList.remove('hidden');
+      this.showFormView('Chỉnh sửa đề thi');
+      await this.onMonChange();
     } catch (err) {
       window.app.toast('Lỗi mở đề thi: ' + err.message, 'error');
     }
   }
 
   closeModal() {
-    const modal = document.getElementById('modal-dethi');
-    if (modal) modal.classList.add('hidden');
+    const formPage = document.getElementById('dethi-form-page');
+    if (!formPage || formPage.classList.contains('hidden')) return;
+    this.showListView();
+    if (window.app?.currentTab === 'dethi') {
+      const titleEl = document.getElementById('topbar-title');
+      if (titleEl) titleEl.textContent = 'Đề thi';
+    }
   }
 
   populateClassSelect(selectedValue = '') {
@@ -214,7 +288,7 @@ class UC02Controller {
 
     if (this.cauHoiTheoMon.length === 0) {
       container.innerHTML = `
-        <div class="text-xs text-amber-600 bg-amber-50 p-3 rounded-xl border border-amber-200">
+        <div class="text-xs text-amber-700 bg-amber-50/70 p-4 rounded-xl border border-amber-200/80 text-center">
           Chưa có câu hỏi nào thuộc môn này! Hãy chuyển sang <strong>Ngân hàng câu hỏi</strong> để thêm câu hỏi trước.
         </div>
       `;
@@ -222,7 +296,19 @@ class UC02Controller {
       return;
     }
 
-    container.innerHTML = this.cauHoiTheoMon.map(ch => {
+    const filtered = this.pickerSearch
+      ? this.cauHoiTheoMon.filter((ch) =>
+          `${ch.maCauHoi} ${ch.doKho} ${ch.noiDung}`.toLocaleLowerCase('vi').includes(this.pickerSearch)
+        )
+      : this.cauHoiTheoMon;
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">Không có câu hỏi nào khớp với từ khóa tìm kiếm.</div>';
+      this.updateCountPill();
+      return;
+    }
+
+    container.innerHTML = filtered.map((ch) => {
       const isChecked = this.cauHoiDaChon.has(ch.maCauHoi);
       let badgeClass = 'badge-medium';
       if (ch.doKho === 'Dễ') badgeClass = 'badge-easy';
@@ -230,17 +316,22 @@ class UC02Controller {
       else if (ch.doKho === 'Khó') badgeClass = 'badge-hard';
 
       return `
-        <label class="flex items-start space-x-2.5 p-2 rounded-xl border transition cursor-pointer ${
-          isChecked ? 'bg-amber-50/80 border-amber-300' : 'bg-white border-slate-200 hover:border-slate-300'
-        }">
-          <input type="checkbox" value="${ch.maCauHoi}" ${isChecked ? 'checked' : ''} onchange="window.uc02.toggleQuestion('${ch.maCauHoi}', this.checked)" class="mt-1 text-amber-600 rounded focus:ring-amber-500">
-          <div class="flex-1 text-xs">
-            <div class="flex items-center space-x-2 mb-1">
-              <span class="font-mono font-bold text-slate-800">${ch.maCauHoi}</span>
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-bold ${badgeClass}">${ch.doKho}</span>
+        <label class="editor-q-item ${isChecked ? 'is-selected' : ''}">
+          <input type="checkbox" value="${this.escapeHtml(ch.maCauHoi)}" ${isChecked ? 'checked' : ''} onchange="window.uc02.toggleQuestion('${ch.maCauHoi}', this.checked)" class="mt-1 w-4 h-4 accent-amber-700 rounded cursor-pointer shrink-0">
+          <div class="flex-1 min-w-0 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-slate-800">${this.escapeHtml(ch.maCauHoi)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeClass}">${this.escapeHtml(ch.doKho)}</span>
+              </div>
+              ${isChecked ? `
+                <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200/80 rounded-lg px-2 py-1" onclick="event.stopPropagation()">
+                  <span class="text-[11px] font-semibold text-amber-900">Điểm:</span>
+                  <input type="number" min="0.5" max="10" step="0.5" value="${this.diemCauHoi[ch.maCauHoi] ?? ''}" oninput="window.uc02.setQuestionScore('${ch.maCauHoi}', this.value)" class="w-16 px-1.5 py-0.5 text-xs font-mono font-bold text-center text-slate-900 bg-white border border-amber-300 rounded-md focus:outline-none focus:border-amber-600">
+                </div>
+              ` : ''}
             </div>
-            <p class="text-slate-600 leading-relaxed">${ch.noiDung}</p>
-            ${isChecked ? `<div class="flex items-center gap-2 mt-2 font-semibold text-slate-700">Điểm câu <input type="number" min="0.5" max="10" step="0.5" value="${this.diemCauHoi[ch.maCauHoi] ?? ''}" onchange="window.uc02.setQuestionScore('${ch.maCauHoi}',this.value)" class="w-20 p-1.5 border rounded-lg"> / 10</div>` : ''}
+            <p class="text-slate-600 leading-relaxed">${this.escapeHtml(ch.noiDung)}</p>
           </div>
         </label>
       `;
@@ -258,7 +349,11 @@ class UC02Controller {
         return;
       }
       this.cauHoiDaChon.add(maCauHoi);
-      if (this.diemCauHoi[maCauHoi] === undefined) this.diemCauHoi[maCauHoi] = 0.5;
+      if (this.diemCauHoi[maCauHoi] === undefined) {
+        const currentTotal = [...this.cauHoiDaChon].reduce((s, id) => s + (id === maCauHoi ? 0 : Number(this.diemCauHoi[id]) || 0), 0);
+        const remaining = Math.max(0.5, Math.round((10 - currentTotal) * 2) / 2);
+        this.diemCauHoi[maCauHoi] = Math.min(remaining, 2.5);
+      }
     } else {
       this.cauHoiDaChon.delete(maCauHoi);
       delete this.diemCauHoi[maCauHoi];
@@ -268,18 +363,74 @@ class UC02Controller {
 
   updateCountPill() {
     const pill = document.getElementById('modal-dt-count-pill');
-    if (!pill) return;
     const count = this.cauHoiDaChon.size;
-    pill.textContent = `Đã chọn: ${count}/5 câu`;
-
-    if (count >= 1 && count <= 5) {
-      pill.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-    } else {
-      pill.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+    if (pill) {
+      pill.textContent = `${count}/5 câu`;
+      if (count >= 1 && count <= 5) {
+        pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+      } else {
+        pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0';
+      }
     }
-    const total = [...this.cauHoiDaChon].reduce((sum,id)=>sum+(Number(this.diemCauHoi[id])||0),0);
-    const scoreEl=document.getElementById('modal-dt-score-summary');
-    if(scoreEl){scoreEl.textContent=`Tổng điểm đã phân bổ: ${total.toFixed(1)}/10`;scoreEl.className=`text-xs font-bold ${Math.abs(total-10)<1e-7?'text-emerald-700':'text-amber-700'}`;}
+
+    const total = [...this.cauHoiDaChon].reduce((sum, id) => sum + (Number(this.diemCauHoi[id]) || 0), 0);
+    const isPerfect = count > 0 && Math.abs(total - 10) < 1e-7;
+    const isOver = total > 10 + 1e-7;
+
+    const scoreEl = document.getElementById('modal-dt-score-summary');
+    if (scoreEl) {
+      scoreEl.textContent = `${total.toFixed(1)} / 10`;
+      scoreEl.className = `font-mono font-extrabold ${isPerfect ? 'text-emerald-600' : isOver ? 'text-rose-600' : 'text-amber-700'}`;
+    }
+
+    const fillEl = document.getElementById('dt-score-fill');
+    if (fillEl) {
+      fillEl.style.width = `${Math.min(100, Math.max(0, (total / 10) * 100))}%`;
+      fillEl.classList.toggle('is-perfect', isPerfect);
+      fillEl.classList.toggle('is-over', isOver);
+    }
+
+    const hintEl = document.getElementById('dt-score-hint');
+    if (hintEl) {
+      if (count === 0) {
+        hintEl.textContent = 'Chọn câu hỏi để bắt đầu';
+        hintEl.className = 'text-[11px] text-slate-500';
+      } else if (isPerfect) {
+        hintEl.textContent = 'Đủ 10,0 điểm — sẵn sàng lưu';
+        hintEl.className = 'text-[11px] font-semibold text-emerald-600';
+      } else if (isOver) {
+        hintEl.textContent = `Vượt quá ${(total - 10).toFixed(1)} điểm`;
+        hintEl.className = 'text-[11px] font-semibold text-rose-600';
+      } else {
+        hintEl.textContent = `Còn thiếu ${(10 - total).toFixed(1)} điểm`;
+        hintEl.className = 'text-[11px] text-amber-700';
+      }
+    }
+
+    const selectedEl = document.getElementById('dt-selected-list');
+    if (selectedEl) {
+      if (count === 0) {
+        selectedEl.innerHTML = '<p class="text-xs text-slate-400 italic py-3 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">Chưa chọn câu hỏi nào</p>';
+      } else {
+        selectedEl.innerHTML = [...this.cauHoiDaChon].map((id, idx) => {
+          const pts = Number(this.diemCauHoi[id]) || 0;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200/70">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] font-bold text-amber-800 bg-white w-5 h-5 rounded-md inline-grid place-items-center border border-amber-200 shrink-0">${idx + 1}</span>
+                <span class="font-mono font-bold text-slate-800 truncate">${this.escapeHtml(id)}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono font-bold text-amber-800">${pts.toFixed(1)}đ</span>
+                <button type="button" onclick="window.uc02.toggleQuestion('${id}', false)" class="text-slate-400 hover:text-rose-600 cursor-pointer" title="Bỏ chọn">
+                  <i class="fa-solid fa-xmark text-[11px]"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
   }
 
   setQuestionScore(id, value) { this.diemCauHoi[id] = Number(value); this.updateCountPill(); }

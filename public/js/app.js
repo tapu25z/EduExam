@@ -344,8 +344,10 @@ class AppController {
     if (tabName === 'dashboard') {
       this.taiDashboardStats();
     } else if (tabName === 'cauhoi') {
+      window.uc01?.showListView();
       window.uc01?.taiDanhSach();
     } else if (tabName === 'dethi') {
+      window.uc02?.showListView();
       window.uc02?.taiDanhSach();
     } else if (tabName === 'chamthi') {
       window.uc03?.khoiTao();

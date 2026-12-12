@@ -163,7 +163,7 @@
 
     </div>
     <div class="sidebar-bottom no-print">
-      <a href="/profile" aria-label="Cài đặt tài khoản" title="Cài đặt tài khoản"><i class="fa-solid fa-gear"></i></a>
+      <a href="/profile" aria-label="Cài đặt tài khoản"><i class="fa-solid fa-gear"></i><span>Cài đặt tài khoản</span></a>
     </div>
   </aside>
 
@@ -257,107 +257,359 @@
 
       <!-- ==================== TAB 1: NGÂN HÀNG CÂU HỎI ==================== -->
       <section id="view-cauhoi" data-roles="giangvien" class="tab-view hidden space-y-4 animate-fade-in">
-        
-        <!-- Action & Filter Bar -->
-        <div class="flex flex-col gap-4">
-          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <label class="relative block w-full sm:max-w-xs">
-              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input type="search" id="ch-filter-search" oninput="window.uc01.taiDanhSach()" placeholder="Tìm kiếm" aria-label="Tìm câu hỏi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
-            </label>
+        <!-- Trang danh sách câu hỏi -->
+        <div id="cauhoi-list-page" class="space-y-4">
+          <!-- Action & Filter Bar -->
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <label class="relative block w-full sm:max-w-xs">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="search" id="ch-filter-search" oninput="window.uc01.taiDanhSach()" placeholder="Tìm kiếm" aria-label="Tìm câu hỏi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+              </label>
 
-            <div class="flex flex-wrap items-center justify-end gap-2">
-            <select id="ch-filter-mon" onchange="window.uc01.taiDanhSach()" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
-              <option value="">Tất cả môn học</option>
-            </select>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+              <select id="ch-filter-mon" onchange="window.uc01.taiDanhSach()" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                <option value="">Tất cả môn học</option>
+              </select>
 
-            <select id="ch-filter-dokho" onchange="window.uc01.taiDanhSach()" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
-              <option value="">Tất cả độ khó</option>
-              <option value="Dễ">Dễ</option>
-              <option value="Trung Bình">Trung Bình</option>
-              <option value="Phức Tạp">Phức Tạp</option>
-              <option value="Khó">Khó</option>
-            </select>
-            <button onclick="window.uc01.openCreateModal()" class="dt-create-button text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-plus text-xs"></i>
-              <span>Thêm câu hỏi</span>
-            </button>
+              <select id="ch-filter-dokho" onchange="window.uc01.taiDanhSach()" class="py-2.5 px-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                <option value="">Tất cả độ khó</option>
+                <option value="Dễ">Dễ</option>
+                <option value="Trung Bình">Trung Bình</option>
+                <option value="Phức Tạp">Phức Tạp</option>
+                <option value="Khó">Khó</option>
+              </select>
+              <button onclick="window.uc01.openCreateModal()" class="dt-create-button text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>Thêm câu hỏi</span>
+              </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-sm font-bold text-slate-800">Tất cả</h3>
+              <span class="text-xs text-slate-400" id="ch-total-count">0 câu hỏi</span>
             </div>
           </div>
 
-          <div class="flex items-center justify-between px-1">
-            <h3 class="text-sm font-bold text-slate-800">Tất cả</h3>
-            <span class="text-xs text-slate-400" id="ch-total-count">0 câu hỏi</span>
+          <!-- Table View -->
+          <div id="ch-table-container" class="dt-table-shell overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="dt-table ch-table w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr>
+                    <th class="py-3.5 px-5">Câu hỏi</th>
+                    <th class="py-3.5 px-4 w-52">Môn học</th>
+                    <th class="py-3.5 px-4 w-36 text-center">Độ khó</th>
+                    <th class="py-3.5 px-4 w-44 text-center">Trạng thái</th>
+                    <th class="py-3.5 px-4 w-36 text-center">Ngày tạo</th>
+                    <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="ch-table-body" class="divide-y divide-slate-100">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <!-- Table View -->
-        <div id="ch-table-container" class="dt-table-shell overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="dt-table ch-table w-full text-left border-collapse text-xs">
-              <thead>
-                <tr>
-                  <th class="py-3.5 px-5">Câu hỏi</th>
-                  <th class="py-3.5 px-4 w-52">Môn học</th>
-                  <th class="py-3.5 px-4 w-36 text-center">Độ khó</th>
-                  <th class="py-3.5 px-4 w-44 text-center">Trạng thái</th>
-                  <th class="py-3.5 px-4 w-36 text-center">Ngày tạo</th>
-                  <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="ch-table-body" class="divide-y divide-slate-100">
-                <!-- Loaded dynamically -->
-              </tbody>
-            </table>
+        <!-- Trang riêng: Soạn / Chỉnh sửa câu hỏi -->
+        <div id="cauhoi-form-page" class="hidden editor-page animate-fade-in">
+          <div class="editor-header">
+            <div class="flex items-center gap-3.5">
+              <button type="button" onclick="window.uc01.closeModal()" class="editor-back-btn">
+                <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                <span>Quay lại</span>
+              </button>
+              <div class="editor-title-block">
+                <h2 id="modal-ch-title">Soạn câu hỏi mới</h2>
+              </div>
+            </div>
           </div>
-        </div>
 
+          <form id="form-cauhoi" onsubmit="window.uc01.submitForm(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <input type="hidden" id="modal-ch-mode" value="create">
+
+            <!-- Cột trái: Nội dung & Đáp án -->
+            <div class="lg:col-span-8 space-y-5">
+              <div class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge">1</span>
+                    <h3 class="editor-card-title">Nội dung câu hỏi</h3>
+                  </div>
+                  <span id="ch-noidung-count" class="text-[11px] font-medium text-slate-400 shrink-0">0 ký tự</span>
+                </div>
+                <div class="editor-card-body">
+                  <textarea id="modal-ch-noidung" required rows="7" oninput="window.uc01.updateCharCounts()" placeholder="Ví dụ: Trình bày khái niệm vòng đời phát triển phần mềm (SDLC) và nêu vai trò của từng giai đoạn..." class="editor-textarea"></textarea>
+                </div>
+              </div>
+
+              <div class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge">2</span>
+                    <h3 class="editor-card-title">Đáp án chuẩn</h3>
+                  </div>
+                  <span id="ch-dapan-count" class="text-[11px] font-medium text-slate-400 shrink-0">0 ký tự</span>
+                </div>
+                <div class="editor-card-body">
+                  <textarea id="modal-ch-dapan" required rows="6" oninput="window.uc01.updateCharCounts()" placeholder="Nhập đáp án đúng, các ý chính cần đạt và tiêu chí chấm điểm..." class="editor-textarea"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cột phải: Thiết lập & Hành động -->
+            <div class="lg:col-span-4 lg:sticky lg:top-6 space-y-5">
+              <div class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge"><i class="fa-solid fa-sliders text-[11px]"></i></span>
+                    <h3 class="editor-card-title">Phân loại câu hỏi</h3>
+                  </div>
+                </div>
+                <div class="editor-card-body space-y-4">
+                  <div>
+                    <label for="modal-ch-made" class="editor-label">Mã câu hỏi <span class="text-rose-500">*</span></label>
+                    <input type="text" id="modal-ch-made" required placeholder="VD: CH_SE104_07" class="editor-input font-mono">
+                  </div>
+
+                  <div>
+                    <label for="modal-ch-mon" class="editor-label">Môn học <span class="text-rose-500">*</span></label>
+                    <select id="modal-ch-mon" required class="editor-select">
+                      <!-- loaded dynamically -->
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="modal-ch-dokho" class="editor-label">Mức độ khó <span class="text-rose-500">*</span></label>
+                    <select id="modal-ch-dokho" required class="hidden" onchange="window.uc01.syncDifficultyPills()">
+                      <option value="Dễ">Dễ</option>
+                      <option value="Trung Bình" selected>Trung Bình</option>
+                      <option value="Phức Tạp">Phức Tạp</option>
+                      <option value="Khó">Khó</option>
+                    </select>
+                    <div class="editor-pill-group" id="ch-diff-pills">
+                      <button type="button" class="editor-diff-pill" data-diff="Dễ" onclick="window.uc01.setDifficulty('Dễ')"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Dễ</button>
+                      <button type="button" class="editor-diff-pill active" data-diff="Trung Bình" onclick="window.uc01.setDifficulty('Trung Bình')"><span class="w-2 h-2 rounded-full bg-blue-500"></span>Trung Bình</button>
+                      <button type="button" class="editor-diff-pill" data-diff="Phức Tạp" onclick="window.uc01.setDifficulty('Phức Tạp')"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Phức Tạp</button>
+                      <button type="button" class="editor-diff-pill" data-diff="Khó" onclick="window.uc01.setDifficulty('Khó')"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Khó</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="px-5 py-4 bg-slate-50/80 border-t border-slate-100 flex flex-col gap-2.5">
+                  <button type="submit" id="ch-submit-btn" class="editor-submit-btn w-full">
+                    <i class="fa-solid fa-check text-xs"></i>
+                    <span>Lưu câu hỏi</span>
+                  </button>
+                  <button type="button" onclick="window.uc01.closeModal()" class="editor-cancel-btn w-full">Hủy bỏ</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
       </section>
 
       <!-- ==================== TAB 2: QUẢN LÝ ĐỀ THI ==================== -->
       <section id="view-dethi" data-roles="giangvien" class="tab-view hidden space-y-4 animate-fade-in">
-        
-        <!-- Action & Filter Bar -->
-        <div class="flex flex-col gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <label class="relative block w-full sm:max-w-xs">
-              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="dt-search" type="search" oninput="window.uc02.setSearchTerm(this.value)" placeholder="Tìm kiếm" aria-label="Tìm đề thi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400 focus:outline-none">
-            </label>
+        <!-- Trang danh sách đề thi -->
+        <div id="dethi-list-page" class="space-y-4">
+          <!-- Action & Filter Bar -->
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <label class="relative block w-full sm:max-w-xs">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="dt-search" type="search" oninput="window.uc02.setSearchTerm(this.value)" placeholder="Tìm kiếm" aria-label="Tìm đề thi" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400 focus:outline-none">
+              </label>
 
-            <div class="flex items-center justify-end gap-2">
-              <button onclick="window.uc02.openCreateModal()" class="dt-create-button text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-plus text-xs"></i>
-                <span>Tạo đề thi</span>
-              </button>
+              <div class="flex items-center justify-end gap-2">
+                <button onclick="window.uc02.openCreateModal()" class="dt-create-button text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-plus text-xs"></i>
+                  <span>Tạo đề thi</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-sm font-bold text-slate-800">Tất cả</h3>
+              <span class="text-xs text-slate-400" id="dt-total-count">0 đề thi</span>
             </div>
           </div>
 
-          <div class="flex items-center justify-between px-1">
-            <h3 class="text-sm font-bold text-slate-800">Tất cả</h3>
-            <span class="text-xs text-slate-400" id="dt-total-count">0 đề thi</span>
+          <!-- Table View -->
+          <div id="dt-table-container" class="dt-table-shell overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="dt-table w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr>
+                    <th class="py-3.5 px-5">Tên đề thi</th>
+                    <th class="py-3.5 px-4 w-32 text-center">Học kỳ</th>
+                    <th class="py-3.5 px-4 w-32 text-center">Năm học</th>
+                    <th class="py-3.5 px-4 w-36 text-center">Ngày thi</th>
+                    <th class="py-3.5 px-4 w-36 text-center">Trạng thái</th>
+                    <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="dt-table-body" class="divide-y divide-slate-100">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <!-- Table View -->
-        <div id="dt-table-container" class="dt-table-shell overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="dt-table w-full text-left border-collapse text-xs">
-              <thead>
-                <tr>
-                  <th class="py-3.5 px-5">Tên đề thi</th>
-                  <th class="py-3.5 px-4 w-32 text-center">Học kỳ</th>
-                  <th class="py-3.5 px-4 w-32 text-center">Năm học</th>
-                  <th class="py-3.5 px-4 w-36 text-center">Ngày thi</th>
-                  <th class="py-3.5 px-4 w-36 text-center">Trạng thái</th>
-                  <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="dt-table-body" class="divide-y divide-slate-100">
-                <!-- Loaded dynamically -->
-              </tbody>
-            </table>
+        <!-- Trang riêng: Tạo / Chỉnh sửa đề thi -->
+        <div id="dethi-form-page" class="hidden editor-page animate-fade-in">
+          <div class="editor-header">
+            <div class="flex items-center gap-3.5">
+              <button type="button" onclick="window.uc02.closeModal()" class="editor-back-btn">
+                <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                <span>Quay lại</span>
+              </button>
+              <div class="editor-title-block">
+                <h2 id="modal-dt-title">Tạo đề thi mới</h2>
+              </div>
+            </div>
           </div>
+
+          <form id="form-dethi" onsubmit="window.uc02.submitForm(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <input type="hidden" id="modal-dt-mode" value="create">
+
+            <!-- Cột trái: Thông tin & Chọn câu hỏi -->
+            <div class="lg:col-span-8 space-y-5">
+              <!-- Card 1: Thông tin đề thi -->
+              <div class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge">1</span>
+                    <h3 class="editor-card-title">Thông tin chung & Lịch thi</h3>
+                  </div>
+                </div>
+                <div class="editor-card-body space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label for="modal-dt-made" class="editor-label">Mã đề thi <span class="text-rose-500">*</span></label>
+                      <input type="text" id="modal-dt-made" required placeholder="VD: SE104_K1_2025" class="editor-input font-mono">
+                    </div>
+
+                    <div>
+                      <label for="modal-dt-mon" class="editor-label">Môn thi <span class="text-rose-500">*</span></label>
+                      <select id="modal-dt-mon" required onchange="window.uc02.onMonChange()" class="editor-select">
+                        <!-- loaded dynamically -->
+                      </select>
+                    </div>
+
+                    <div>
+                      <label for="modal-dt-lop" class="editor-label">Lớp làm đề <span class="text-rose-500">*</span></label>
+                      <select id="modal-dt-lop" required class="editor-select">
+                        <option value="">-- Chọn lớp --</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-1">
+                    <div>
+                      <label for="modal-dt-hocky" class="editor-label">Học kỳ <span class="text-rose-500">*</span></label>
+                      <select id="modal-dt-hocky" required class="editor-select">
+                        <option value="Học kỳ 1">Học kỳ 1</option>
+                        <option value="Học kỳ 2">Học kỳ 2</option>
+                        <option value="Học kỳ Hè">Học kỳ Hè</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label for="modal-dt-namhoc" class="editor-label">Năm học <span class="text-rose-500">*</span></label>
+                      <input type="text" id="modal-dt-namhoc" required value="2024-2025" class="editor-input">
+                    </div>
+
+                    <div>
+                      <label for="modal-dt-ngaythi" class="editor-label">Ngày thi <span class="text-rose-500">*</span></label>
+                      <input type="date" id="modal-dt-ngaythi" required class="editor-input">
+                    </div>
+
+                    <div>
+                      <label for="modal-dt-thoiluong" class="editor-label">Thời lượng (phút) <span class="text-rose-500">*</span></label>
+                      <input type="number" id="modal-dt-thoiluong" required min="30" max="180" value="90" class="editor-input font-mono font-bold">
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1 text-[11px] text-slate-500">
+                    <span class="text-slate-400">Thời lượng nhanh:</span>
+                    <button type="button" class="editor-preset-chip" onclick="window.uc02.setDurationPreset(45)">45p</button>
+                    <button type="button" class="editor-preset-chip" onclick="window.uc02.setDurationPreset(60)">60p</button>
+                    <button type="button" class="editor-preset-chip" onclick="window.uc02.setDurationPreset(90)">90p</button>
+                    <button type="button" class="editor-preset-chip" onclick="window.uc02.setDurationPreset(120)">120p</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 2: Chọn câu hỏi -->
+              <div class="editor-card">
+                <div class="editor-card-head flex-wrap">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge">2</span>
+                    <h3 class="editor-card-title">Ngân hàng câu hỏi</h3>
+                  </div>
+                  <div class="relative w-full sm:w-56">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                    <input type="search" id="dt-q-search" oninput="window.uc02.setPickerSearch(this.value)" placeholder="Lọc câu hỏi..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:border-amber-500 focus:outline-none">
+                  </div>
+                </div>
+                <div class="editor-card-body">
+                  <div id="modal-dt-questions-list" class="max-h-[420px] overflow-y-auto space-y-2.5 pr-1">
+                    <div class="text-xs text-slate-400 py-6 text-center">Đang tải câu hỏi...</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cột phải: Tóm tắt cấu trúc đề & Hành động -->
+            <div class="lg:col-span-4 lg:sticky lg:top-6 space-y-5">
+              <div class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge"><i class="fa-solid fa-list-check text-[11px]"></i></span>
+                    <h3 class="editor-card-title">Cấu trúc đề thi</h3>
+                  </div>
+                  <span id="modal-dt-count-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0/5 câu</span>
+                </div>
+
+                <div class="editor-card-body space-y-4">
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-semibold text-slate-600">Tổng điểm phân bổ</span>
+                      <span id="modal-dt-score-summary" class="font-mono font-extrabold text-amber-700">0.0 / 10</span>
+                    </div>
+                    <div class="editor-score-track">
+                      <div id="dt-score-fill" class="editor-score-fill" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between pt-0.5">
+                      <span id="dt-score-hint" class="text-[11px] text-slate-500">Chọn câu hỏi để bắt đầu</span>
+                      <button type="button" onclick="window.uc02.autoDistributeScores()" class="text-[11px] font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Chia đều 10đ
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="border-t border-slate-100 pt-3">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Câu hỏi đã chọn</p>
+                    <div id="dt-selected-list" class="space-y-1.5 text-xs text-slate-500">
+                      <p class="text-xs text-slate-400 italic py-2 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">Chưa chọn câu hỏi nào</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="px-5 py-4 bg-slate-50/80 border-t border-slate-100 flex flex-col gap-2.5">
+                  <button type="submit" id="dt-submit-btn" class="editor-submit-btn w-full">
+                    <i class="fa-solid fa-check text-xs"></i>
+                    <span>Tạo đề thi</span>
+                  </button>
+                  <button type="button" onclick="window.uc02.closeModal()" class="editor-cancel-btn w-full">Hủy bỏ</button>
+                </div>
+              </div>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -598,16 +850,100 @@
 
       <!-- ==================== TAB: LỚP HỌC & SINH VIÊN ==================== -->
       <section id="view-lophoc" data-roles="quanly,giangvien" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900" id="lophoc-title">Quản lý lớp học</h2>
-            <p class="text-xs text-slate-500 mt-1" id="lophoc-subtitle">Quản lý lớp, danh sách sinh viên và phân công nhiều giảng viên phụ trách.</p>
+        <!-- Trang danh sách lớp học -->
+        <div id="lophoc-list-page" class="space-y-5">
+          <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900" id="lophoc-title">Quản lý lớp học</h2>
+              <p class="text-xs text-slate-500 mt-1" id="lophoc-subtitle">Quản lý lớp, danh sách sinh viên và phân công nhiều giảng viên phụ trách.</p>
+            </div>
+            <button data-roles="quanly" onclick="window.uc07.openCreate()" class="hidden liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
+              <i class="fa-solid fa-plus mr-1"></i>Tạo lớp
+            </button>
           </div>
-          <button data-roles="quanly" onclick="window.uc07.openCreate()" class="hidden liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
-            <i class="fa-solid fa-plus mr-1"></i>Tạo lớp
-          </button>
+          <div id="class-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
         </div>
-        <div id="class-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+        <!-- Trang riêng: Tạo / Cập nhật lớp học & Phân công giảng viên -->
+        <div id="lophoc-form-page" class="hidden editor-page animate-fade-in">
+          <div class="editor-header">
+            <div class="flex items-center gap-3.5">
+              <button type="button" onclick="window.uc07.closeClass()" class="editor-back-btn">
+                <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                <span>Quay lại</span>
+              </button>
+              <div class="editor-title-block">
+                <h2 id="class-modal-title">Tạo lớp học mới</h2>
+              </div>
+            </div>
+          </div>
+
+          <form onsubmit="window.uc07.saveClass(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <input id="class-mode" type="hidden" value="create">
+
+            <!-- Cột trái: Thông tin lớp & Danh sách sinh viên -->
+            <div class="lg:col-span-7 space-y-5">
+              <div class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge">1</span>
+                    <h3 class="editor-card-title">Thông tin lớp học</h3>
+                  </div>
+                </div>
+                <div class="editor-card-body">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="class-code" class="editor-label">Mã lớp <span class="text-rose-500">*</span></label>
+                      <input id="class-code" required placeholder="VD: SE104.R13" class="editor-input font-mono">
+                    </div>
+                    <div>
+                      <label for="class-name" class="editor-label">Tên lớp <span class="text-rose-500">*</span></label>
+                      <input id="class-name" required placeholder="VD: Nhập môn CNPM - R13" class="editor-input">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="class-students-input" class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge">2</span>
+                    <h3 class="editor-card-title">Danh sách sinh viên</h3>
+                  </div>
+                  <span id="class-students-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0 sinh viên</span>
+                </div>
+                <div class="editor-card-body">
+                  <textarea id="class-students" rows="8" oninput="window.uc07.updateStudentCount()" class="editor-textarea font-mono text-xs" placeholder="24520001 | Nguyễn Văn A&#10;24520002 | Trần Thị B&#10;24520003 | Lê Văn C"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cột phải: Phân công giảng viên & Hành động -->
+            <div class="lg:col-span-5 lg:sticky lg:top-6 space-y-5">
+              <div id="class-lecturer-wrap" class="editor-card">
+                <div class="editor-card-head">
+                  <div class="editor-card-head-left">
+                    <span class="editor-step-badge"><i class="fa-solid fa-user-tie text-[11px]"></i></span>
+                    <h3 class="editor-card-title">Giảng viên phụ trách</h3>
+                  </div>
+                  <span id="class-lecturers-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">Đã chọn: 0</span>
+                </div>
+                <div class="editor-card-body">
+                  <div id="class-lecturers-list" class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                    <!-- Checkboxes rendered by uc07_lopHoc.js -->
+                  </div>
+                </div>
+                <div class="px-5 py-4 bg-slate-50/80 border-t border-slate-100 flex flex-col gap-2.5">
+                  <button type="submit" id="class-submit-btn" class="editor-submit-btn w-full">
+                    <i class="fa-solid fa-check text-xs"></i>
+                    <span>Tạo lớp học</span>
+                  </button>
+                  <button type="button" onclick="window.uc07.closeClass()" class="editor-cancel-btn w-full">Hủy bỏ</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
       </section>
 
       <!-- ==================== TAB: GIẢNG VIÊN & TỔ CHỨC (QUẢN LÝ) ==================== -->
@@ -902,148 +1238,6 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: THÊM CÂU HỎI ==================== -->
-  <div id="modal-cauhoi" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-md hidden flex items-center justify-center p-4">
-    <div class="glass-modal max-w-lg w-full overflow-hidden animate-fade-in">
-      <div class="px-6 py-4 bg-slate-100/70 border-b border-slate-200/80 flex items-center justify-between">
-        <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm" id="modal-ch-title">Soạn câu hỏi mới</h3>
-        <button onclick="window.uc01.closeModal()" class="text-slate-400 hover:text-slate-600 text-sm">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <form id="form-cauhoi" onsubmit="window.uc01.submitForm(event)" class="p-6 space-y-4">
-        <input type="hidden" id="modal-ch-mode" value="create">
-        
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Mã câu hỏi (Tự động hoặc tự nhập)</label>
-          <input type="text" id="modal-ch-made" placeholder="Ví dụ: CH_SE104_07" class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-mono">
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Môn học <span class="text-red-500">*</span></label>
-            <select id="modal-ch-mon" required class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-              <!-- loaded dynamically -->
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Độ khó <span class="text-red-500">*</span></label>
-            <select id="modal-ch-dokho" required class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-              <option value="Dễ">Dễ</option>
-              <option value="Trung Bình" selected>Trung Bình</option>
-              <option value="Phức Tạp">Phức Tạp</option>
-              <option value="Khó">Khó</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nội dung câu hỏi <span class="text-red-500">*</span></label>
-          <textarea id="modal-ch-noidung" required rows="4" placeholder="Nhập nội dung câu hỏi..." class="w-full p-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"></textarea>
-        </div>
-
-        <div><label class="block text-xs font-bold text-slate-700 mb-1">Đáp án đúng <span class="text-red-500">*</span></label><textarea id="modal-ch-dapan" required rows="3" placeholder="Nhập đáp án chuẩn" class="w-full p-3 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"></textarea></div>
-
-        <div class="pt-3 border-t border-slate-100 flex items-center justify-end space-x-2">
-          <button type="button" onclick="window.uc01.closeModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy bỏ</button>
-          <button type="submit" class="px-5 py-2 text-xs font-bold text-white liquid-btn-primary rounded-xl shadow-xs transition">Lưu câu hỏi</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: TẠO ĐỀ THI ==================== -->
-  <div id="modal-dethi" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-md hidden flex items-center justify-center p-4">
-    <div class="glass-modal max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
-      <div class="px-6 py-4 bg-slate-100/70 border-b border-slate-200/80 flex items-center justify-between">
-        <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm" id="modal-dt-title">Tạo đề thi mới</h3>
-        <button onclick="window.uc02.closeModal()" class="text-slate-400 hover:text-slate-600 text-sm">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <form id="form-dethi" onsubmit="window.uc02.submitForm(event)" class="p-6 space-y-4 overflow-y-auto flex-1">
-        <input type="hidden" id="modal-dt-mode" value="create">
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Mã đề thi <span class="text-red-500">*</span></label>
-            <input type="text" id="modal-dt-made" required placeholder="Ví dụ: SE104_K1_2025" class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-mono">
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Môn thi <span class="text-red-500">*</span></label>
-            <select id="modal-dt-mon" required onchange="window.uc02.onMonChange()" class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-              <!-- loaded dynamically -->
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Lớp làm đề <span class="text-red-500">*</span></label>
-            <select id="modal-dt-lop" required class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-              <option value="">-- Chọn lớp --</option>
-            </select>
-            <p class="mt-1 text-[10px] text-slate-400">Chỉ lớp được chọn mới có thể làm và được chấm đề này.</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Học kỳ <span class="text-red-500">*</span></label>
-            <select id="modal-dt-hocky" required class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-              <option value="Học kỳ 1">Học kỳ 1</option>
-              <option value="Học kỳ 2">Học kỳ 2</option>
-              <option value="Học kỳ Hè">Học kỳ Hè</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Năm học <span class="text-red-500">*</span></label>
-            <input type="text" id="modal-dt-namhoc" required value="2024-2025" class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Ngày thi <span class="text-red-500">*</span></label>
-            <input type="date" id="modal-dt-ngaythi" required class="w-full p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">
-            Thời lượng thi (30 đến 180 phút) <span class="text-red-500">*</span>
-          </label>
-          <div class="flex items-center space-x-2">
-            <input type="number" id="modal-dt-thoiluong" required min="30" max="180" value="90" class="w-28 p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-bold font-mono">
-            <span class="text-xs text-slate-500">phút</span>
-          </div>
-        </div>
-
-        <!-- Question Picker Box -->
-        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-extrabold text-slate-800">
-              Chọn câu hỏi cho đề thi (tối đa 5 câu) <span class="text-red-500">*</span>
-            </label>
-            <span id="modal-dt-count-pill" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">
-              Đã chọn: 0/5 câu
-            </span>
-          </div>
-
-          <div id="modal-dt-questions-list" class="max-h-52 overflow-y-auto space-y-2 pr-1">
-            <div class="text-xs text-slate-400 py-3 text-center">Đang tải câu hỏi...</div>
-          </div>
-          <div id="modal-dt-score-summary" class="text-xs font-bold text-amber-700">Tổng điểm đã phân bổ: 0/10</div>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 flex items-center justify-end space-x-2">
-          <button type="button" onclick="window.uc02.closeModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy bỏ</button>
-          <button type="submit" class="px-5 py-2 text-xs font-bold text-white liquid-btn-primary rounded-xl shadow-xs transition">Lưu đề thi</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- ==================== MODAL: XEM ĐỀ THI IN ==================== -->
   <div id="modal-preview-dethi" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-md hidden flex items-center justify-center p-4">
     <div class="glass-modal max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
@@ -1069,39 +1263,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: XÁC NHẬN XÓA ==================== -->
-  <!-- ==================== MODAL: LỚP HỌC & PHÂN CÔNG NHIỀU GIẢNG VIÊN ==================== -->
-  <div id="modal-class" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <form onsubmit="window.uc07.saveClass(event)" class="glass-modal bg-white w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 bg-slate-100/70 border-b border-slate-200/80 flex justify-between items-center">
-        <h3 class="font-bold text-slate-800 text-sm" id="class-modal-title">Tạo lớp học</h3>
-        <button type="button" onclick="window.uc07.closeClass()" class="text-slate-400 hover:text-slate-700">✕</button>
-      </div>
-      <div class="p-6 space-y-4 overflow-y-auto flex-1">
-        <input id="class-mode" type="hidden" value="create">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label class="block text-xs font-bold text-slate-700">Mã lớp<input id="class-code" required placeholder="VD: SE104.R13" class="mt-1 w-full p-2.5 border rounded-xl font-mono"></label>
-          <label class="block text-xs font-bold text-slate-700">Tên lớp<input id="class-name" required placeholder="VD: Nhập môn CNPM - R13" class="mt-1 w-full p-2.5 border rounded-xl"></label>
-        </div>
-
-        <div id="class-lecturer-wrap" class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-800">Giảng viên phụ trách (chọn 1 hoặc nhiều)</span>
-            <span id="class-lecturers-count" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Đã chọn: 0</span>
-          </div>
-          <div id="class-lecturers-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-            <!-- Checkboxes rendered by uc07_lopHoc.js -->
-          </div>
-        </div>
-
-        <label id="class-students-input" class="block text-xs font-bold text-slate-700">Danh sách sinh viên (mỗi dòng: MSSV | Họ tên)<textarea id="class-students" rows="4" class="mt-1 w-full p-2.5 border rounded-xl" placeholder="24520001 | Nguyễn Văn A"></textarea></label>
-      </div>
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
-        <button type="button" onclick="window.uc07.closeClass()" class="px-4 py-2 text-xs bg-slate-100 rounded-xl">Hủy</button>
-        <button class="px-4 py-2 text-xs liquid-btn-primary text-white rounded-xl font-bold">Lưu lớp</button>
-      </div>
-    </form>
-  </div>
+  <!-- ==================== MODAL: SINH VIÊN LỚP HỌC ==================== -->
 
   <div id="modal-students" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
     <div class="glass-modal bg-white w-full max-w-2xl p-6 space-y-4">
