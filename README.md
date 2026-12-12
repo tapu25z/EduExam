@@ -18,17 +18,17 @@ Hệ thống được thiết kế theo mô hình kiến trúc 3 lớp (3-tier a
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="public/assets/team/bui-huynh-tay.svg" width="112" height="112" alt="Bùi Huỳnh Tây"><br><strong>Bùi Huỳnh Tây</strong><br><sub>Thành viên nhóm 30</sub></td>
-    <td align="center" width="33%"><img src="public/assets/team/pham-ngoc-phu-thinh.svg" width="112" height="112" alt="Phạm Ngọc Phú Thịnh"><br><strong>Phạm Ngọc Phú Thịnh</strong><br><sub>Thành viên nhóm 30</sub></td>
-    <td align="center" width="33%"><img src="public/assets/team/le-quang-huy.svg" width="112" height="112" alt="Lê Quang Huy"><br><strong>Lê Quang Huy</strong><br><sub>Thành viên nhóm 30</sub></td>
+    <td align="center" width="33%"><a href="https://github.com/tapu25z"><img src="https://avatars.githubusercontent.com/u/214850928?v=4" width="112" height="112" alt="GitHub avatar của Bùi Huỳnh Tây"></a><br><strong>Bùi Huỳnh Tây</strong><br><a href="https://github.com/tapu25z"><code>@tapu25z</code></a><br><sub>Thành viên nhóm 30</sub></td>
+    <td align="center" width="33%"><a href="https://github.com/PhamThinh-Zoro"><img src="https://avatars.githubusercontent.com/u/218640229?v=4" width="112" height="112" alt="GitHub avatar của Phạm Ngọc Phú Thịnh"></a><br><strong>Phạm Ngọc Phú Thịnh</strong><br><a href="https://github.com/PhamThinh-Zoro"><code>@PhamThinh-Zoro</code></a><br><sub>Thành viên nhóm 30</sub></td>
+    <td align="center" width="33%"><a href="https://github.com/lqhuyyyy"><img src="https://avatars.githubusercontent.com/u/192407737?v=4" width="112" height="112" alt="GitHub avatar của Lê Quang Huy"></a><br><strong>Lê Quang Huy</strong><br><a href="https://github.com/lqhuyyyy"><code>@lqhuyyyy</code></a><br><sub>Thành viên nhóm 30</sub></td>
   </tr>
 </table>
 
-| Thành viên | MSSV | Vai trò | Trường |
+| Thành viên | MSSV | GitHub | Trường |
 | :--- | :---: | :--- | :--- |
-| **Bùi Huỳnh Tây** | 24521589 | Thành viên nhóm 30 | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
-| **Phạm Ngọc Phú Thịnh** | 24521703 | Thành viên nhóm 30 | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
-| **Lê Quang Huy** | 24520669 | Thành viên nhóm 30 | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
+| **Bùi Huỳnh Tây** | 24521589 | [@tapu25z](https://github.com/tapu25z) | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
+| **Phạm Ngọc Phú Thịnh** | 24521703 | [@PhamThinh-Zoro](https://github.com/PhamThinh-Zoro) | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
+| **Lê Quang Huy** | 24520669 | [@lqhuyyyy](https://github.com/lqhuyyyy) | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
 
 ## 3. Công nghệ sử dụng
 
