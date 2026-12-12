@@ -105,15 +105,19 @@ class UC07Controller {
     container.innerHTML = list
       .map((g) => {
         const checked = this.selectedLecturers.has(Number(g.accountId));
+        const parts = (g.hoTen || 'GV').trim().split(/\s+/);
+        const initials = parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
         return `
-        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition cursor-pointer ${
-          checked ? 'bg-amber-50/80 border-amber-300' : 'bg-white border-slate-200 hover:border-slate-300'
-        }">
-          <span class="flex items-center gap-2.5 text-xs">
-            <input type="checkbox" value="${g.accountId}" ${checked ? 'checked' : ''} onchange="window.uc07.toggleLecturer(${g.accountId}, this.checked)" class="rounded">
-            <span class="font-bold text-slate-800">${this.escape(g.hoTen)}</span>
-          </span>
-          <span class="font-mono text-[11px] text-slate-400">${this.escape(g.tenDangNhap)}</span>
+        <label class="editor-lecturer-card ${checked ? 'is-selected' : ''}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <input type="checkbox" value="${g.accountId}" ${checked ? 'checked' : ''} onchange="window.uc07.toggleLecturer(${g.accountId}, this.checked)" class="w-4 h-4 accent-amber-700 rounded cursor-pointer shrink-0">
+            <span class="editor-lecturer-avatar">${this.escape(initials)}</span>
+            <div class="min-w-0">
+              <span class="block text-xs font-bold text-slate-800 truncate">${this.escape(g.hoTen)}</span>
+              <span class="block font-mono text-[11px] text-slate-400 truncate">@${this.escape(g.tenDangNhap)}</span>
+            </div>
+          </div>
+          ${checked ? '<i class="fa-solid fa-circle-check text-amber-600 text-sm shrink-0"></i>' : ''}
         </label>`;
       })
       .join('');
@@ -161,9 +165,9 @@ class UC07Controller {
     this.selectedLecturers = new Set();
     document.getElementById('class-modal-title').textContent = 'Tạo lớp học mới';
     const sub = document.getElementById('class-form-subtitle');
-    if (sub) sub.textContent = 'Điền thông tin lớp, chọn giảng viên phụ trách và nhập danh sách sinh viên ban đầu (nếu có).';
-    const btn = document.getElementById('class-submit-btn');
-    if (btn) btn.textContent = 'Tạo lớp học';
+    if (sub) sub.textContent = 'Thiết lập thông tin lớp học, phân công giảng viên phụ trách và nhập danh sách sinh viên.';
+    const btnSpan = document.querySelector('#class-submit-btn span');
+    if (btnSpan) btnSpan.textContent = 'Tạo lớp học';
     document.getElementById('class-mode').value = 'create';
     document.getElementById('class-code').readOnly = false;
     document.getElementById('class-code').value = '';
@@ -189,8 +193,8 @@ class UC07Controller {
     document.getElementById('class-modal-title').textContent = `Cập nhật lớp ${l.maLop}`;
     const sub = document.getElementById('class-form-subtitle');
     if (sub) sub.textContent = 'Chỉnh sửa tên lớp và danh sách giảng viên phụ trách.';
-    const btn = document.getElementById('class-submit-btn');
-    if (btn) btn.textContent = 'Lưu thay đổi';
+    const btnSpan = document.querySelector('#class-submit-btn span');
+    if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
     document.getElementById('class-mode').value = 'edit';
     document.getElementById('class-code').value = l.maLop;
     document.getElementById('class-code').readOnly = true;
