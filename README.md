@@ -2,11 +2,7 @@
 
 Ứng dụng web hỗ trợ giảng viên và đơn vị đào tạo tổ chức, theo dõi hoạt động khảo thí trên một hệ thống.
 
-Đồ án môn học Nhập môn Công nghệ Phần mềm<br>
-Trường Đại học Công nghệ Thông tin – ĐHQG-HCM<br>
-Giảng viên hướng dẫn: **TS. Nguyễn Thị Thu Hương**
-
-### Công nghệ sử dụng
+Đồ án môn học Nhập môn Công nghệ Phần mềm<br> | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM<br> | Giảng viên hướng dẫn: **TS. Nguyễn Thị Thu Hương**
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
@@ -25,9 +21,9 @@ EduExam giúp giảng viên quản lý ngân hàng câu hỏi, biên soạn đ�
 
 Ứng dụng được tổ chức theo tài khoản và vai trò. Giảng viên thực hiện công việc chuyên môn; quản lý tổ chức có thể quản lý môn học, lớp học và phân công giảng viên; quản trị viên quản lý các tổ chức và tài khoản trên hệ thống.
 
-<h2 align="center">Nhóm thực hiện</h2>
+<h2>Nhóm thực hiện</h2>
 
-<p align="center"><strong>Lớp:</strong> SE104.R13 &nbsp;·&nbsp; <strong>Nhóm:</strong> 30</p>
+<p><strong>Lớp:</strong> SE104.R13 &nbsp;·&nbsp; <strong>Nhóm:</strong> 30</p>
 
 | <a href="https://github.com/tapu25z"><img src="https://avatars.githubusercontent.com/u/214850928?v=4" width="112" height="112" alt="GitHub avatar của Bùi Huỳnh Tây"></a><br><strong>Bùi Huỳnh<br>Tây</strong><br><a href="https://github.com/tapu25z">@tapu25z</a> | <a href="https://github.com/PhamThinh-Zoro"><img src="https://avatars.githubusercontent.com/u/218640229?v=4" width="112" height="112" alt="GitHub avatar của Phạm Ngọc Phú Thịnh"></a><br><strong>Phạm Ngọc<br>Phú Thịnh</strong><br><a href="https://github.com/PhamThinh-Zoro">@PhamThinh-Zoro</a> | <a href="https://github.com/lqhuyyyy"><img src="https://avatars.githubusercontent.com/u/192407737?v=4" width="112" height="112" alt="GitHub avatar của Lê Quang Huy"></a><br><strong>Lê Quang<br>Huy</strong><br><a href="https://github.com/lqhuyyyy">@lqhuyyyy</a> |
 | :---: | :---: | :---: |
