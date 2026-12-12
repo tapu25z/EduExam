@@ -7,6 +7,40 @@ class UC08Controller {
     this.members = [];
     this.adminOrgs = [];
     this.selectedRole = '';
+    this.memberSearch = '';
+    this.memberStatusFilter = '';
+    this.memberSort = { key: null, dir: 'asc' };
+  }
+
+  setMemberSearch(value) {
+    this.memberSearch = value.trim().toLocaleLowerCase('vi');
+    this.renderMembers();
+  }
+
+  setMemberStatusFilter(value) {
+    this.memberStatusFilter = value || '';
+    this.renderMembers();
+  }
+
+  toggleMemberSort(key) {
+    if (this.memberSort.key === key) {
+      this.memberSort.dir = this.memberSort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.memberSort.key = key;
+      this.memberSort.dir = 'asc';
+    }
+    this.renderMembers();
+  }
+
+  updateMemberSortHeaders() {
+    document.querySelectorAll('[data-mem-sort]').forEach((btn) => {
+      const isCurrent = btn.dataset.memSort === this.memberSort.key;
+      btn.classList.toggle('is-active', isCurrent);
+      const icon = btn.querySelector('.th-sort-icon');
+      if (icon) {
+        icon.className = `fa-solid ${isCurrent ? (this.memberSort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} th-sort-icon`;
+      }
+    });
   }
 
   escape(text = '') {
@@ -367,6 +401,7 @@ class UC08Controller {
   }
 
   renderMembers() {
+    this.updateMemberSortHeaders();
     const tbody = document.getElementById('member-list');
     const summary = document.getElementById('member-summary-text');
     if (!tbody) return;
@@ -374,11 +409,39 @@ class UC08Controller {
     const pendingCount = this.members.filter((m) => m.trangThai === 'pending').length;
     const approvedCount = this.members.filter((m) => m.trangThai === 'approved').length;
     if (summary) {
-      summary.textContent = `${approvedCount} giảng viên đang hoạt động • ${pendingCount} yêu cầu chờ duyệt`;
+      summary.textContent = `${approvedCount} giảng viên hoạt động · ${pendingCount} chờ duyệt`;
     }
 
-    if (!this.members.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Chưa có giảng viên nào gửi yêu cầu tham gia tổ chức.</td></tr>';
+    let list = this.members.filter((m) => {
+      if (this.memberStatusFilter && m.trangThai !== this.memberStatusFilter) return false;
+      if (this.memberSearch) {
+        return `${m.hoTen} ${m.tenDangNhap}`.toLocaleLowerCase('vi').includes(this.memberSearch);
+      }
+      return true;
+    });
+
+    const { key, dir } = this.memberSort;
+    if (key) {
+      const factor = dir === 'asc' ? 1 : -1;
+      const statusOrder = { pending: 0, approved: 1, rejected: 2 };
+      list = [...list].sort((a, b) => {
+        let cmp = 0;
+        if (key === 'soLopPhuTrach' || key === 'soDeThi') {
+          cmp = Number(a[key] || 0) - Number(b[key] || 0);
+        } else if (key === 'trangThai') {
+          cmp = (statusOrder[a.trangThai] ?? 9) - (statusOrder[b.trangThai] ?? 9);
+        } else {
+          cmp = String(a[key] || '').localeCompare(String(b[key] || ''), 'vi', { numeric: true, sensitivity: 'base' });
+        }
+        return cmp * factor;
+      });
+    }
+
+    if (!list.length) {
+      const msg = this.members.length
+        ? 'Không tìm thấy giảng viên phù hợp.'
+        : 'Chưa có giảng viên nào gửi yêu cầu tham gia tổ chức.';
+      tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">${msg}</td></tr>`;
       return;
     }
 
@@ -388,24 +451,24 @@ class UC08Controller {
       rejected: '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Từ chối</span>'
     };
 
-    tbody.innerHTML = this.members
+    tbody.innerHTML = list
       .map(
         (m) => `
-      <tr class="hover:bg-slate-50/70 transition">
-        <td class="p-3 font-bold text-slate-800">${this.escape(m.hoTen)}</td>
-        <td class="p-3 font-mono text-slate-600">${this.escape(m.tenDangNhap)}</td>
-        <td class="p-3 text-center font-mono">${m.soLopPhuTrach || 0}</td>
-        <td class="p-3 text-center font-mono">${m.soDeThi || 0}</td>
-        <td class="p-3 text-center">${badgeMap[m.trangThai] || m.trangThai}</td>
-        <td class="p-3 text-center">
+      <tr class="dt-table-row">
+        <td class="py-3 px-4 font-bold text-slate-800">${this.escape(m.hoTen)}</td>
+        <td class="py-3 px-4 font-mono text-slate-600">${this.escape(m.tenDangNhap)}</td>
+        <td class="py-3 px-4 text-center font-mono">${m.soLopPhuTrach || 0}</td>
+        <td class="py-3 px-4 text-center font-mono">${m.soDeThi || 0}</td>
+        <td class="py-3 px-4 text-center">${badgeMap[m.trangThai] || m.trangThai}</td>
+        <td class="py-3 px-4 text-center">
           <div class="flex items-center justify-center gap-2">
             ${
               m.trangThai === 'pending'
-                ? `<button onclick="window.uc08.reviewMember(${m.accountId}, 'approved')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border border-emerald-200">Chấp nhận</button>
-                   <button onclick="window.uc08.reviewMember(${m.accountId}, 'rejected')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200">Từ chối</button>`
+                ? `<button onclick="window.uc08.reviewMember(${m.accountId}, 'approved')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border border-emerald-200 cursor-pointer">Chấp nhận</button>
+                   <button onclick="window.uc08.reviewMember(${m.accountId}, 'rejected')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200 cursor-pointer">Từ chối</button>`
                 : m.trangThai === 'approved'
-                  ? `<button onclick="window.uc08.removeMember(${m.accountId}, '${this.escape(m.hoTen)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200">Gỡ khỏi tổ chức</button>`
-                  : `<button onclick="window.uc08.reviewMember(${m.accountId}, 'approved')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold border border-amber-200">Duyệt lại</button>`
+                  ? `<button onclick="window.uc08.removeMember(${m.accountId}, '${this.escape(m.hoTen)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200 cursor-pointer">Gỡ khỏi tổ chức</button>`
+                  : `<button onclick="window.uc08.reviewMember(${m.accountId}, 'approved')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold border border-amber-200 cursor-pointer">Duyệt lại</button>`
             }
           </div>
         </td>

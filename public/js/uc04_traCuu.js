@@ -6,6 +6,43 @@ class UC04Controller {
   constructor() {
     this.ketQua = [];
     this.activeScoresExam = null;
+    this.currentPreviewExam = null;
+    this.previewZoomMode = 'fit';
+    this.sort = { key: null, dir: 'asc' };
+    this._onPreviewResize = () => this.applyPreviewA4Scale();
+  }
+
+  toggleSort(key) {
+    if (this.sort.key === key) {
+      this.sort.dir = this.sort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sort.key = key;
+      this.sort.dir = 'asc';
+    }
+    this.renderTable();
+  }
+
+  getSortedResults() {
+    const list = [...this.ketQua];
+    const { key, dir } = this.sort;
+    if (!key) return list;
+    const factor = dir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (key === 'thoiLuong') cmp = Number(a.thoiLuong || 0) - Number(b.thoiLuong || 0);
+      else if (key === 'soCauHoi') cmp = Number(a.soCauHoi || 0) - Number(b.soCauHoi || 0);
+      else if (key === 'trangThai') cmp = Number(a.soBaiCham || 0) - Number(b.soBaiCham || 0);
+      else if (key === 'ngayThi') cmp = String(a.ngayThi || '').localeCompare(String(b.ngayThi || ''));
+      else if (key === 'tenGiangVien') cmp = String(a.tenGiangVien || '').localeCompare(String(b.tenGiangVien || ''), 'vi', { sensitivity: 'base' });
+      else cmp = String(a[key] || '').localeCompare(String(b[key] || ''), 'vi', { numeric: true, sensitivity: 'base' });
+      return cmp * factor;
+    });
+    return list;
+  }
+
+  sortIcon(key) {
+    if (this.sort.key !== key) return 'fa-sort';
+    return this.sort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
   }
 
   escape(v = '') {
@@ -58,7 +95,7 @@ class UC04Controller {
     if (!tbody) return;
 
     const isManager = window.app.user?.vaiTro === 'quanly';
-    const colSpan = isManager ? 9 : 8;
+    const colSpan = isManager ? 7 : 6;
     tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-400">Đang tìm kiếm đề thi...</td></tr>`;
 
     try {
@@ -82,20 +119,23 @@ class UC04Controller {
     if (!tbody) return;
 
     const isManager = window.app.user?.vaiTro === 'quanly';
-    const colSpan = isManager ? 9 : 8;
+    const colSpan = isManager ? 7 : 6;
+
+    const sortBtn = (key, label) => {
+      const active = this.sort.key === key ? 'is-active' : '';
+      return `<button type="button" class="th-sort-btn ${active}" onclick="window.uc04.toggleSort('${key}')"><span>${label}</span><i class="fa-solid ${this.sortIcon(key)} th-sort-icon"></i></button>`;
+    };
 
     if (thead) {
       thead.innerHTML = `
-        <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-          <th class="py-3 px-4 text-center">STT</th>
-          <th class="py-3 px-4">Mã đề</th>
-          <th class="py-3 px-4">Môn thi</th>
-          ${isManager ? '<th class="py-3 px-4">Giảng viên</th>' : ''}
-          <th class="py-3 px-4 text-center">Thời lượng</th>
-          <th class="py-3 px-4 text-center">Ngày thi</th>
-          <th class="py-3 px-4 text-center">Số câu</th>
-          <th class="py-3 px-4 text-center">Trạng thái</th>
-          <th class="py-3 px-4 text-center">Thao tác</th>
+        <tr>
+          <th class="py-3.5 px-5">${sortBtn('maDe', 'Mã đề')}</th>
+          <th class="py-3.5 px-4">${sortBtn('tenMon', 'Môn thi')}</th>
+          ${isManager ? `<th class="py-3.5 px-4">${sortBtn('tenGiangVien', 'Giảng viên')}</th>` : ''}
+          <th class="py-3.5 px-4 text-center">${sortBtn('thoiLuong', 'Thời lượng')}</th>
+          <th class="py-3.5 px-4 text-center">${sortBtn('ngayThi', 'Ngày thi')}</th>
+          <th class="py-3.5 px-4 text-center">${sortBtn('soCauHoi', 'Số câu')}</th>
+          <th class="py-3.5 px-4 text-center">${sortBtn('trangThai', 'Trạng thái')}</th>
         </tr>
       `;
     }
@@ -103,67 +143,58 @@ class UC04Controller {
     if (this.ketQua.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="${colSpan}" class="py-12 text-center text-slate-400">
-            <div class="w-32 h-24 mx-auto mb-2 opacity-80">
-              <img src="assets/illustrations/empty-state.svg" alt="Empty" class="w-full h-full object-contain">
-            </div>
-            <p class="text-xs text-slate-500 font-medium">Không tìm thấy đề thi nào phù hợp với các tiêu chí tìm kiếm.</p>
+          <td colspan="${colSpan}" class="py-14 text-center text-slate-400">
+            Không tìm thấy đề thi nào phù hợp.
           </td>
         </tr>
       `;
-      if (countEl) countEl.textContent = 'Tìm thấy: 0 đề thi';
+      if (countEl) countEl.textContent = '0 đề thi';
       return;
     }
 
-    if (countEl) countEl.textContent = `Tìm thấy: ${this.ketQua.length} đề thi`;
+    if (countEl) countEl.textContent = `${this.ketQua.length} đề thi`;
 
-    tbody.innerHTML = this.ketQua
-      .map((dt, idx) => {
-        const gradedBadge =
-          dt.soBaiCham > 0
-            ? `<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold text-[10px] border border-emerald-200">
-                 ${dt.soBaiCham} bài đã chấm
-               </span>`
-            : `<span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full text-[10px]">
-                 Chưa chấm
-               </span>`;
-
-        const actionBtn = isManager
-          ? `<button onclick="window.uc04.xemDiemDe('${encodeURIComponent(dt.maDe)}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold transition border border-emerald-200 flex items-center space-x-1" title="Xem bảng điểm đã chấm">
-               <i class="fa-solid fa-table-list text-[11px]"></i>
-               <span>Xem điểm</span>
+    const items = this.getSortedResults();
+    tbody.innerHTML = items
+      .map((dt) => {
+        const isGraded = Number(dt.soBaiCham || 0) > 0;
+        const encodedMaDe = encodeURIComponent(dt.maDe);
+        const statusHtml = isManager
+          ? `<button type="button" onclick="window.uc04.xemDiemDe('${encodedMaDe}')" title="Xem bảng điểm đề thi" class="cursor-pointer transition hover:opacity-85">
+               ${
+                 isGraded
+                   ? `<span class="dt-status dt-status-done"><i class="fa-solid fa-table-list mr-1 text-[9px]"></i>Đã chấm (${dt.soBaiCham})</span>`
+                   : `<span class="dt-status dt-status-pending">Chưa chấm</span>`
+               }
              </button>`
-          : `<button onclick="window.uc04.chuyenSangChamThi('${this.escape(dt.maMon)}', '${this.escape(dt.maDe)}', '${this.escape(dt.maLop || '')}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold transition border border-emerald-200 flex items-center space-x-1" title="Nhập điểm cho đề này">
-               <i class="fa-solid fa-square-check text-[11px]"></i>
-               <span>Chấm</span>
-             </button>`;
+          : isGraded
+            ? `<span class="dt-status dt-status-done">Đã chấm (${dt.soBaiCham})</span>`
+            : `<span class="dt-status dt-status-pending">Chưa chấm</span>`;
 
         return `
-        <tr class="hover:bg-slate-50/75 transition">
-          <td class="py-3 px-4 text-center font-mono text-slate-400">${idx + 1}</td>
-          <td class="py-3 px-4 font-mono font-bold text-amber-700">${this.escape(dt.maDe)}</td>
+        <tr class="dt-table-row">
+          <td class="py-3 px-5">
+            <div class="flex items-center gap-3">
+              <i class="fa-regular fa-file-lines dt-exam-icon" aria-hidden="true"></i>
+              <button type="button" onclick="window.uc04.xemChiTietDe('${encodedMaDe}')" class="row-title-btn font-mono">
+                <span>${this.escape(dt.maDe)}</span>
+                ${isGraded ? `<i class="fa-solid fa-lock row-lock-icon" title="Đề đã có ${dt.soBaiCham} bài chấm — đã khóa chỉnh sửa"></i>` : ''}
+              </button>
+            </div>
+          </td>
           <td class="py-3 px-4">
-            <span class="font-bold text-slate-800">${this.escape(dt.tenMon)}</span>
-            <span class="text-[11px] text-slate-400 block">${this.escape(dt.maMon)} • ${this.escape(dt.hocKy)} • ${this.escape(dt.namHoc)}${dt.tenLop || dt.maLop ? ` • ${this.escape(dt.tenLop || dt.maLop)}` : ''}</span>
+            <span class="font-semibold text-slate-800">${this.escape(dt.tenMon)}</span>
+            <span class="text-[11px] text-slate-400 block">${this.escape(dt.maMon)} · ${this.escape(dt.hocKy)} · ${this.escape(dt.namHoc)}${dt.tenLop || dt.maLop ? ` · ${this.escape(dt.tenLop || dt.maLop)}` : ''}</span>
           </td>
           ${
             isManager
               ? `<td class="py-3 px-4"><span class="font-semibold text-slate-700">${this.escape(dt.tenGiangVien || '')}</span><span class="text-[10px] font-mono text-slate-400 block">${this.escape(dt.tenDangNhapGiangVien || '')}</span></td>`
               : ''
           }
-          <td class="py-3 px-4 text-center font-mono font-semibold text-slate-700">${dt.thoiLuong} phút</td>
+          <td class="py-3 px-4 text-center font-mono text-slate-600">${dt.thoiLuong} phút</td>
           <td class="py-3 px-4 text-center font-mono text-slate-600">${this.escape(dt.ngayThi)}</td>
-          <td class="py-3 px-4 text-center font-bold text-slate-700">${dt.soCauHoi}/5 câu</td>
-          <td class="py-3 px-4 text-center">${gradedBadge}</td>
-          <td class="py-3 px-4 text-center">
-            <div class="flex items-center justify-center space-x-2">
-              <button onclick="window.uc04.xemChiTietDe('${encodeURIComponent(dt.maDe)}')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 px-2.5 py-1 rounded-lg text-xs font-bold transition border border-amber-200 flex items-center space-x-1">
-                <i class="fa-solid fa-eye text-[11px]"></i>
-                <span>Xem đề</span>
-              </button>
-              ${actionBtn}
-            </div>
-          </td>
+          <td class="py-3 px-4 text-center font-semibold text-slate-700">${dt.soCauHoi}/5</td>
+          <td class="py-3 px-4 text-center">${statusHtml}</td>
         </tr>
       `;
       })
@@ -195,89 +226,115 @@ class UC04Controller {
       }
 
       const dt = data.data;
+      this.currentPreviewExam = dt;
       const content = document.getElementById('preview-dethi-content');
       if (!content) return;
 
       const orgName = window.app.user?.toChuc?.tenToChuc || 'ĐƠN VỊ TỔ CHỨC KHẢO THÍ';
-
-      const questionsHtml = dt.cauHois
-        .map(
-          (q, idx) => `
-        <div class="mb-5 pb-4 border-b border-slate-200/60 last:border-0">
-          <div class="flex items-center justify-between mb-1.5">
-            <h5 class="font-bold text-slate-900 text-sm">Câu ${idx + 1} (${this.escape(q.doKho)}, ${Number(q.diemToiDa).toFixed(1)} điểm):</h5>
-            <span class="text-xs text-slate-400 font-mono">${this.escape(q.maCauHoi)}</span>
-          </div>
-          <p class="text-slate-800 leading-relaxed text-sm whitespace-pre-line">${this.escape(q.noiDung)}</p>
-        </div>
-      `
-        )
-        .join('');
-
-      const classesGradedHtml =
-        dt.cacLopDaCham && dt.cacLopDaCham.length > 0
-          ? dt.cacLopDaCham
-              .map((l) => `<span class="bg-slate-100 px-2 py-0.5 rounded text-xs text-slate-700 font-sans border border-slate-200">${this.escape(l.tenLop)} (${l.soSinhVienCham} bài)</span>`)
-              .join(' ')
-          : '<span class="text-slate-400 text-xs italic font-sans">Chưa có lớp nào được chấm điểm</span>';
+      const examBodyHtml = window.eduExport.buildExamDocumentHtml(dt, {
+        orgName,
+        logoSrc: 'assets/eduexam-icon.svg?v=6'
+      });
 
       content.innerHTML = `
-        <div class="border-b-2 border-slate-900 pb-4 mb-6 text-center">
-          <div class="flex justify-between items-start text-xs text-slate-600 mb-3 uppercase tracking-wider font-sans">
-            <div class="text-left">
-              <p class="font-bold text-slate-800">EDUEXAM · KHẢO THÍ</p>
-              <p class="font-bold text-amber-900">${this.escape(orgName)}</p>
-            </div>
-            <div class="text-right">
-              <p class="font-bold text-slate-800">ĐỀ THI KẾT THÚC HỌC PHẦN</p>
-              <p class="font-mono text-slate-500">Mã đề: ${this.escape(dt.maDe)}</p>
-            </div>
-          </div>
-
-          <h3 class="text-xl font-bold uppercase text-slate-900 tracking-wide mt-2">
-            ĐỀ THI MÔN: ${this.escape(dt.tenMon)} (${this.escape(dt.maMon)})
-          </h3>
-          <p class="text-xs text-slate-600 font-sans mt-1">
-            Học kỳ: ${this.escape(dt.hocKy)} • Năm học: ${this.escape(dt.namHoc)} • Lớp: ${this.escape(dt.tenLop || dt.maLop || '--')} • Thời lượng: <strong>${dt.thoiLuong} phút</strong> • Ngày thi: ${this.escape(dt.ngayThi)}
-          </p>
-          ${dt.tenGiangVien ? `<p class="text-[11px] text-slate-500 font-sans mt-0.5">Giảng viên ra đề: <strong>${this.escape(dt.tenGiangVien)}</strong></p>` : ''}
-          <p class="text-[11px] text-slate-500 italic mt-1 font-sans">
-            (Sinh viên không được sử dụng tài liệu trừ khi có thông báo riêng của đề thi)
-          </p>
-        </div>
-
-        <div class="space-y-4 mb-8">
-          ${questionsHtml}
-        </div>
-
-        <div class="text-center font-bold text-xs uppercase tracking-widest text-slate-400 my-6">
-          --- HẾT ---
-        </div>
-
-        <div class="mt-8 pt-4 border-t border-slate-200 bg-slate-50 p-4 rounded-2xl no-print font-sans">
-          <h6 class="text-xs font-bold text-slate-700 uppercase mb-2">Trạng thái chấm thi:</h6>
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            ${classesGradedHtml}
-          </div>
-          <p class="text-[11px] text-slate-500">
-            Tổng cộng: <strong>${dt.soBaiCham} bài chấm</strong>. 
-            ${
-              dt.daCoKetQuaCham
-                ? '<span class="text-amber-700 font-bold">Đề thi đã có kết quả chấm (Đã khóa chức năng sửa/xóa để bảo toàn kết quả thi).</span>'
-                : '<span class="text-emerald-700 font-bold">Đề thi chưa có bài chấm (Có thể chỉnh sửa hoặc xóa bình thường).</span>'
-            }
-          </p>
+        <div id="preview-dethi-stage" class="exam-a4-stage">
+          <div id="preview-dethi-paper" class="exam-a4-sheet">${examBodyHtml}</div>
         </div>
       `;
 
-      document.getElementById('modal-preview-dethi').classList.remove('hidden');
+      const modal = document.getElementById('modal-preview-dethi');
+      const viewScoresBtn = document.getElementById('preview-view-scores-btn');
+      if (viewScoresBtn) {
+        viewScoresBtn.classList.toggle('hidden', window.app.user?.vaiTro !== 'quanly');
+      }
+      modal.classList.remove('hidden');
+      content.scrollTop = 0;
+      this.previewZoomMode = 'fit';
+      this.updatePreviewZoomButtons();
+      requestAnimationFrame(() => this.applyPreviewA4Scale());
+      window.addEventListener('resize', this._onPreviewResize);
     } catch (err) {
       window.app.toast('Lỗi xem đề thi: ' + err.message, 'error');
     }
   }
 
+  xemDiemTuPreview() {
+    if (!this.currentPreviewExam?.maDe) return;
+    const maDe = this.currentPreviewExam.maDe;
+    this.closePreviewModal();
+    this.xemDiemDe(encodeURIComponent(maDe));
+  }
+
+  setPreviewZoom(mode = 'fit') {
+    this.previewZoomMode = mode === 'actual' ? 'actual' : 'fit';
+    this.updatePreviewZoomButtons();
+    this.applyPreviewA4Scale();
+  }
+
+  updatePreviewZoomButtons() {
+    document.querySelectorAll('[data-preview-zoom]').forEach((btn) => {
+      const active = btn.dataset.previewZoom === this.previewZoomMode;
+      btn.classList.toggle('is-active', active);
+    });
+  }
+
+  applyPreviewA4Scale() {
+    const modal = document.getElementById('modal-preview-dethi');
+    const viewport = document.getElementById('preview-dethi-content');
+    const stage = document.getElementById('preview-dethi-stage');
+    const paper = document.getElementById('preview-dethi-paper');
+    if (!modal || modal.classList.contains('hidden') || !viewport || !stage || !paper) return;
+
+    // A4 chuẩn tại 96 DPI: 210mm ≈ 794px, 297mm ≈ 1123px
+    const sheetW = 794;
+    const sheetH = Math.max(1123, paper.scrollHeight);
+    const padX = 36;
+    const padY = 32;
+    const availW = Math.max(300, viewport.clientWidth - padX);
+    const availH = Math.max(360, viewport.clientHeight - padY);
+
+    let scale = 1;
+    if (this.previewZoomMode === 'fit') {
+      scale = Math.min(1, availW / sheetW, availH / 1123);
+    } else {
+      scale = Math.min(1, availW / sheetW);
+    }
+
+    paper.style.transform = `scale(${scale})`;
+    paper.style.transformOrigin = 'top left';
+    stage.style.width = `${Math.round(sheetW * scale)}px`;
+    stage.style.height = `${Math.round(sheetH * scale)}px`;
+  }
+
+  async xuatDeThi(format = 'pdf') {
+    const dt = this.currentPreviewExam;
+    if (!dt) {
+      window.app.toast('Chưa có đề thi nào để xuất.', 'warning');
+      return;
+    }
+    try {
+      const orgName = window.app.user?.toChuc?.tenToChuc || 'ĐƠN VỊ TỔ CHỨC KHẢO THÍ';
+      const logoSrc = await window.eduExport.getEduExamLogoPng();
+      const htmlBody = window.eduExport.buildExamDocumentHtml(dt, { orgName, logoSrc });
+      const filename = `DeThi_${dt.maDe}`;
+      const title = `Đề thi ${dt.maDe} - ${dt.tenMon}`;
+
+      if (format === 'word') {
+        window.eduExport.downloadWord(htmlBody, filename, title);
+        window.app.toast(`Đã xuất file Word: ${filename}.doc`, 'success');
+      } else {
+        window.app.toast('Đang tạo file PDF đề thi...', 'info');
+        await window.eduExport.downloadPdf(htmlBody, filename, title);
+        window.app.toast(`Đã xuất file PDF: ${filename}.pdf`, 'success');
+      }
+    } catch (err) {
+      window.app.toast('Lỗi xuất đề thi: ' + err.message, 'error');
+    }
+  }
+
   closePreviewModal() {
     document.getElementById('modal-preview-dethi')?.classList.add('hidden');
+    window.removeEventListener('resize', this._onPreviewResize);
   }
 
   async xemDiemDe(encodedMaDe) {

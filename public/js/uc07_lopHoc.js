@@ -9,6 +9,37 @@ class UC07Controller {
     this.classes = [];
     this.activeClass = '';
     this.selectedLecturers = new Set();
+    this.searchTerm = '';
+    this.lecturerSearch = '';
+    this.editingClassCode = '';
+    this.groupCollapsed = false;
+    this.openMenuCode = '';
+    document.addEventListener('click', () => {
+      if (this.openMenuCode) {
+        this.openMenuCode = '';
+        this.render();
+      }
+    });
+  }
+
+  setSearchTerm(value) {
+    this.searchTerm = value.trim().toLocaleLowerCase('vi');
+    this.render();
+  }
+
+  toggleGroup() {
+    this.groupCollapsed = !this.groupCollapsed;
+    const list = document.getElementById('class-list');
+    const icon = document.getElementById('lophoc-group-chevron');
+    if (list) list.classList.toggle('hidden', this.groupCollapsed);
+    if (icon) icon.style.transform = this.groupCollapsed ? 'rotate(-90deg)' : '';
+  }
+
+  toggleCardMenu(event, encodedCode) {
+    event.stopPropagation();
+    const code = decodeURIComponent(encodedCode);
+    this.openMenuCode = this.openMenuCode === code ? '' : code;
+    this.render();
   }
 
   escape(v = '') {
@@ -36,54 +67,80 @@ class UC07Controller {
     if (!el) return;
     const isManager = this.isManager();
 
-    if (!this.classes.length) {
-      el.innerHTML = isManager
-        ? '<div class="app-card p-8 text-center text-sm text-slate-500 col-span-full">Chưa có lớp học. Tạo lớp để bắt đầu quản lý danh sách sinh viên và phân công giảng viên.</div>'
-        : '<div class="app-card p-8 text-center text-sm text-slate-500 col-span-full">Bạn chưa được Quản lý phân công phụ trách lớp học nào.</div>';
+    const filtered = this.searchTerm
+      ? this.classes.filter((l) => {
+          const gvNames = (l.giangViens || []).map((g) => g.hoTen).join(' ');
+          return `${l.maLop} ${l.tenLop} ${gvNames}`.toLocaleLowerCase('vi').includes(this.searchTerm);
+        })
+      : this.classes;
+
+    const countEl = document.getElementById('lophoc-count');
+    if (countEl) {
+      countEl.textContent = this.searchTerm
+        ? `${filtered.length}/${this.classes.length} lớp`
+        : `${this.classes.length} lớp`;
+    }
+    const groupLabel = document.getElementById('lophoc-group-label');
+    if (groupLabel) {
+      groupLabel.textContent = `Tất cả (${filtered.length} lớp)`;
+    }
+
+    if (!filtered.length) {
+      el.innerHTML = this.searchTerm
+        ? '<div class="app-card p-8 text-center text-xs text-slate-500 col-span-full">Không tìm thấy lớp học phù hợp.</div>'
+        : isManager
+          ? '<div class="app-card p-8 text-center text-sm text-slate-500 col-span-full">Chưa có lớp học nào. Bấm Tạo lớp để bắt đầu.</div>'
+          : '<div class="app-card p-8 text-center text-sm text-slate-500 col-span-full">Bạn chưa được phân công phụ trách lớp học nào.</div>';
       return;
     }
 
-    el.innerHTML = this.classes
+    el.innerHTML = filtered
       .map((l) => {
         const lecturers = Array.isArray(l.giangViens) && l.giangViens.length
           ? l.giangViens
           : l.tenGiangVien
             ? [{ hoTen: l.tenGiangVien }]
             : [];
-
-        const lecturerBadges = lecturers.length
-          ? lecturers
-              .map(
-                (g) =>
-                  `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-solid fa-user-tie text-[9px]"></i>${this.escape(g.hoTen)}</span>`
-              )
-              .join(' ')
-          : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Chưa phân công GV</span>';
+        const lecturerText = lecturers.length
+          ? lecturers.map((g) => g.hoTen).join(', ')
+          : 'Chưa phân công';
+        const encoded = encodeURIComponent(l.maLop);
+        const isMenuOpen = this.openMenuCode === l.maLop;
 
         return `
-        <article class="app-card p-5 flex flex-col justify-between gap-3">
-          <div class="flex justify-between gap-3 items-start">
-            <div class="space-y-1.5 min-w-0">
-              <p class="font-mono text-xs text-amber-700 font-bold">${this.escape(l.maLop)}</p>
-              <h3 class="font-bold text-slate-900">${this.escape(l.tenLop)}</h3>
-              <p class="text-xs text-slate-500">${l.soSinhVien} sinh viên</p>
-              <div class="flex flex-wrap items-center gap-1.5 pt-1">${lecturerBadges}</div>
+        <article class="az-class-card" onclick="window.uc07.openStudents('${encoded}')">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-900 truncate">${this.escape(l.maLop)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5 truncate">${this.escape(l.tenLop)}</p>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="window.uc07.openStudents('${encodeURIComponent(l.maLop)}')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold">
-                Sinh viên
-              </button>
-              ${
-                isManager
-                  ? `<button onclick="window.uc07.edit('${encodeURIComponent(l.maLop)}')" class="p-2 text-amber-700 hover:bg-amber-50 rounded-lg" title="Sửa lớp & phân công GV"><i class="fa-solid fa-pen-to-square"></i></button>
-                     <button onclick="window.uc07.remove('${encodeURIComponent(l.maLop)}')" class="p-2 text-rose-700 hover:bg-rose-50 rounded-lg" title="Xóa lớp"><i class="fa-solid fa-trash-can"></i></button>`
-                  : ''
-              }
-            </div>
+            ${
+              isManager
+                ? `<button type="button" class="az-card-dots shrink-0" onclick="window.uc07.toggleCardMenu(event, '${encoded}')" aria-label="Tùy chọn lớp"><i class="fa-solid fa-ellipsis text-sm"></i></button>`
+                : `<span class="az-card-dots shrink-0" aria-hidden="true"><i class="fa-solid fa-ellipsis text-sm"></i></span>`
+            }
           </div>
+          <div class="flex items-center justify-between gap-3 text-xs text-slate-500">
+            <span class="shrink-0">Sĩ số: <strong class="font-semibold text-slate-700">${l.soSinhVien}</strong></span>
+            <span class="truncate text-right text-slate-500" title="${this.escape(lecturerText)}">GV: ${this.escape(lecturerText)}</span>
+          </div>
+          ${
+            isManager && isMenuOpen
+              ? `<div class="az-card-menu" onclick="event.stopPropagation()">
+                  <button type="button" onclick="window.uc07.openMenuCode=''; window.uc07.openStudents('${encoded}')"><i class="fa-solid fa-users text-xs text-slate-400 w-4"></i><span>Xem sinh viên</span></button>
+                  <button type="button" onclick="window.uc07.openMenuCode=''; window.uc07.edit('${encoded}')"><i class="fa-regular fa-pen-to-square text-xs text-slate-400 w-4"></i><span>Chỉnh sửa lớp</span></button>
+                  <button type="button" class="is-danger" onclick="window.uc07.openMenuCode=''; window.uc07.remove('${encoded}')"><i class="fa-regular fa-trash-can text-xs w-4"></i><span>Xóa lớp</span></button>
+                </div>`
+              : ''
+          }
         </article>`;
       })
       .join('');
+  }
+
+  setLecturerSearch(value) {
+    this.lecturerSearch = value.trim().toLocaleLowerCase('vi');
+    this.renderLecturerPicker();
   }
 
   renderLecturerPicker() {
@@ -102,7 +159,16 @@ class UC07Controller {
       return;
     }
 
-    container.innerHTML = list
+    const filtered = this.lecturerSearch
+      ? list.filter((g) => `${g.hoTen} ${g.tenDangNhap}`.toLocaleLowerCase('vi').includes(this.lecturerSearch))
+      : list;
+
+    if (!filtered.length) {
+      container.innerHTML = '<div class="text-xs text-slate-400 py-5 text-center">Không tìm thấy giảng viên phù hợp.</div>';
+      return;
+    }
+
+    container.innerHTML = filtered
       .map((g) => {
         const checked = this.selectedLecturers.has(Number(g.accountId));
         const parts = (g.hoTen || 'GV').trim().split(/\s+/);
@@ -163,9 +229,12 @@ class UC07Controller {
     if (!this.isManager()) return;
     await window.app.taiMetadata();
     this.selectedLecturers = new Set();
+    this.editingClassCode = '';
+    this.lecturerSearch = '';
+    const searchEl = document.getElementById('class-lecturer-search');
+    if (searchEl) searchEl.value = '';
     document.getElementById('class-modal-title').textContent = 'Tạo lớp học mới';
-    const sub = document.getElementById('class-form-subtitle');
-    if (sub) sub.textContent = 'Thiết lập thông tin lớp học, phân công giảng viên phụ trách và nhập danh sách sinh viên.';
+    document.getElementById('class-delete-btn')?.classList.add('hidden');
     const btnSpan = document.querySelector('#class-submit-btn span');
     if (btnSpan) btnSpan.textContent = 'Tạo lớp học';
     document.getElementById('class-mode').value = 'create';
@@ -189,10 +258,13 @@ class UC07Controller {
 
     const ids = Array.isArray(l.giangVienIds) ? l.giangVienIds.map(Number) : l.giangVienId ? [Number(l.giangVienId)] : [];
     this.selectedLecturers = new Set(ids);
+    this.editingClassCode = l.maLop;
+    this.lecturerSearch = '';
+    const searchEl = document.getElementById('class-lecturer-search');
+    if (searchEl) searchEl.value = '';
 
     document.getElementById('class-modal-title').textContent = `Cập nhật lớp ${l.maLop}`;
-    const sub = document.getElementById('class-form-subtitle');
-    if (sub) sub.textContent = 'Chỉnh sửa tên lớp và danh sách giảng viên phụ trách.';
+    document.getElementById('class-delete-btn')?.classList.remove('hidden');
     const btnSpan = document.querySelector('#class-submit-btn span');
     if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
     document.getElementById('class-mode').value = 'edit';
@@ -242,7 +314,12 @@ class UC07Controller {
     window.app.toast(j.message, 'success');
   }
 
-  remove(code) {
+  removeCurrent() {
+    if (!this.editingClassCode) return;
+    this.remove(encodeURIComponent(this.editingClassCode), true);
+  }
+
+  remove(code, closeAfter = false) {
     if (!this.isManager()) return;
     const maLop = decodeURIComponent(code);
     window.app.confirm('Xóa lớp học?', `Xóa lớp ${maLop}? Lớp có kết quả chấm sẽ không thể xóa.`, async () => {
@@ -250,6 +327,7 @@ class UC07Controller {
       const j = await r.json();
       window.app.toast(j.message, j.success ? 'success' : 'error');
       if (j.success) {
+        if (closeAfter) this.closeClass();
         await this.load();
         await window.app.taiMetadata();
       }

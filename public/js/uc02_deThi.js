@@ -14,6 +14,51 @@ class UC02Controller {
     this.filters = { maMon: '', hocKy: '', namHoc: '' };
     this.filtersInitialized = false;
     this.pickerSearch = '';
+    this.classSearch = '';
+    this.currentStep = 1;
+    this.sort = { key: null, dir: 'asc' };
+    this.editingItem = null;
+    this.isReadOnly = false;
+  }
+
+  toggleSort(key) {
+    if (this.sort.key === key) {
+      this.sort.dir = this.sort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sort.key = key;
+      this.sort.dir = 'asc';
+    }
+    this.render();
+  }
+
+  getSortedList(items) {
+    const list = [...items];
+    const { key, dir } = this.sort;
+    if (!key) return list;
+    const factor = dir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (key === 'trangThai') {
+        cmp = Number(a.soBaiCham || 0) - Number(b.soBaiCham || 0);
+      } else if (key === 'ngayThi') {
+        cmp = String(a.ngayThi || '').localeCompare(String(b.ngayThi || ''));
+      } else {
+        cmp = String(a[key] || '').localeCompare(String(b[key] || ''), 'vi', { numeric: true, sensitivity: 'base' });
+      }
+      return cmp * factor;
+    });
+    return list;
+  }
+
+  updateSortHeaders() {
+    document.querySelectorAll('[data-dt-sort]').forEach((btn) => {
+      const isCurrent = btn.dataset.dtSort === this.sort.key;
+      btn.classList.toggle('is-active', isCurrent);
+      const icon = btn.querySelector('.th-sort-icon');
+      if (icon) {
+        icon.className = `fa-solid ${isCurrent ? (this.sort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} th-sort-icon`;
+      }
+    });
   }
 
   escapeHtml(text = '') {
@@ -28,11 +73,13 @@ class UC02Controller {
   }
 
   setDurationPreset(minutes) {
+    if (this.isReadOnly) return;
     const input = document.getElementById('modal-dt-thoiluong');
     if (input) input.value = String(minutes);
   }
 
   autoDistributeScores() {
+    if (this.isReadOnly) return;
     const ids = Array.from(this.cauHoiDaChon);
     if (!ids.length) {
       window.app.toast('Hãy chọn ít nhất 1 câu hỏi trước khi chia điểm.', 'warning');
@@ -125,22 +172,24 @@ class UC02Controller {
       countEl.textContent = this.searchTerm ? `${visibleCount}/${this.danhSach.length} đề thi` : `${this.danhSach.length} đề thi`;
     }
 
+    this.updateSortHeaders();
     this.renderTable();
   }
 
   renderTable() {
     const tbody = document.getElementById('dt-table-body');
     if (!tbody) return;
-    const items = this.getFilteredList();
+    const items = this.getSortedList(this.getFilteredList());
 
     if (items.length === 0) {
       const message = this.searchTerm ? 'Không tìm thấy đề thi phù hợp.' : 'Chưa có đề thi nào.';
-      tbody.innerHTML = `<tr><td colspan="6" class="py-14 text-center text-slate-400">${message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="py-14 text-center text-slate-400">${message}</td></tr>`;
       return;
     }
 
     tbody.innerHTML = items.map((item) => {
       const isGraded = item.daCoKetQuaCham;
+      const safeMaDe = this.escapeHtml(item.maDe);
 
       return `
         <tr class="dt-table-row">
@@ -148,28 +197,20 @@ class UC02Controller {
             <div class="flex items-center gap-3">
               <i class="fa-regular fa-file-lines dt-exam-icon" aria-hidden="true"></i>
               <div class="min-w-0">
-                <span class="block font-semibold text-slate-800">${item.maDe}</span>
-                <span class="block text-[11px] text-slate-500">${item.tenMon}</span>
+                <button type="button" onclick="window.uc02.openEditModal('${safeMaDe}')" class="row-title-btn">
+                  <span>${safeMaDe}</span>
+                  ${isGraded ? `<i class="fa-solid fa-lock row-lock-icon" title="Đề đã có ${item.soBaiCham} bài chấm — đã khóa chỉnh sửa"></i>` : ''}
+                </button>
+                <span class="block text-[11px] text-slate-500">${this.escapeHtml(item.tenMon)}</span>
                 <span class="block text-[10px] text-slate-400">${(item.cacLop || []).map((lop) => this.escapeHtml(lop.maLop)).join(' · ') || this.escapeHtml(item.maLop || 'Chưa gán lớp')}</span>
               </div>
             </div>
           </td>
-          <td class="py-3 px-4 text-center text-slate-600">${item.hocKy}</td>
-          <td class="py-3 px-4 text-center text-slate-600">${item.namHoc}</td>
-          <td class="py-3 px-4 text-center text-slate-600">${item.ngayThi}</td>
+          <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(item.hocKy)}</td>
+          <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(item.namHoc)}</td>
+          <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(item.ngayThi)}</td>
           <td class="py-3 px-4 text-center">
             ${isGraded ? `<span class="dt-status dt-status-done">Đã chấm (${item.soBaiCham})</span>` : `<span class="dt-status dt-status-pending">Chưa chấm</span>`}
-          </td>
-          <td class="py-3 px-4 text-center">
-            <div class="flex items-center justify-center gap-2">
-              <button onclick="window.uc04.xemChiTietDe('${item.maDe}')" class="dt-row-action" title="Xem đề"><i class="fa-regular fa-eye"></i></button>
-              ${isGraded ? `
-                <button onclick="window.uc02.thongBaoKhoaQD2('${item.maDe}', ${item.soBaiCham})" class="dt-row-action" title="Đề đã khóa"><i class="fa-solid fa-lock"></i></button>
-              ` : `
-                <button onclick="window.uc02.openEditModal('${item.maDe}')" class="dt-row-action" title="Sửa đề"><i class="fa-regular fa-pen-to-square"></i></button>
-                <button onclick="window.uc02.xacNhanXoa('${item.maDe}')" class="dt-row-action dt-row-action-delete" title="Xóa đề"><i class="fa-regular fa-trash-can"></i></button>
-              `}
-            </div>
           </td>
         </tr>
       `;
@@ -197,12 +238,162 @@ class UC02Controller {
     if (listPage) listPage.classList.remove('hidden');
   }
 
+  setFormReadOnly(locked) {
+    this.isReadOnly = Boolean(locked);
+    ['modal-dt-mon', 'modal-dt-hocky', 'modal-dt-namhoc', 'modal-dt-ngaythi', 'modal-dt-thoiluong'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = this.isReadOnly;
+    });
+    document.querySelectorAll('#dethi-form-page .editor-preset-chip').forEach((btn) => {
+      btn.disabled = this.isReadOnly;
+      btn.classList.toggle('opacity-50', this.isReadOnly);
+    });
+    const selectAll = document.getElementById('dt-class-select-all');
+    if (selectAll) selectAll.disabled = this.isReadOnly;
+    const submitBtn = document.getElementById('dt-submit-btn');
+    if (submitBtn) submitBtn.classList.toggle('hidden', this.isReadOnly);
+  }
+
+  validateStep(step) {
+    if (this.isReadOnly) return true;
+
+    if (step === 1) {
+      const maDeEl = document.getElementById('modal-dt-made');
+      const maMonEl = document.getElementById('modal-dt-mon');
+      const namHocEl = document.getElementById('modal-dt-namhoc');
+      const ngayThiEl = document.getElementById('modal-dt-ngaythi');
+      const thoiLuongEl = document.getElementById('modal-dt-thoiluong');
+
+      const maDe = maDeEl?.value.trim() || '';
+      const maMon = maMonEl?.value || '';
+      const namHoc = namHocEl?.value.trim() || '';
+      const ngayThi = ngayThiEl?.value || '';
+      const thoiLuong = Number(thoiLuongEl?.value);
+
+      if (!maDe) {
+        window.app.toast('Vui lòng nhập mã đề thi.', 'warning');
+        maDeEl?.focus();
+        return false;
+      }
+      if (!maMon) {
+        window.app.toast('Vui lòng chọn môn thi.', 'warning');
+        maMonEl?.focus();
+        return false;
+      }
+      if (!namHoc) {
+        window.app.toast('Vui lòng nhập năm học.', 'warning');
+        namHocEl?.focus();
+        return false;
+      }
+      if (!ngayThi) {
+        window.app.toast('Vui lòng chọn ngày thi.', 'warning');
+        ngayThiEl?.focus();
+        return false;
+      }
+      if (isNaN(thoiLuong) || thoiLuong < 30 || thoiLuong > 180) {
+        window.app.toast('Thời lượng thi hợp lệ là từ 30 đến 180 phút!', 'error');
+        thoiLuongEl?.focus();
+        return false;
+      }
+      return true;
+    }
+
+    if (step === 2) {
+      if (this.cacLopDaChon.size === 0) {
+        window.app.toast('Vui lòng chọn ít nhất một lớp áp dụng đề thi.', 'warning');
+        return false;
+      }
+      return true;
+    }
+
+    return true;
+  }
+
+  goToStep(targetStep) {
+    const next = Math.max(1, Math.min(3, Number(targetStep) || 1));
+    if (next > this.currentStep && !this.isReadOnly) {
+      for (let s = this.currentStep; s < next; s++) {
+        if (!this.validateStep(s)) {
+          this.currentStep = s;
+          this.renderStepUI();
+          return;
+        }
+      }
+    }
+    this.currentStep = next;
+    this.renderStepUI();
+    const main = document.querySelector('.workspace-main');
+    if (main) main.scrollTop = 0;
+  }
+
+  nextStep() {
+    this.goToStep(this.currentStep + 1);
+  }
+
+  prevStep() {
+    this.goToStep(this.currentStep - 1);
+  }
+
+  renderStepUI() {
+    for (let s = 1; s <= 3; s++) {
+      const pane = document.getElementById(`dt-step-${s}`);
+      if (pane) pane.classList.toggle('hidden', s !== this.currentStep);
+
+      const navBtn = document.querySelector(`[data-dt-step-nav="${s}"]`);
+      if (navBtn) {
+        const isActive = s === this.currentStep;
+        const isDone = s < this.currentStep;
+        navBtn.classList.toggle('is-active', isActive);
+        navBtn.classList.toggle('is-done', isDone);
+        navBtn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        const badge = navBtn.querySelector('.dt-wizard-num');
+        if (badge) {
+          badge.innerHTML = isDone ? '<i class="fa-solid fa-check text-[11px]"></i>' : String(s);
+        }
+      }
+
+      const line = document.querySelector(`[data-dt-step-line="${s}"]`);
+      if (line) line.classList.toggle('is-done', s < this.currentStep);
+    }
+
+    if (this.currentStep === 2) {
+      this.renderClassTable();
+    } else if (this.currentStep === 3) {
+      this.renderStep3Summary();
+      this.renderQuestionPicker();
+    }
+  }
+
+  renderStep3Summary() {
+    const el = document.getElementById('dt-step3-summary');
+    if (!el) return;
+    const maDe = document.getElementById('modal-dt-made')?.value.trim() || '--';
+    const monSelect = document.getElementById('modal-dt-mon');
+    const monText = monSelect?.selectedOptions?.[0]?.textContent || monSelect?.value || '--';
+    const hocKy = document.getElementById('modal-dt-hocky')?.value || '';
+    const namHoc = document.getElementById('modal-dt-namhoc')?.value.trim() || '';
+    const thoiLuong = document.getElementById('modal-dt-thoiluong')?.value || '--';
+    const lopCount = this.cacLopDaChon.size;
+    const lopPreview = [...this.cacLopDaChon].slice(0, 3).map((code) => this.escapeHtml(code)).join(', ');
+    const moreLops = lopCount > 3 ? ` +${lopCount - 3}` : '';
+
+    el.innerHTML = `
+      <span><strong class="font-mono text-slate-900">${this.escapeHtml(maDe)}</strong></span>
+      <span><i class="fa-solid fa-book-open text-amber-700 mr-1.5"></i>${this.escapeHtml(monText)}</span>
+      <span><i class="fa-regular fa-clock text-amber-700 mr-1.5"></i>${this.escapeHtml(String(thoiLuong))} phút · ${this.escapeHtml(hocKy)} (${this.escapeHtml(namHoc)})</span>
+      <span><i class="fa-solid fa-users text-amber-700 mr-1.5"></i>${lopCount} lớp${lopPreview ? ` (${lopPreview}${moreLops})` : ''}</span>
+    `;
+  }
+
   async openCreateModal() {
+    this.editingItem = null;
+    this.setFormReadOnly(false);
     document.getElementById('modal-dt-title').textContent = 'Tạo đề thi mới';
-    const sub = document.getElementById('dt-form-subtitle');
-    if (sub) sub.textContent = 'Thiết lập thông tin kỳ thi, chọn một hoặc nhiều lớp và phân bổ điểm cho 1–5 câu hỏi (tổng 10 điểm).';
     const btnSpan = document.querySelector('#dt-submit-btn span');
     if (btnSpan) btnSpan.textContent = 'Tạo đề thi';
+    document.getElementById('dt-preview-btn')?.classList.add('hidden');
+    document.getElementById('dt-delete-btn')?.classList.add('hidden');
+    document.getElementById('dt-lock-badge')?.classList.add('hidden');
     document.getElementById('modal-dt-mode').value = 'create';
     document.getElementById('modal-dt-made').value = '';
     document.getElementById('modal-dt-made').removeAttribute('readonly');
@@ -227,6 +418,8 @@ class UC02Controller {
       selMon.value = window.app.monHocs[0].maMon;
     }
 
+    this.currentStep = 1;
+    this.renderStepUI();
     this.showFormView('Tạo đề thi mới');
     await this.onMonChange();
     setTimeout(() => document.getElementById('modal-dt-made')?.focus(), 50);
@@ -242,14 +435,11 @@ class UC02Controller {
       }
 
       const item = data.data;
-      if (item.daCoKetQuaCham) {
-        this.thongBaoKhoaQD2(item.maDe, item.soBaiCham);
-        return;
-      }
+      this.editingItem = item;
+      const isLocked = Boolean(item.daCoKetQuaCham);
+      this.setFormReadOnly(isLocked);
 
-      document.getElementById('modal-dt-title').textContent = `Chỉnh sửa đề thi ${item.maDe}`;
-      const sub = document.getElementById('dt-form-subtitle');
-      if (sub) sub.textContent = 'Cập nhật thông tin đề thi, các lớp áp dụng và phân bổ điểm cho các câu hỏi trong đề.';
+      document.getElementById('modal-dt-title').textContent = isLocked ? `Chi tiết đề thi ${item.maDe}` : `Chỉnh sửa đề thi ${item.maDe}`;
       const btnSpan = document.querySelector('#dt-submit-btn span');
       if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
       document.getElementById('modal-dt-mode').value = 'edit';
@@ -262,13 +452,28 @@ class UC02Controller {
       document.getElementById('modal-dt-ngaythi').value = item.ngayThi;
       document.getElementById('modal-dt-thoiluong').value = item.thoiLuong;
 
+      document.getElementById('dt-preview-btn')?.classList.remove('hidden');
+      const deleteBtn = document.getElementById('dt-delete-btn');
+      const lockBadge = document.getElementById('dt-lock-badge');
+      const lockBadgeText = document.getElementById('dt-lock-badge-text');
+      if (isLocked) {
+        deleteBtn?.classList.add('hidden');
+        lockBadge?.classList.remove('hidden');
+        if (lockBadgeText) lockBadgeText.textContent = `Đã khóa · ${item.soBaiCham} bài chấm`;
+      } else {
+        deleteBtn?.classList.remove('hidden');
+        lockBadge?.classList.add('hidden');
+      }
+
       this.cauHoiDaChon = new Set(item.cauHois.map(c => c.maCauHoi));
       this.diemCauHoi = Object.fromEntries(item.cauHois.map(c => [c.maCauHoi, Number(c.diemToiDa)]));
       this.pickerSearch = '';
       const pickerSearchInput = document.getElementById('dt-q-search');
       if (pickerSearchInput) pickerSearchInput.value = '';
 
-      this.showFormView('Chỉnh sửa đề thi');
+      this.currentStep = 1;
+      this.renderStepUI();
+      this.showFormView(isLocked ? 'Chi tiết đề thi' : 'Chỉnh sửa đề thi');
       await this.onMonChange();
     } catch (err) {
       window.app.toast('Lỗi mở đề thi: ' + err.message, 'error');
@@ -285,33 +490,127 @@ class UC02Controller {
     }
   }
 
-  populateClassSelect(selectedValues = []) {
-    const container = document.getElementById('modal-dt-lops');
-    if (!container) return;
+  setClassSearch(value) {
+    this.classSearch = value.trim().toLocaleLowerCase('vi');
+    this.renderClassTable();
+  }
+
+  getFilteredClasses() {
     const classes = window.app.lops || [];
+    if (!this.classSearch) return classes;
+    return classes.filter((lop) => {
+      const gvNames = (lop.giangViens || []).map((g) => g.hoTen).join(' ');
+      return `${lop.maLop} ${lop.tenLop} ${gvNames}`.toLocaleLowerCase('vi').includes(this.classSearch);
+    });
+  }
+
+  populateClassSelect(selectedValues = []) {
     this.cacLopDaChon = new Set(selectedValues);
-    if (!classes.length) {
-      container.innerHTML = '<p class="text-xs text-amber-700">Chưa có lớp nào được phân công cho bạn.</p>';
+    this.classSearch = '';
+    const searchInput = document.getElementById('dt-class-search');
+    if (searchInput) searchInput.value = '';
+    this.renderClassTable();
+  }
+
+  renderClassTable() {
+    const tbody = document.getElementById('modal-dt-lops-tbody');
+    const selectAll = document.getElementById('dt-class-select-all');
+    if (!tbody) return;
+
+    const allClasses = window.app.lops || [];
+    const filtered = this.getFilteredClasses();
+
+    if (!allClasses.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="py-10 text-center text-amber-700">Chưa có lớp nào được phân công cho bạn.</td></tr>';
+      if (selectAll) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+        selectAll.disabled = true;
+      }
+      this.updateClassCount();
       return;
     }
-    container.innerHTML = classes.map((lop) => `
-      <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs hover:border-amber-300 cursor-pointer">
-        <input type="checkbox" value="${this.escapeHtml(lop.maLop)}" ${this.cacLopDaChon.has(lop.maLop) ? 'checked' : ''} onchange="window.uc02.toggleClass(this.value, this.checked)" class="w-4 h-4 accent-amber-700 rounded">
-        <span><strong class="font-mono text-slate-800">${this.escapeHtml(lop.maLop)}</strong><span class="text-slate-500"> · ${this.escapeHtml(lop.tenLop)}</span></span>
-      </label>
-    `).join('');
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="py-10 text-center text-slate-400">Không tìm thấy lớp phù hợp với từ khóa.</td></tr>';
+      if (selectAll) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+        selectAll.disabled = this.isReadOnly;
+      }
+      this.updateClassCount();
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((lop) => {
+      const checked = this.cacLopDaChon.has(lop.maLop);
+      const safeCode = this.escapeHtml(lop.maLop);
+      const safeName = this.escapeHtml(lop.tenLop || '');
+      const studentCount = Number(lop.soSinhVien || 0);
+      return `
+        <tr class="${checked ? 'is-selected' : ''} ${this.isReadOnly ? 'is-readonly' : ''}" onclick="window.uc02.toggleClassRow('${safeCode}')">
+          <td class="py-2.5 px-4 text-center" onclick="event.stopPropagation()">
+            <input type="checkbox" value="${safeCode}" ${checked ? 'checked' : ''} ${this.isReadOnly ? 'disabled' : ''} onchange="window.uc02.toggleClass('${safeCode}', this.checked)" class="w-4 h-4 accent-amber-700 rounded cursor-pointer">
+          </td>
+          <td class="py-2.5 px-4 font-mono font-bold text-slate-800">${safeCode}</td>
+          <td class="py-2.5 px-4 text-slate-700 font-medium">${safeName}</td>
+          <td class="py-2.5 px-4 text-center text-slate-500">${studentCount} sinh viên</td>
+        </tr>
+      `;
+    }).join('');
+
+    if (selectAll) {
+      const selectedInView = filtered.filter((l) => this.cacLopDaChon.has(l.maLop)).length;
+      selectAll.disabled = this.isReadOnly;
+      selectAll.checked = selectedInView > 0 && selectedInView === filtered.length;
+      selectAll.indeterminate = selectedInView > 0 && selectedInView < filtered.length;
+    }
+
     this.updateClassCount();
   }
 
+  toggleClassRow(maLop) {
+    if (this.isReadOnly) return;
+    this.toggleClass(maLop, !this.cacLopDaChon.has(maLop));
+  }
+
   toggleClass(maLop, checked) {
+    if (this.isReadOnly) return;
     if (checked) this.cacLopDaChon.add(maLop);
     else this.cacLopDaChon.delete(maLop);
-    this.updateClassCount();
+    this.renderClassTable();
+  }
+
+  toggleAllVisibleClasses(checked) {
+    if (this.isReadOnly) return;
+    this.getFilteredClasses().forEach((lop) => {
+      if (checked) this.cacLopDaChon.add(lop.maLop);
+      else this.cacLopDaChon.delete(lop.maLop);
+    });
+    this.renderClassTable();
   }
 
   updateClassCount() {
     const count = document.getElementById('modal-dt-class-count');
     if (count) count.textContent = `Đã chọn ${this.cacLopDaChon.size} lớp`;
+
+    const chips = document.getElementById('dt-selected-classes-chips');
+    if (!chips) return;
+    if (this.cacLopDaChon.size === 0) {
+      chips.classList.add('hidden');
+      chips.innerHTML = '';
+      return;
+    }
+    chips.classList.remove('hidden');
+    chips.innerHTML = [...this.cacLopDaChon].map((code) => {
+      const safeCode = this.escapeHtml(code);
+      return `
+        <span class="dt-class-chip">
+          <span class="font-mono">${safeCode}</span>
+          ${this.isReadOnly ? '' : `<button type="button" onclick="window.uc02.toggleClass('${safeCode}', false)" aria-label="Bỏ chọn ${safeCode}"><i class="fa-solid fa-xmark text-[10px]"></i></button>`}
+        </span>
+      `;
+    }).join('');
   }
 
   async onMonChange() {
@@ -331,6 +630,13 @@ class UC02Controller {
       const data = await res.json();
       if (data.success) {
         this.cauHoiTheoMon = data.data;
+        const validIds = new Set(this.cauHoiTheoMon.map((q) => q.maCauHoi));
+        [...this.cauHoiDaChon].forEach((id) => {
+          if (!validIds.has(id)) {
+            this.cauHoiDaChon.delete(id);
+            delete this.diemCauHoi[id];
+          }
+        });
         this.renderQuestionPicker();
       }
     } catch (err) {
@@ -372,8 +678,8 @@ class UC02Controller {
       else if (ch.doKho === 'Khó') badgeClass = 'badge-hard';
 
       return `
-        <label class="editor-q-item ${isChecked ? 'is-selected' : ''}">
-          <input type="checkbox" value="${this.escapeHtml(ch.maCauHoi)}" ${isChecked ? 'checked' : ''} onchange="window.uc02.toggleQuestion('${ch.maCauHoi}', this.checked)" class="mt-1 w-4 h-4 accent-amber-700 rounded cursor-pointer shrink-0">
+        <label class="editor-q-item ${isChecked ? 'is-selected' : ''} ${this.isReadOnly ? 'opacity-85 cursor-default' : ''}">
+          <input type="checkbox" value="${this.escapeHtml(ch.maCauHoi)}" ${isChecked ? 'checked' : ''} ${this.isReadOnly ? 'disabled' : ''} onchange="window.uc02.toggleQuestion('${ch.maCauHoi}', this.checked)" class="mt-1 w-4 h-4 accent-amber-700 rounded cursor-pointer shrink-0">
           <div class="flex-1 min-w-0 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
               <div class="flex items-center gap-2">
@@ -383,7 +689,7 @@ class UC02Controller {
               ${isChecked ? `
                 <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200/80 rounded-lg px-2 py-1" onclick="event.stopPropagation()">
                   <span class="text-[11px] font-semibold text-amber-900">Điểm:</span>
-                  <input type="number" min="0.5" max="10" step="0.5" value="${this.diemCauHoi[ch.maCauHoi] ?? ''}" oninput="window.uc02.setQuestionScore('${ch.maCauHoi}', this.value)" class="w-16 px-1.5 py-0.5 text-xs font-mono font-bold text-center text-slate-900 bg-white border border-amber-300 rounded-md focus:outline-none focus:border-amber-600">
+                  <input type="number" min="0.5" max="10" step="0.5" value="${this.diemCauHoi[ch.maCauHoi] ?? ''}" ${this.isReadOnly ? 'disabled' : ''} oninput="window.uc02.setQuestionScore('${ch.maCauHoi}', this.value)" class="w-16 px-1.5 py-0.5 text-xs font-mono font-bold text-center text-slate-900 bg-white border border-amber-300 rounded-md focus:outline-none focus:border-amber-600">
                 </div>
               ` : ''}
             </div>
@@ -478,9 +784,7 @@ class UC02Controller {
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-mono font-bold text-amber-800">${pts.toFixed(1)}đ</span>
-                <button type="button" onclick="window.uc02.toggleQuestion('${id}', false)" class="text-slate-400 hover:text-rose-600 cursor-pointer" title="Bỏ chọn">
-                  <i class="fa-solid fa-xmark text-[11px]"></i>
-                </button>
+                ${this.isReadOnly ? '' : `<button type="button" onclick="window.uc02.toggleQuestion('${id}', false)" class="text-slate-400 hover:text-rose-600 cursor-pointer" title="Bỏ chọn"><i class="fa-solid fa-xmark text-[11px]"></i></button>`}
               </div>
             </div>
           `;
@@ -493,6 +797,24 @@ class UC02Controller {
 
   async submitForm(event) {
     event.preventDefault();
+    if (this.isReadOnly) return;
+
+    if (this.currentStep < 3) {
+      this.nextStep();
+      return;
+    }
+
+    if (!this.validateStep(1)) {
+      this.currentStep = 1;
+      this.renderStepUI();
+      return;
+    }
+    if (!this.validateStep(2)) {
+      this.currentStep = 2;
+      this.renderStepUI();
+      return;
+    }
+
     const mode = document.getElementById('modal-dt-mode').value;
     const maDe = document.getElementById('modal-dt-made').value.trim();
     const maMon = document.getElementById('modal-dt-mon').value;
@@ -549,7 +871,21 @@ class UC02Controller {
     }
   }
 
-  xacNhanXoa(maDe) {
+  xemDeTuTrangSua() {
+    if (!this.editingItem?.maDe) return;
+    window.uc04?.xemChiTietDe(this.editingItem.maDe);
+  }
+
+  xoaTuTrangSua() {
+    if (!this.editingItem?.maDe) return;
+    if (this.editingItem.daCoKetQuaCham) {
+      this.thongBaoKhoaQD2(this.editingItem.maDe, this.editingItem.soBaiCham);
+      return;
+    }
+    this.xacNhanXoa(this.editingItem.maDe, true);
+  }
+
+  xacNhanXoa(maDe, closeAfter = false) {
     window.app.confirm(
       'Xóa đề thi?',
       `Bạn có chắc chắn muốn xóa đề thi '${maDe}'?`,
@@ -559,6 +895,7 @@ class UC02Controller {
           const result = await res.json();
           if (result.success) {
             window.app.toast(result.message, 'success');
+            if (closeAfter) this.closeModal();
             this.taiDanhSach();
             window.app.taiDashboardStats();
           } else {

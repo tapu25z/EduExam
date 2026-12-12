@@ -10,6 +10,62 @@ class UC03Controller {
     this.currentDe = null;
     this.currentLop = null;
     this.studentLoadId = 0;
+    this.sort = {
+      pending: { key: null, dir: 'asc' },
+      done: { key: null, dir: 'asc' }
+    };
+  }
+
+  toggleSort(section, key) {
+    const state = this.sort[section];
+    if (!state) return;
+    if (state.key === key) {
+      state.dir = state.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      state.key = key;
+      state.dir = 'asc';
+    }
+    this.renderPendingAssignments();
+  }
+
+  sortAssignments(items, section) {
+    const list = [...items];
+    const state = this.sort[section];
+    if (!state?.key) return list;
+    const factor = state.dir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (state.key === 'maDe') {
+        cmp = String(a.de.maDe || '').localeCompare(String(b.de.maDe || ''), 'vi', { numeric: true, sensitivity: 'base' });
+      } else if (state.key === 'maLop') {
+        cmp = String(a.lop.maLop || '').localeCompare(String(b.lop.maLop || ''), 'vi', { numeric: true, sensitivity: 'base' });
+      } else if (state.key === 'hocKy') {
+        cmp = String(a.de.hocKy || '').localeCompare(String(b.de.hocKy || ''), 'vi', { numeric: true, sensitivity: 'base' });
+      } else if (state.key === 'namHoc') {
+        cmp = String(a.de.namHoc || '').localeCompare(String(b.de.namHoc || ''), 'vi', { numeric: true, sensitivity: 'base' });
+      } else if (state.key === 'ngayThi') {
+        cmp = String(a.de.ngayThi || '').localeCompare(String(b.de.ngayThi || ''));
+      } else if (state.key === 'tienDo') {
+        const ra = Number(a.lop.soSinhVien || 0) ? Number(a.lop.soSinhVienCham || 0) / Number(a.lop.soSinhVien) : 0;
+        const rb = Number(b.lop.soSinhVien || 0) ? Number(b.lop.soSinhVienCham || 0) / Number(b.lop.soSinhVien) : 0;
+        cmp = ra - rb;
+      }
+      return cmp * factor;
+    });
+    return list;
+  }
+
+  updateSortHeaders() {
+    document.querySelectorAll('[data-ct-sort]').forEach((btn) => {
+      const [section, key] = (btn.dataset.ctSort || '').split(':');
+      const state = this.sort[section];
+      const isCurrent = state?.key === key;
+      btn.classList.toggle('is-active', isCurrent);
+      const icon = btn.querySelector('.th-sort-icon');
+      if (icon) {
+        icon.className = `fa-solid ${isCurrent ? (state.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} th-sort-icon`;
+      }
+    });
   }
 
   async khoiTao() {
@@ -56,10 +112,11 @@ class UC03Controller {
       return classes.filter((lop) => lop.trangThaiCham !== 'Chưa có sinh viên').map((lop) => ({ de, lop }));
     });
 
-    const pending = assignments.filter(({ lop }) => lop.trangThaiCham !== 'Đã chấm');
-    const completed = assignments.filter(({ lop }) => lop.trangThaiCham === 'Đã chấm');
+    const pending = this.sortAssignments(assignments.filter(({ lop }) => lop.trangThaiCham !== 'Đã chấm'), 'pending');
+    const completed = this.sortAssignments(assignments.filter(({ lop }) => lop.trangThaiCham === 'Đã chấm'), 'done');
     if (pendingCount) pendingCount.textContent = `${pending.length} cần chấm`;
     if (gradedCount) gradedCount.textContent = `${completed.length} đã chấm`;
+    this.updateSortHeaders();
 
     const renderRow = ({ de, lop }, isDone) => {
       const total = Number(lop.soSinhVien || 0);
@@ -68,23 +125,22 @@ class UC03Controller {
       const progress = total > 0 ? `${graded}/${total} sinh viên` : status;
       return `
         <tr class="dt-table-row ${isDone ? 'bg-emerald-50/20' : 'bg-amber-50/20'}">
-          <td class="py-3 px-5"><div class="flex items-center gap-3"><i class="fa-regular fa-file-lines dt-exam-icon" aria-hidden="true"></i><div><span class="block font-semibold text-slate-800">${this.escapeHtml(de.maDe)}</span><span class="block text-[11px] text-slate-500">${this.escapeHtml(de.tenMon)} (${this.escapeHtml(de.maMon)})</span></div></div></td>
+          <td class="py-3 px-5"><div class="flex items-center gap-3"><i class="fa-regular fa-file-lines dt-exam-icon" aria-hidden="true"></i><div><button type="button" data-ma-de="${this.escapeHtml(de.maDe)}" data-ma-lop="${this.escapeHtml(lop.maLop)}" class="row-title-btn"><span>${this.escapeHtml(de.maDe)}</span></button><span class="block text-[11px] text-slate-500">${this.escapeHtml(de.tenMon)} (${this.escapeHtml(de.maMon)})</span></div></div></td>
           <td class="py-3 px-4"><span class="block font-semibold text-slate-700">${this.escapeHtml(lop.maLop)}</span><span class="block text-[11px] text-slate-500">${this.escapeHtml(lop.tenLop)}</span></td>
           <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(de.hocKy)}</td>
           <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(de.namHoc)}</td>
           <td class="py-3 px-4 text-center text-slate-600">${this.escapeHtml(de.ngayThi)}</td>
           <td class="py-3 px-4 text-center"><span class="dt-status ${isDone ? 'dt-status-done' : 'dt-status-pending'}"><i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-triangle-exclamation'} mr-1"></i>${this.escapeHtml(status)} · ${this.escapeHtml(progress)}</span></td>
-          <td class="py-3 px-4 text-center"><button type="button" data-ma-de="${this.escapeHtml(de.maDe)}" data-ma-lop="${this.escapeHtml(lop.maLop)}" class="dt-row-action" title="${isDone ? 'Xem bảng điểm' : 'Nhập điểm'}"><i class="fa-solid ${isDone ? 'fa-eye' : 'fa-pen-to-square'}"></i></button></td>
         </tr>
       `;
     };
 
     list.innerHTML = pending.length
       ? pending.map((item) => renderRow(item, false)).join('')
-      : '<tr><td colspan="7" class="py-8 text-center text-slate-400">Không còn đề và lớp nào cần chấm.</td></tr>';
+      : '<tr><td colspan="6" class="py-8 text-center text-slate-400">Không còn đề và lớp nào cần chấm.</td></tr>';
     gradedList.innerHTML = completed.length
       ? completed.map((item) => renderRow(item, true)).join('')
-      : '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">Chưa có lớp nào chấm xong.</td></tr>';
+      : '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Chưa có lớp nào chấm xong.</td></tr>';
 
     document.querySelectorAll('#ct-pending-list button[data-ma-de], #ct-graded-list button[data-ma-de]').forEach((button) => {
       button.addEventListener('click', () => this.chonCapCham(button.dataset.maDe, button.dataset.maLop));

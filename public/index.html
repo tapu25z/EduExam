@@ -9,7 +9,7 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:wght@800;900&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -38,9 +38,11 @@
   
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html2pdf.js (PDF Export) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
   
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body class="antialiased app-shell h-screen flex overflow-hidden relative">
 
@@ -61,8 +63,9 @@
   <div id="onboarding-screen" class="fixed inset-0 z-[95] hidden flex-col items-center justify-center p-4 overflow-y-auto" style="background: #f8f7f5;">
     <div class="w-full max-w-2xl space-y-4 my-auto animate-fade-in">
       <div class="flex items-center justify-between px-1">
-        <a href="/app" class="flex items-center gap-2.5" title="EduExam">
-          <img src="assets/eduexam-logo.svg?v=8" alt="EduExam" class="h-8 w-auto object-contain">
+        <a href="/app" class="flex items-center gap-2" title="EduExam">
+          <img src="assets/eduexam-icon.svg?v=6" alt="" class="h-8 w-8 object-contain">
+          <span class="brand-wordmark text-[22px]"><span>Edu</span><span>Exam</span></span>
         </a>
         <div class="flex items-center gap-3">
           <div class="text-right">
@@ -298,12 +301,11 @@
               <table class="dt-table ch-table w-full text-left border-collapse text-xs">
                 <thead>
                   <tr>
-                    <th class="py-3.5 px-5">Câu hỏi</th>
-                    <th class="py-3.5 px-4 w-52">Môn học</th>
-                    <th class="py-3.5 px-4 w-36 text-center">Độ khó</th>
-                    <th class="py-3.5 px-4 w-44 text-center">Trạng thái</th>
-                    <th class="py-3.5 px-4 w-36 text-center">Ngày tạo</th>
-                    <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
+                    <th class="py-3.5 px-5"><button type="button" class="th-sort-btn" data-ch-sort="maCauHoi" onclick="window.uc01.toggleSort('maCauHoi')"><span>Câu hỏi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-52"><button type="button" class="th-sort-btn" data-ch-sort="tenMon" onclick="window.uc01.toggleSort('tenMon')"><span>Môn học</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-36 text-center"><button type="button" class="th-sort-btn" data-ch-sort="doKho" onclick="window.uc01.toggleSort('doKho')"><span>Độ khó</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-44 text-center"><button type="button" class="th-sort-btn" data-ch-sort="trangThai" onclick="window.uc01.toggleSort('trangThai')"><span>Trạng thái</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-36 text-center"><button type="button" class="th-sort-btn" data-ch-sort="ngayTao" onclick="window.uc01.toggleSort('ngayTao')"><span>Ngày tạo</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
                   </tr>
                 </thead>
                 <tbody id="ch-table-body" class="divide-y divide-slate-100">
@@ -404,6 +406,16 @@
                     <span>Lưu câu hỏi</span>
                   </button>
                   <button type="button" onclick="window.uc01.closeModal()" class="editor-cancel-btn w-full">Hủy bỏ</button>
+                  <div id="ch-edit-danger-zone" class="hidden pt-2 mt-1 border-t border-slate-200/80">
+                    <button type="button" id="ch-delete-btn" onclick="window.uc01.xoaTuTrangSua()" class="editor-danger-btn w-full">
+                      <i class="fa-regular fa-trash-can text-xs"></i>
+                      <span>Xóa câu hỏi</span>
+                    </button>
+                    <div id="ch-lock-notice" class="hidden rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5 text-[11px] font-medium text-amber-800 flex items-start gap-2">
+                      <i class="fa-solid fa-lock mt-0.5 text-amber-600 shrink-0"></i>
+                      <span id="ch-lock-notice-text">Câu hỏi đang được dùng trong đề thi, không thể xóa.</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -453,12 +465,11 @@
               <table class="dt-table w-full text-left border-collapse text-xs">
                 <thead>
                   <tr>
-                    <th class="py-3.5 px-5">Tên đề thi</th>
-                    <th class="py-3.5 px-4 w-32 text-center">Học kỳ</th>
-                    <th class="py-3.5 px-4 w-32 text-center">Năm học</th>
-                    <th class="py-3.5 px-4 w-36 text-center">Ngày thi</th>
-                    <th class="py-3.5 px-4 w-36 text-center">Trạng thái</th>
-                    <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
+                    <th class="py-3.5 px-5"><button type="button" class="th-sort-btn" data-dt-sort="maDe" onclick="window.uc02.toggleSort('maDe')"><span>Tên đề thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-32 text-center"><button type="button" class="th-sort-btn" data-dt-sort="hocKy" onclick="window.uc02.toggleSort('hocKy')"><span>Học kỳ</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-32 text-center"><button type="button" class="th-sort-btn" data-dt-sort="namHoc" onclick="window.uc02.toggleSort('namHoc')"><span>Năm học</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-36 text-center"><button type="button" class="th-sort-btn" data-dt-sort="ngayThi" onclick="window.uc02.toggleSort('ngayThi')"><span>Ngày thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3.5 px-4 w-36 text-center"><button type="button" class="th-sort-btn" data-dt-sort="trangThai" onclick="window.uc02.toggleSort('trangThai')"><span>Trạng thái</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
                   </tr>
                 </thead>
                 <tbody id="dt-table-body" class="divide-y divide-slate-100">
@@ -469,10 +480,10 @@
           </div>
         </div>
 
-        <!-- Trang riêng: Tạo / Chỉnh sửa đề thi -->
+        <!-- Trang riêng: Tạo / Chỉnh sửa đề thi (Quy trình từng bước) -->
         <div id="dethi-form-page" class="hidden editor-page animate-fade-in">
           <div class="editor-header">
-            <div class="flex items-center gap-3.5">
+            <div class="flex flex-wrap items-center gap-3.5">
               <button type="button" onclick="window.uc02.closeModal()" class="editor-back-btn">
                 <i class="fa-solid fa-arrow-left text-[11px]"></i>
                 <span>Quay lại</span>
@@ -480,24 +491,55 @@
               <div class="editor-title-block">
                 <h2 id="modal-dt-title">Tạo đề thi mới</h2>
               </div>
+              <span id="dt-lock-badge" class="hidden inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800">
+                <i class="fa-solid fa-lock text-[10px]"></i>
+                <span id="dt-lock-badge-text">Đã khóa</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="dt-preview-btn" onclick="window.uc02.xemDeTuTrangSua()" class="hidden editor-secondary-btn">
+                <i class="fa-regular fa-eye text-xs"></i>
+                <span>Xem &amp; Xuất đề thi</span>
+              </button>
+              <button type="button" id="dt-delete-btn" onclick="window.uc02.xoaTuTrangSua()" class="hidden editor-danger-btn">
+                <i class="fa-regular fa-trash-can text-xs"></i>
+                <span>Xóa đề thi</span>
+              </button>
             </div>
           </div>
 
-          <form id="form-dethi" onsubmit="window.uc02.submitForm(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Thanh tiến trình 3 bước -->
+          <div class="dt-wizard-stepper" role="tablist" aria-label="Quy trình tạo đề thi">
+            <button type="button" class="dt-wizard-step is-active" data-dt-step-nav="1" onclick="window.uc02.goToStep(1)">
+              <span class="dt-wizard-num">1</span>
+              <span class="dt-wizard-label">Thông tin đề thi</span>
+            </button>
+            <div class="dt-wizard-line" data-dt-step-line="1"></div>
+            <button type="button" class="dt-wizard-step" data-dt-step-nav="2" onclick="window.uc02.goToStep(2)">
+              <span class="dt-wizard-num">2</span>
+              <span class="dt-wizard-label">Lớp áp dụng</span>
+            </button>
+            <div class="dt-wizard-line" data-dt-step-line="2"></div>
+            <button type="button" class="dt-wizard-step" data-dt-step-nav="3" onclick="window.uc02.goToStep(3)">
+              <span class="dt-wizard-num">3</span>
+              <span class="dt-wizard-label">Chọn câu hỏi</span>
+            </button>
+          </div>
+
+          <form id="form-dethi" novalidate onsubmit="window.uc02.submitForm(event)">
             <input type="hidden" id="modal-dt-mode" value="create">
 
-            <!-- Cột trái: Thông tin & Chọn câu hỏi -->
-            <div class="lg:col-span-8 space-y-5">
-              <!-- Card 1: Thông tin đề thi -->
+            <!-- BƯỚC 1: Thông tin chung & Lịch thi -->
+            <div id="dt-step-1" class="dt-wizard-pane max-w-4xl mx-auto">
               <div class="editor-card">
                 <div class="editor-card-head">
                   <div class="editor-card-head-left">
                     <span class="editor-step-badge">1</span>
-                    <h3 class="editor-card-title">Thông tin chung & Lịch thi</h3>
+                    <h3 class="editor-card-title">Thông tin chung &amp; Lịch thi</h3>
                   </div>
                 </div>
-                <div class="editor-card-body space-y-4">
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="editor-card-body space-y-5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label for="modal-dt-made" class="editor-label">Mã đề thi <span class="text-rose-500">*</span></label>
                       <input type="text" id="modal-dt-made" required placeholder="VD: SE104_K1_2025" class="editor-input font-mono">
@@ -509,19 +551,9 @@
                         <!-- loaded dynamically -->
                       </select>
                     </div>
-
-                    <div>
-                      <div class="flex items-center justify-between gap-2 mb-1">
-                        <label class="editor-label mb-0">Lớp áp dụng <span class="text-rose-500">*</span></label>
-                        <span id="modal-dt-class-count" class="text-[10px] font-semibold text-slate-500">Đã chọn 0 lớp</span>
-                      </div>
-                      <div id="modal-dt-lops" class="max-h-36 overflow-y-auto space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
-                        <p class="text-xs text-slate-400">Đang tải danh sách lớp...</p>
-                      </div>
-                    </div>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-1">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
                       <label for="modal-dt-hocky" class="editor-label">Học kỳ <span class="text-rose-500">*</span></label>
                       <select id="modal-dt-hocky" required class="editor-select">
@@ -547,7 +579,7 @@
                     </div>
                   </div>
 
-                  <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1 text-[11px] text-slate-500">
+                  <div class="flex flex-wrap items-center justify-end gap-1.5 text-[11px] text-slate-500">
                     <span class="text-slate-400">Thời lượng nhanh:</span>
                     <button type="button" class="editor-preset-chip" onclick="window.uc02.setDurationPreset(45)">45p</button>
                     <button type="button" class="editor-preset-chip" onclick="window.uc02.setDurationPreset(60)">60p</button>
@@ -555,70 +587,141 @@
                     <button type="button" class="editor-preset-chip" onclick="window.uc02.setDurationPreset(120)">120p</button>
                   </div>
                 </div>
-              </div>
 
-              <!-- Card 2: Chọn câu hỏi -->
-              <div class="editor-card">
-                <div class="editor-card-head flex-wrap">
-                  <div class="editor-card-head-left">
-                    <span class="editor-step-badge">2</span>
-                    <h3 class="editor-card-title">Ngân hàng câu hỏi</h3>
-                  </div>
-                  <div class="relative w-full sm:w-56">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-                    <input type="search" id="dt-q-search" oninput="window.uc02.setPickerSearch(this.value)" placeholder="Lọc câu hỏi..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:border-amber-500 focus:outline-none">
-                  </div>
-                </div>
-                <div class="editor-card-body">
-                  <div id="modal-dt-questions-list" class="max-h-[420px] overflow-y-auto space-y-2.5 pr-1">
-                    <div class="text-xs text-slate-400 py-6 text-center">Đang tải câu hỏi...</div>
-                  </div>
+                <div class="dt-wizard-footer">
+                  <button type="button" onclick="window.uc02.closeModal()" class="editor-cancel-btn">Hủy bỏ</button>
+                  <button type="button" onclick="window.uc02.nextStep()" class="editor-submit-btn">
+                    <span>Tiếp theo</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                  </button>
                 </div>
               </div>
             </div>
 
-            <!-- Cột phải: Tóm tắt cấu trúc đề & Hành động -->
-            <div class="lg:col-span-4 lg:sticky lg:top-6 space-y-5">
+            <!-- BƯỚC 2: Chọn lớp áp dụng (dạng bảng + tìm kiếm) -->
+            <div id="dt-step-2" class="hidden dt-wizard-pane max-w-4xl mx-auto">
               <div class="editor-card">
-                <div class="editor-card-head">
+                <div class="editor-card-head flex-wrap gap-3">
                   <div class="editor-card-head-left">
-                    <span class="editor-step-badge"><i class="fa-solid fa-list-check text-[11px]"></i></span>
-                    <h3 class="editor-card-title">Cấu trúc đề thi</h3>
+                    <span class="editor-step-badge">2</span>
+                    <h3 class="editor-card-title">Chọn lớp áp dụng</h3>
                   </div>
-                  <span id="modal-dt-count-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0/5 câu</span>
+                  <span id="modal-dt-class-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">Đã chọn 0 lớp</span>
                 </div>
 
                 <div class="editor-card-body space-y-4">
-                  <div class="space-y-2">
-                    <div class="flex items-center justify-between text-xs">
-                      <span class="font-semibold text-slate-600">Tổng điểm phân bổ</span>
-                      <span id="modal-dt-score-summary" class="font-mono font-extrabold text-amber-700">0.0 / 10</span>
-                    </div>
-                    <div class="editor-score-track">
-                      <div id="dt-score-fill" class="editor-score-fill" style="width: 0%"></div>
-                    </div>
-                    <div class="flex items-center justify-between pt-0.5">
-                      <span id="dt-score-hint" class="text-[11px] text-slate-500">Chọn câu hỏi để bắt đầu</span>
-                      <button type="button" onclick="window.uc02.autoDistributeScores()" class="text-[11px] font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer">
-                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Chia đều 10đ
-                      </button>
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="relative flex-1">
+                      <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                      <input type="search" id="dt-class-search" oninput="window.uc02.setClassSearch(this.value)" placeholder="Tìm kiếm theo mã lớp, tên lớp..." class="editor-input !pl-9">
                     </div>
                   </div>
 
-                  <div class="border-t border-slate-100 pt-3">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Câu hỏi đã chọn</p>
-                    <div id="dt-selected-list" class="space-y-1.5 text-xs text-slate-500">
-                      <p class="text-xs text-slate-400 italic py-2 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">Chưa chọn câu hỏi nào</p>
+                  <div id="dt-selected-classes-chips" class="hidden flex flex-wrap items-center gap-1.5"></div>
+
+                  <div class="dt-class-table-wrap">
+                    <table class="dt-table dt-class-table w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr>
+                          <th class="py-3 px-4 w-12 text-center">
+                            <input type="checkbox" id="dt-class-select-all" onchange="window.uc02.toggleAllVisibleClasses(this.checked)" class="w-4 h-4 accent-amber-700 rounded cursor-pointer" title="Chọn tất cả lớp đang hiển thị">
+                          </th>
+                          <th class="py-3 px-4 w-36">Mã lớp</th>
+                          <th class="py-3 px-4">Tên lớp</th>
+                          <th class="py-3 px-4 w-32 text-center">Sĩ số</th>
+                        </tr>
+                      </thead>
+                      <tbody id="modal-dt-lops-tbody" class="divide-y divide-slate-100">
+                        <tr><td colspan="4" class="py-8 text-center text-slate-400">Đang tải danh sách lớp...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="dt-wizard-footer">
+                  <button type="button" onclick="window.uc02.prevStep()" class="editor-secondary-btn">
+                    <i class="fa-solid fa-arrow-left text-xs"></i>
+                    <span>Quay lại</span>
+                  </button>
+                  <button type="button" onclick="window.uc02.nextStep()" class="editor-submit-btn">
+                    <span>Tiếp theo</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- BƯỚC 3: Chọn câu hỏi & Phân bổ điểm -->
+            <div id="dt-step-3" class="hidden dt-wizard-pane space-y-5">
+              <div id="dt-step3-summary" class="dt-step-summary"></div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-8">
+                  <div class="editor-card">
+                    <div class="editor-card-head flex-wrap gap-3">
+                      <div class="editor-card-head-left">
+                        <span class="editor-step-badge">3</span>
+                        <h3 class="editor-card-title">Ngân hàng câu hỏi</h3>
+                      </div>
+                      <div class="relative w-full sm:w-64">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                        <input type="search" id="dt-q-search" oninput="window.uc02.setPickerSearch(this.value)" placeholder="Lọc câu hỏi..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:border-amber-500 focus:outline-none">
+                      </div>
+                    </div>
+                    <div class="editor-card-body">
+                      <div id="modal-dt-questions-list" class="max-h-[480px] overflow-y-auto space-y-2.5 pr-1">
+                        <div class="text-xs text-slate-400 py-6 text-center">Đang tải câu hỏi...</div>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div class="px-5 py-4 bg-slate-50/80 border-t border-slate-100 flex flex-col gap-2.5">
-                  <button type="submit" id="dt-submit-btn" class="editor-submit-btn w-full">
-                    <i class="fa-solid fa-check text-xs"></i>
-                    <span>Tạo đề thi</span>
-                  </button>
-                  <button type="button" onclick="window.uc02.closeModal()" class="editor-cancel-btn w-full">Hủy bỏ</button>
+                <div class="lg:col-span-4 lg:sticky lg:top-6">
+                  <div class="editor-card">
+                    <div class="editor-card-head">
+                      <div class="editor-card-head-left">
+                        <span class="editor-step-badge"><i class="fa-solid fa-list-check text-[11px]"></i></span>
+                        <h3 class="editor-card-title">Cấu trúc đề thi</h3>
+                      </div>
+                      <span id="modal-dt-count-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0/5 câu</span>
+                    </div>
+
+                    <div class="editor-card-body space-y-4">
+                      <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                          <span class="font-semibold text-slate-600">Tổng điểm phân bổ</span>
+                          <span id="modal-dt-score-summary" class="font-mono font-extrabold text-amber-700">0.0 / 10</span>
+                        </div>
+                        <div class="editor-score-track">
+                          <div id="dt-score-fill" class="editor-score-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between pt-0.5">
+                          <span id="dt-score-hint" class="text-[11px] text-slate-500">Chọn câu hỏi để bắt đầu</span>
+                          <button type="button" onclick="window.uc02.autoDistributeScores()" class="text-[11px] font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Chia đều 10đ
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="border-t border-slate-100 pt-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Câu hỏi đã chọn</p>
+                        <div id="dt-selected-list" class="space-y-1.5 text-xs text-slate-500">
+                          <p class="text-xs text-slate-400 italic py-2 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">Chưa chọn câu hỏi nào</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="px-5 py-4 bg-slate-50/80 border-t border-slate-100 flex flex-col gap-2.5">
+                      <button type="submit" id="dt-submit-btn" class="editor-submit-btn w-full">
+                        <i class="fa-solid fa-check text-xs"></i>
+                        <span>Tạo đề thi</span>
+                      </button>
+                      <button type="button" onclick="window.uc02.prevStep()" class="editor-secondary-btn w-full">
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
+                        <span>Quay lại bước 2</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -629,42 +732,50 @@
       <!-- ==================== TAB 3: CHẤM ĐIỂM & SỔ ĐIỂM ==================== -->
       <section id="view-chamthi" data-roles="giangvien" class="tab-view hidden space-y-5 animate-fade-in">
         <div id="ct-list-page" class="space-y-5">
-          <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 class="text-lg font-extrabold text-slate-900">Chấm thi</h2>
-              <p class="text-xs text-slate-500 mt-1">Chọn đề thi và lớp để xem thông tin, sau đó nhập điểm cho từng sinh viên.</p>
-            </div>
-            <div class="flex items-center gap-3 text-[11px] font-semibold">
-              <span class="inline-flex items-center gap-1.5 text-amber-800"><i class="fa-solid fa-triangle-exclamation"></i><span id="ct-pending-count">0 cần chấm</span></span>
-              <span class="inline-flex items-center gap-1.5 text-emerald-700"><i class="fa-solid fa-circle-check"></i><span id="ct-graded-count">0 đã chấm</span></span>
+              <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Chấm thi</h2>
+              <div class="flex items-center gap-3 text-xs font-medium text-slate-500 mt-1">
+                <span class="inline-flex items-center gap-1.5 text-amber-700"><i class="fa-solid fa-triangle-exclamation text-[10px]"></i><span id="ct-pending-count">0 cần chấm</span></span>
+                <span class="text-slate-300">·</span>
+                <span class="inline-flex items-center gap-1.5 text-emerald-700"><i class="fa-solid fa-circle-check text-[10px]"></i><span id="ct-graded-count">0 đã chấm</span></span>
+              </div>
             </div>
           </div>
 
           <div class="app-card p-4 space-y-3 border-l-4 border-amber-400">
-            <div>
-              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i>Đề và lớp cần chấm</h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Các lớp chưa chấm hoặc đang chấm dở được ưu tiên hiển thị ở đây.</p>
-            </div>
-            <div class="dt-table-shell">
-              <div class="overflow-x-auto">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i>Đề và lớp cần chấm</h3>
+            <div class="dt-table-shell ct-table-shell">
+              <div class="ct-table-scroll">
                 <table class="dt-table w-full text-left border-collapse text-xs min-w-[760px]">
-                  <thead><tr><th class="py-3 px-5">Đề thi / Môn học</th><th class="py-3 px-4">Lớp</th><th class="py-3 px-4 text-center">Học kỳ</th><th class="py-3 px-4 text-center">Năm học</th><th class="py-3 px-4 text-center">Ngày thi</th><th class="py-3 px-4 text-center">Tiến độ</th><th class="py-3 px-4 text-center">Thao tác</th></tr></thead>
-                  <tbody id="ct-pending-list" class="divide-y divide-slate-100"><tr><td colspan="7" class="py-8 text-center text-slate-400">Đang tải các cặp đề và lớp...</td></tr></tbody>
+                  <thead><tr>
+                    <th class="py-3 px-5"><button type="button" class="th-sort-btn" data-ct-sort="pending:maDe" onclick="window.uc03.toggleSort('pending', 'maDe')"><span>Đề thi / Môn học</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4"><button type="button" class="th-sort-btn" data-ct-sort="pending:maLop" onclick="window.uc03.toggleSort('pending', 'maLop')"><span>Lớp</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="pending:hocKy" onclick="window.uc03.toggleSort('pending', 'hocKy')"><span>Học kỳ</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="pending:namHoc" onclick="window.uc03.toggleSort('pending', 'namHoc')"><span>Năm học</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="pending:ngayThi" onclick="window.uc03.toggleSort('pending', 'ngayThi')"><span>Ngày thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="pending:tienDo" onclick="window.uc03.toggleSort('pending', 'tienDo')"><span>Tiến độ</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                  </tr></thead>
+                  <tbody id="ct-pending-list" class="divide-y divide-slate-100"><tr><td colspan="6" class="py-8 text-center text-slate-400">Đang tải các cặp đề và lớp...</td></tr></tbody>
                 </table>
               </div>
             </div>
           </div>
 
           <div class="app-card p-4 space-y-3 border-l-4 border-emerald-400">
-            <div>
-              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i>Đã chấm xong</h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Các lớp đã có điểm đầy đủ được đánh dấu xanh.</p>
-            </div>
-            <div class="dt-table-shell">
-              <div class="overflow-x-auto">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i>Đã chấm xong</h3>
+            <div class="dt-table-shell ct-table-shell">
+              <div class="ct-table-scroll">
                 <table class="dt-table w-full text-left border-collapse text-xs min-w-[760px]">
-                  <thead><tr><th class="py-3 px-5">Đề thi / Môn học</th><th class="py-3 px-4">Lớp</th><th class="py-3 px-4 text-center">Học kỳ</th><th class="py-3 px-4 text-center">Năm học</th><th class="py-3 px-4 text-center">Ngày thi</th><th class="py-3 px-4 text-center">Tiến độ</th><th class="py-3 px-4 text-center">Thao tác</th></tr></thead>
-                  <tbody id="ct-graded-list" class="divide-y divide-slate-100"><tr><td colspan="7" class="py-8 text-center text-slate-400">Chưa có lớp nào chấm xong.</td></tr></tbody>
+                  <thead><tr>
+                    <th class="py-3 px-5"><button type="button" class="th-sort-btn" data-ct-sort="done:maDe" onclick="window.uc03.toggleSort('done', 'maDe')"><span>Đề thi / Môn học</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4"><button type="button" class="th-sort-btn" data-ct-sort="done:maLop" onclick="window.uc03.toggleSort('done', 'maLop')"><span>Lớp</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="done:hocKy" onclick="window.uc03.toggleSort('done', 'hocKy')"><span>Học kỳ</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="done:namHoc" onclick="window.uc03.toggleSort('done', 'namHoc')"><span>Năm học</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="done:ngayThi" onclick="window.uc03.toggleSort('done', 'ngayThi')"><span>Ngày thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-ct-sort="done:tienDo" onclick="window.uc03.toggleSort('done', 'tienDo')"><span>Tiến độ</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                  </tr></thead>
+                  <tbody id="ct-graded-list" class="divide-y divide-slate-100"><tr><td colspan="6" class="py-8 text-center text-slate-400">Chưa có lớp nào chấm xong.</td></tr></tbody>
                 </table>
               </div>
             </div>
@@ -672,22 +783,66 @@
         </div>
 
         <div id="ct-detail-page" class="hidden space-y-5 animate-fade-in">
-          <div class="flex items-center">
-            <button type="button" onclick="window.uc03.quayLaiDanhSach()" class="editor-back-btn"><i class="fa-solid fa-arrow-left text-[11px]"></i><span>Quay lại danh sách</span></button>
-          </div>
-          <div class="app-card overflow-hidden">
-            <div class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-3">
-              <span class="text-xs font-extrabold uppercase tracking-wide">Kết quả chấm thi</span>
-              <span id="ct-detail-status" class="text-[10px] px-2.5 py-1 rounded-full font-bold"></span>
+          <div class="editor-header !mb-0">
+            <div class="flex flex-wrap items-center gap-3.5">
+              <button type="button" onclick="window.uc03.quayLaiDanhSach()" class="editor-back-btn">
+                <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                <span>Quay lại</span>
+              </button>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 id="ct-detail-de" class="text-xl font-extrabold text-slate-900 tracking-tight font-mono m-0">--</h2>
+                <span id="ct-detail-status" class="text-[11px] px-2.5 py-1 rounded-full font-bold"></span>
+              </div>
             </div>
-            <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-xs text-slate-700">
-              <div><span class="text-slate-500">Tên môn thi:</span> <strong id="ct-detail-mon">--</strong></div>
-              <div><span class="text-slate-500">Mã đề thi:</span> <strong id="ct-detail-de">--</strong></div>
-              <div><span class="text-slate-500">Tên lớp:</span> <strong id="ct-detail-lop">--</strong></div>
-              <div><span class="text-slate-500">Mã giảng viên nhập điểm:</span> <strong id="ct-detail-teacher-id">--</strong></div>
-              <div><span class="text-slate-500">Tên giảng viên nhập điểm:</span> <strong id="ct-detail-teacher">--</strong></div>
-              <div><span class="text-slate-500">Học kỳ / năm học:</span> <strong id="ct-detail-term">--</strong></div>
-              <div><span class="text-slate-500">Ngày thi / thời lượng:</span> <strong id="ct-detail-date">--</strong></div>
+            <button type="button" onclick="window.uc03.currentDe && window.uc04.xemChiTietDe(window.uc03.currentDe.maDe)" class="editor-secondary-btn">
+              <i class="fa-regular fa-eye text-xs"></i>
+              <span>Xem đề thi</span>
+            </button>
+          </div>
+
+          <div class="editor-card">
+            <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="flex items-start gap-3 p-3.5 rounded-xl bg-[#fdfcf9] border border-[#f0ede5]">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-700 inline-grid place-items-center shrink-0">
+                  <i class="fa-solid fa-book-open text-xs"></i>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Môn thi</span>
+                  <strong id="ct-detail-mon" class="block text-xs font-bold text-slate-800 mt-0.5 leading-snug">--</strong>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3 p-3.5 rounded-xl bg-[#fdfcf9] border border-[#f0ede5]">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-700 inline-grid place-items-center shrink-0">
+                  <i class="fa-solid fa-users text-xs"></i>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Lớp học</span>
+                  <strong id="ct-detail-lop" class="block text-xs font-bold text-slate-800 mt-0.5 leading-snug">--</strong>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3 p-3.5 rounded-xl bg-[#fdfcf9] border border-[#f0ede5]">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-700 inline-grid place-items-center shrink-0">
+                  <i class="fa-regular fa-calendar-days text-xs"></i>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Kỳ &amp; Lịch thi</span>
+                  <strong id="ct-detail-term" class="block text-xs font-bold text-slate-800 mt-0.5 leading-snug">--</strong>
+                  <span id="ct-detail-date" class="block text-[11px] text-slate-500 mt-0.5">--</span>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3 p-3.5 rounded-xl bg-[#fdfcf9] border border-[#f0ede5]">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-700 inline-grid place-items-center shrink-0">
+                  <i class="fa-solid fa-user-tie text-xs"></i>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Giảng viên chấm</span>
+                  <strong id="ct-detail-teacher" class="block text-xs font-bold text-slate-800 mt-0.5 leading-snug">--</strong>
+                  <span class="block text-[11px] font-mono text-slate-400 mt-0.5">@<span id="ct-detail-teacher-id">--</span></span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -729,39 +884,38 @@
       </section>
 
       <!-- ==================== TAB: TRA CỨU / GIÁM SÁT ĐỀ THI (UC04) ==================== -->
-      <section id="view-tracuu" data-roles="quanly" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-4 space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
-            <label class="text-xs font-bold text-slate-700">Từ khóa
-              <input id="tc-keyword" oninput="window.uc04.traCuu()" type="search" placeholder="Mã đề, tên môn hoặc GV" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none">
-            </label>
-            <label class="text-xs font-bold text-slate-700">Môn học
-              <select id="tc-mon" onchange="window.uc04.traCuu()" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"><option value="">Tất cả môn học</option></select>
-            </label>
-            <label class="text-xs font-bold text-slate-700">Học kỳ
-              <select id="tc-hocky" onchange="window.uc04.traCuu()" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
-                <option value="">Tất cả học kỳ</option><option>Học kỳ 1</option><option>Học kỳ 2</option><option>Học kỳ 3</option>
-              </select>
-            </label>
-            <label class="text-xs font-bold text-slate-700">Năm học
-              <select id="tc-namhoc" onchange="window.uc04.traCuu()" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"><option value="">Tất cả năm học</option></select>
-            </label>
-            <label id="tc-giangvien-wrap" data-roles="quanly" class="hidden text-xs font-bold text-slate-700">Giảng viên
-              <select id="tc-giangvien" onchange="window.uc04.traCuu()" class="mt-1 w-full p-2.5 font-normal border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500"><option value="">Tất cả giảng viên</option></select>
-            </label>
+      <section id="view-tracuu" data-roles="quanly" class="tab-view hidden space-y-4 animate-fade-in">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Giám sát đề thi</h2>
+            <p class="text-xs font-medium text-slate-500 mt-0.5" id="tc-result-count">0 đề thi</p>
           </div>
-          <div class="flex items-center justify-between border-t border-slate-100 pt-3">
-            <span id="tc-result-count" class="text-xs text-slate-500">Đang tải danh sách...</span>
-            <button onclick="window.uc04.resetFilter()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-rotate-left mr-1"></i>Xóa bộ lọc</button>
+          <button type="button" onclick="window.uc04.resetFilter()" class="editor-secondary-btn">
+            <i class="fa-solid fa-rotate-left text-xs"></i>
+            <span>Xóa bộ lọc</span>
+          </button>
+        </div>
+
+        <div class="app-card p-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="tc-keyword" oninput="window.uc04.traCuu()" type="search" placeholder="Tìm mã đề, môn hoặc GV..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+            </div>
+            <select id="tc-mon" onchange="window.uc04.traCuu()" class="p-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:outline-none"><option value="">Tất cả môn học</option></select>
+            <select id="tc-hocky" onchange="window.uc04.traCuu()" class="p-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:outline-none">
+              <option value="">Tất cả học kỳ</option><option value="Học kỳ 1">Học kỳ 1</option><option value="Học kỳ 2">Học kỳ 2</option><option value="Học kỳ Hè">Học kỳ Hè</option>
+            </select>
+            <select id="tc-namhoc" onchange="window.uc04.traCuu()" class="p-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:outline-none"><option value="">Tất cả năm học</option></select>
+            <select id="tc-giangvien" data-roles="quanly" onchange="window.uc04.traCuu()" class="hidden p-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:outline-none"><option value="">Tất cả giảng viên</option></select>
           </div>
         </div>
 
-        <div class="app-card overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex items-center gap-2"><i class="fa-solid fa-list text-amber-600"></i><h3 class="text-sm font-extrabold text-slate-800" id="tc-list-title">Danh sách đề thi</h3></div>
+        <div class="dt-table-shell ct-table-shell">
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs min-w-[820px]">
-              <thead id="tc-table-head"><tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase"><th class="py-3 px-4 text-center">STT</th><th class="py-3 px-4">Mã đề</th><th class="py-3 px-4">Môn thi</th><th class="py-3 px-4 text-center">Thời lượng</th><th class="py-3 px-4 text-center">Ngày thi</th><th class="py-3 px-4 text-center">Số câu</th><th class="py-3 px-4 text-center">Trạng thái</th><th class="py-3 px-4 text-center">Thao tác</th></tr></thead>
-              <tbody id="tc-table-body" class="divide-y divide-slate-100"><tr><td colspan="8" class="py-8 text-center text-slate-400">Chọn tiêu chí để tra cứu đề thi.</td></tr></tbody>
+            <table class="dt-table w-full text-left border-collapse text-xs min-w-[820px]">
+              <thead id="tc-table-head"></thead>
+              <tbody id="tc-table-body" class="divide-y divide-slate-100"><tr><td colspan="7" class="py-10 text-center text-slate-400">Đang tải danh sách đề thi...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -769,11 +923,8 @@
 
       <!-- ==================== TAB 4: THỐNG KÊ & BÁO CÁO ==================== -->
       <section id="view-baocao" data-roles="giangvien,quanly" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="font-extrabold text-sm text-slate-800" id="bc-heading-title">Báo cáo khảo thí năm học</h3>
-            <p class="text-xs text-slate-400 mt-0.5" id="bc-heading-subtitle">Tổng hợp cơ cấu đề thi và kết quả chấm điểm</p>
-          </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight" id="bc-heading-title">Báo cáo khảo thí</h2>
 
           <div class="flex flex-wrap items-center gap-2">
             <select id="bc-select-gv" data-roles="quanly" onchange="window.uc05.onFilterChange()" class="hidden p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-semibold bg-white">
@@ -782,56 +933,69 @@
             <select id="bc-select-nam" class="p-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 font-bold bg-white">
               <!-- Loaded dynamically -->
             </select>
-            <button onclick="window.uc05.lapBaoCao()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-xs">
+            <button onclick="window.uc05.lapBaoCao()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-xs cursor-pointer">
               Lập báo cáo
             </button>
-            <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition border border-slate-200 flex items-center space-x-1">
-              <i class="fa-solid fa-print"></i>
-              <span>In</span>
+            <button onclick="window.uc05.xemTruocBaoCao()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded-xl transition border border-rose-200 flex items-center gap-1.5 cursor-pointer" title="Xem trước và xuất báo cáo PDF">
+              <i class="fa-regular fa-file-pdf"></i>
+              <span>Xuất PDF</span>
             </button>
           </div>
         </div>
 
         <!-- Charts Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 no-print">
-          <div class="app-card p-5">
-            <h4 class="font-bold text-xs text-slate-800 mb-3 flex items-center space-x-2">
-              <i class="fa-solid fa-chart-pie text-amber-600"></i>
-              <span>Cơ cấu Số lượng Đề thi theo Môn</span>
-            </h4>
-            <div class="h-60 relative">
-              <canvas id="chart-de-thi"></canvas>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 no-print">
+          <div class="app-card bc-chart-card p-5">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-700 inline-grid place-items-center shrink-0">
+                  <i class="fa-solid fa-chart-pie text-xs"></i>
+                </span>
+                <h4 class="font-bold text-sm text-slate-800 truncate">Cơ cấu Đề thi theo Môn</h4>
+              </div>
+              <span id="bc-chart-de-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">0 đề</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+              <div class="sm:col-span-6 h-56 relative">
+                <canvas id="chart-de-thi"></canvas>
+              </div>
+              <div id="bc-chart-de-legend" class="sm:col-span-6 bc-chart-legend"></div>
             </div>
           </div>
 
-          <div class="app-card p-5">
-            <h4 class="font-bold text-xs text-slate-800 mb-3 flex items-center space-x-2">
-              <i class="fa-solid fa-chart-simple text-amber-600"></i>
-              <span>Số lượng Bài thi đã chấm theo Môn</span>
-            </h4>
-            <div class="h-60 relative">
+          <div class="app-card bc-chart-card p-5">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 inline-grid place-items-center shrink-0">
+                  <i class="fa-solid fa-chart-column text-xs"></i>
+                </span>
+                <h4 class="font-bold text-sm text-slate-800 truncate">Bài thi đã chấm theo Môn</h4>
+              </div>
+              <span id="bc-chart-bai-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">0 bài</span>
+            </div>
+            <div class="h-56 relative">
               <canvas id="chart-bai-cham"></canvas>
             </div>
           </div>
         </div>
 
         <!-- Report Table -->
-        <div class="app-card overflow-hidden">
-          <div class="p-3.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+        <div class="dt-table-shell ct-table-shell">
+          <div class="px-5 py-3.5 bg-[#faf9f6] border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-xs text-slate-800 uppercase">Bảng số liệu tổng hợp</span>
-            <span class="text-[11px] text-slate-400 font-mono" id="bc-table-subtitle">Năm học: --</span>
+            <span class="text-[11px] text-slate-500 font-mono" id="bc-table-subtitle">Năm học: --</span>
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+            <table class="dt-table w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-700 font-semibold uppercase">
-                  <th class="py-3 px-4 w-12 text-center">STT</th>
-                  <th class="py-3 px-4">Tên Môn</th>
-                  <th class="py-3 px-4 w-32 text-center">Số đề thi</th>
-                  <th class="py-3 px-4 w-32 text-center">Số bài chấm</th>
-                  <th class="py-3 px-4 w-32 text-center">Tỉ lệ đề thi</th>
-                  <th class="py-3 px-4 w-32 text-center">Tỉ lệ bài chấm</th>
+                <tr>
+                  <th class="py-3 px-4 w-14 text-center">STT</th>
+                  <th class="py-3 px-4"><button type="button" class="th-sort-btn" data-bc-sort="tenMon" onclick="window.uc05.toggleSort('tenMon')"><span>Tên Môn</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                  <th class="py-3 px-4 w-32 text-center"><button type="button" class="th-sort-btn" data-bc-sort="soLuongDeThi" onclick="window.uc05.toggleSort('soLuongDeThi')"><span>Số đề thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                  <th class="py-3 px-4 w-32 text-center"><button type="button" class="th-sort-btn" data-bc-sort="soLuongBaiCham" onclick="window.uc05.toggleSort('soLuongBaiCham')"><span>Số bài chấm</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                  <th class="py-3 px-4 w-40 text-center"><button type="button" class="th-sort-btn" data-bc-sort="tiLeDeThi" onclick="window.uc05.toggleSort('tiLeDeThi')"><span>Tỉ lệ đề thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                  <th class="py-3 px-4 w-40 text-center"><button type="button" class="th-sort-btn" data-bc-sort="tiLeBaiCham" onclick="window.uc05.toggleSort('tiLeBaiCham')"><span>Tỉ lệ bài chấm</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
                 </tr>
               </thead>
               <tbody id="bc-table-body" class="divide-y divide-slate-100">
@@ -844,49 +1008,119 @@
 
       <!-- ==================== TAB: MÔN HỌC (QUẢN LÝ) ==================== -->
       <section id="view-monhoc" data-roles="quanly" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Quản lý môn học</h2>
-            <p class="text-xs text-slate-500 mt-1">Thiết lập danh mục môn học riêng của tổ chức cho giảng viên soạn câu hỏi và đề thi.</p>
+        <!-- Danh sách môn học -->
+        <div id="monhoc-list-page" class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Quản lý môn học</h2>
+              <p class="text-xs font-medium text-slate-500 mt-0.5" id="monhoc-count">0 môn học</p>
+            </div>
+            <button onclick="window.uc09.openCreate()" class="dt-create-button text-white text-xs font-bold px-4 py-2.5 rounded-lg shrink-0 flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-plus text-xs"></i><span>Thêm môn học</span>
+            </button>
           </div>
-          <button onclick="window.uc09.openCreate()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
-            <i class="fa-solid fa-plus mr-1"></i>Thêm môn học
-          </button>
+
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="search" id="monhoc-search" oninput="window.uc09.setSearchTerm(this.value)" placeholder="Tìm kiếm theo mã môn, tên môn học..." class="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-white text-slate-800 placeholder-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+          </div>
+
+          <div class="dt-table-shell ct-table-shell">
+            <div class="overflow-x-auto">
+              <table class="dt-table w-full text-left border-collapse text-xs min-w-[640px]">
+                <thead>
+                  <tr>
+                    <th class="py-3 px-4 w-36"><button type="button" class="th-sort-btn" data-mh-sort="maMon" onclick="window.uc09.toggleSort('maMon')"><span>Mã môn</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4"><button type="button" class="th-sort-btn" data-mh-sort="tenMon" onclick="window.uc09.toggleSort('tenMon')"><span>Tên môn học</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 w-32 text-center"><button type="button" class="th-sort-btn" data-mh-sort="soCauHoi" onclick="window.uc09.toggleSort('soCauHoi')"><span>Số câu hỏi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 w-32 text-center"><button type="button" class="th-sort-btn" data-mh-sort="soDeThi" onclick="window.uc09.toggleSort('soDeThi')"><span>Số đề thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                  </tr>
+                </thead>
+                <tbody id="subject-list" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
-        <div class="app-card overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                  <th class="py-3 px-4 w-12 text-center">STT</th>
-                  <th class="py-3 px-4 w-32">Mã môn</th>
-                  <th class="py-3 px-4">Tên môn học</th>
-                  <th class="py-3 px-4 w-28 text-center">Số câu hỏi</th>
-                  <th class="py-3 px-4 w-28 text-center">Số đề thi</th>
-                  <th class="py-3 px-4 w-32 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="subject-list" class="divide-y divide-slate-100"></tbody>
-            </table>
+        <!-- Trang riêng: Thêm / Cập nhật môn học -->
+        <div id="monhoc-form-page" class="hidden editor-page animate-fade-in">
+          <div class="editor-header">
+            <div class="flex flex-wrap items-center gap-3.5">
+              <button type="button" onclick="window.uc09.close()" class="editor-back-btn">
+                <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                <span>Quay lại</span>
+              </button>
+              <div class="editor-title-block">
+                <h2 id="subject-modal-title">Thêm môn học</h2>
+              </div>
+              <span id="subject-lock-badge" class="hidden inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800">
+                <i class="fa-solid fa-lock text-[10px]"></i>
+                <span id="subject-lock-badge-text">Đang sử dụng</span>
+              </span>
+            </div>
+            <button type="button" id="subject-delete-btn" onclick="window.uc09.removeCurrent()" class="hidden editor-danger-btn">
+              <i class="fa-regular fa-trash-can text-xs"></i>
+              <span>Xóa môn học</span>
+            </button>
           </div>
+
+          <form onsubmit="window.uc09.save(event)" class="max-w-2xl mx-auto">
+            <input id="subject-mode" type="hidden" value="create">
+            <div class="editor-card">
+              <div class="editor-card-head">
+                <div class="editor-card-head-left">
+                  <span class="editor-step-badge"><i class="fa-solid fa-book-open text-[11px]"></i></span>
+                  <h3 class="editor-card-title">Thông tin môn học</h3>
+                </div>
+              </div>
+              <div class="editor-card-body space-y-4">
+                <div>
+                  <label for="subject-code" class="editor-label">Mã môn học <span class="text-rose-500">*</span></label>
+                  <input id="subject-code" required placeholder="VD: SE104" class="editor-input font-mono uppercase">
+                </div>
+                <div>
+                  <label for="subject-name" class="editor-label">Tên môn học <span class="text-rose-500">*</span></label>
+                  <input id="subject-name" required placeholder="VD: Nhập môn công nghệ phần mềm" class="editor-input">
+                </div>
+              </div>
+              <div class="dt-wizard-footer">
+                <button type="button" onclick="window.uc09.close()" class="editor-cancel-btn">Hủy bỏ</button>
+                <button type="submit" id="subject-submit-btn" class="editor-submit-btn">
+                  <i class="fa-solid fa-check text-xs"></i>
+                  <span>Lưu môn học</span>
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       </section>
 
       <!-- ==================== TAB: LỚP HỌC & SINH VIÊN ==================== -->
       <section id="view-lophoc" data-roles="quanly,giangvien" class="tab-view hidden space-y-5 animate-fade-in">
         <!-- Trang danh sách lớp học -->
-        <div id="lophoc-list-page" class="space-y-5">
-          <div class="app-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div id="lophoc-list-page" class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 class="text-lg font-extrabold text-slate-900" id="lophoc-title">Quản lý lớp học</h2>
-              <p class="text-xs text-slate-500 mt-1" id="lophoc-subtitle">Quản lý lớp, danh sách sinh viên và phân công nhiều giảng viên phụ trách.</p>
+              <h2 class="text-xl font-extrabold text-slate-900 tracking-tight" id="lophoc-title">Danh sách lớp</h2>
+              <p class="text-xs font-medium text-slate-500 mt-0.5" id="lophoc-count">0 lớp</p>
             </div>
-            <button data-roles="quanly" onclick="window.uc07.openCreate()" class="hidden liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
-              <i class="fa-solid fa-plus mr-1"></i>Tạo lớp
+            <button data-roles="quanly" onclick="window.uc07.openCreate()" class="hidden dt-create-button text-white text-xs font-bold px-4 py-2.5 rounded-lg shrink-0 flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-plus text-xs"></i><span>Tạo lớp</span>
             </button>
           </div>
-          <div id="class-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="search" id="lophoc-search" oninput="window.uc07.setSearchTerm(this.value)" placeholder="Tìm kiếm theo tên lớp" aria-label="Tìm kiếm theo tên lớp" class="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-white text-slate-800 placeholder-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+          </div>
+
+          <div class="space-y-3">
+            <button type="button" onclick="window.uc07.toggleGroup()" class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-slate-900 cursor-pointer">
+              <i id="lophoc-group-chevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+              <span id="lophoc-group-label">Tất cả (0 lớp)</span>
+            </button>
+            <div id="class-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
         </div>
 
         <!-- Trang riêng: Tạo / Cập nhật lớp học & Phân công giảng viên -->
@@ -901,6 +1135,10 @@
                 <h2 id="class-modal-title">Tạo lớp học mới</h2>
               </div>
             </div>
+            <button type="button" id="class-delete-btn" onclick="window.uc07.removeCurrent()" class="hidden editor-danger-btn">
+              <i class="fa-regular fa-trash-can text-xs"></i>
+              <span>Xóa lớp học</span>
+            </button>
           </div>
 
           <form onsubmit="window.uc07.saveClass(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -953,7 +1191,11 @@
                   </div>
                   <span id="class-lecturers-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">Đã chọn: 0</span>
                 </div>
-                <div class="editor-card-body">
+                <div class="editor-card-body space-y-3">
+                  <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                    <input type="search" id="class-lecturer-search" oninput="window.uc07.setLecturerSearch(this.value)" placeholder="Tìm giảng viên..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:outline-none">
+                  </div>
                   <div id="class-lecturers-list" class="max-h-72 overflow-y-auto space-y-2 pr-1">
                     <!-- Checkboxes rendered by uc07_lopHoc.js -->
                   </div>
@@ -973,56 +1215,71 @@
 
       <!-- ==================== TAB: GIẢNG VIÊN & TỔ CHỨC (QUẢN LÝ) ==================== -->
       <section id="view-thanhvien" data-roles="quanly" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-5 space-y-4">
+        <div class="app-card p-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Tổ chức của bạn</p>
               <h2 class="text-lg font-extrabold text-slate-900 mt-0.5" id="org-info-name">--</h2>
-              <p class="text-xs text-slate-500 mt-1">Chia sẻ mã tham gia để giảng viên gửi yêu cầu gia nhập và được bạn phê duyệt.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-2.5">
                 <span class="text-[11px] text-amber-800 font-semibold">Mã tham gia:</span>
                 <span id="org-join-code" class="font-mono font-extrabold text-sm text-amber-800 tracking-wider">--------</span>
-                <button type="button" onclick="window.uc08.copyJoinCode()" class="text-xs text-amber-700 hover:text-amber-900" title="Sao chép mã">
+                <button type="button" onclick="window.uc08.copyJoinCode()" class="text-xs text-amber-700 hover:text-amber-900 cursor-pointer" title="Sao chép mã">
                   <i class="fa-regular fa-copy"></i>
                 </button>
               </div>
-              <button type="button" onclick="window.uc08.regenerateCode()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">
+              <button type="button" onclick="window.uc08.regenerateCode()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer">
                 <i class="fa-solid fa-rotate mr-1"></i>Tạo mã mới
               </button>
-              <button type="button" onclick="window.uc08.renameOrgPrompt()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200">
+              <button type="button" onclick="window.uc08.renameOrgPrompt()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer">
                 <i class="fa-solid fa-pen mr-1"></i>Đổi tên
               </button>
             </div>
           </div>
         </div>
 
-        <div class="app-card overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-extrabold text-slate-800">Danh sách Giảng viên & Yêu cầu gia nhập</h3>
-              <p class="text-xs text-slate-400 mt-0.5" id="member-summary-text">Đang tải danh sách...</p>
+              <h3 class="text-base font-extrabold text-slate-900">Giảng viên &amp; Yêu cầu gia nhập</h3>
+              <p class="text-xs text-slate-500 mt-0.5" id="member-summary-text">Đang tải danh sách...</p>
             </div>
-            <button type="button" onclick="window.uc08.loadMembers()" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 self-start sm:self-auto">
-              <i class="fa-solid fa-arrows-rotate mr-1"></i>Làm mới
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative w-56">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                <input type="search" id="member-search" oninput="window.uc08.setMemberSearch(this.value)" placeholder="Tìm tên, tài khoản..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:outline-none">
+              </div>
+              <select id="member-status-filter" onchange="window.uc08.setMemberStatusFilter(this.value)" class="p-2 text-xs border border-slate-200 rounded-xl bg-white focus:border-amber-500 focus:outline-none">
+                <option value="">Tất cả trạng thái</option>
+                <option value="pending">Chờ duyệt</option>
+                <option value="approved">Đã duyệt</option>
+                <option value="rejected">Từ chối</option>
+              </select>
+              <button type="button" onclick="window.uc08.loadMembers()" class="editor-secondary-btn">
+                <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                <span>Làm mới</span>
+              </button>
+            </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs min-w-[680px]">
-              <thead>
-                <tr class="bg-slate-100/75 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                  <th class="p-3">Giảng viên</th>
-                  <th class="p-3">Tên đăng nhập</th>
-                  <th class="p-3 text-center">Lớp phụ trách</th>
-                  <th class="p-3 text-center">Đề thi</th>
-                  <th class="p-3 text-center">Trạng thái</th>
-                  <th class="p-3 text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="member-list" class="divide-y divide-slate-100"></tbody>
-            </table>
+
+          <div class="dt-table-shell ct-table-shell">
+            <div class="overflow-x-auto">
+              <table class="dt-table w-full text-left border-collapse text-xs min-w-[680px]">
+                <thead>
+                  <tr>
+                    <th class="py-3 px-4"><button type="button" class="th-sort-btn" data-mem-sort="hoTen" onclick="window.uc08.toggleMemberSort('hoTen')"><span>Giảng viên</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4"><button type="button" class="th-sort-btn" data-mem-sort="tenDangNhap" onclick="window.uc08.toggleMemberSort('tenDangNhap')"><span>Tên đăng nhập</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-mem-sort="soLopPhuTrach" onclick="window.uc08.toggleMemberSort('soLopPhuTrach')"><span>Lớp phụ trách</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-mem-sort="soDeThi" onclick="window.uc08.toggleMemberSort('soDeThi')"><span>Đề thi</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center"><button type="button" class="th-sort-btn" data-mem-sort="trangThai" onclick="window.uc08.toggleMemberSort('trangThai')"><span>Trạng thái</span><i class="fa-solid fa-sort th-sort-icon"></i></button></th>
+                    <th class="py-3 px-4 text-center">Xét duyệt</th>
+                  </tr>
+                </thead>
+                <tbody id="member-list" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -1264,26 +1521,67 @@
   </div>
 
   <!-- ==================== MODAL: XEM ĐỀ THI IN ==================== -->
-  <div id="modal-preview-dethi" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-md hidden flex items-center justify-center p-4">
-    <div class="glass-modal max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
-      <div class="px-6 py-3.5 bg-slate-100/70 border-b border-slate-200/80 flex items-center justify-between no-print">
+  <div id="modal-preview-dethi" class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="glass-modal w-full max-w-[960px] h-[95vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-3 bg-white border-b border-slate-200/90 flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
         <span class="text-xs font-bold text-slate-700 flex items-center space-x-2">
           <i class="fa-solid fa-file-invoice text-amber-600"></i>
-          <span>XEM CHI TIẾT ĐỀ THI</span>
+          <span>XEM TRƯỚC ĐỀ THI</span>
         </span>
-        <div class="flex items-center space-x-2">
-          <button onclick="window.print()" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center space-x-1">
-            <i class="fa-solid fa-print"></i>
-            <span>In đề thi</span>
+        <div class="flex items-center gap-2">
+          <div class="preview-zoom-switch" role="group" aria-label="Chế độ xem trang A4">
+            <button type="button" data-preview-zoom="fit" onclick="window.uc04.setPreviewZoom('fit')" class="is-active">Toàn trang</button>
+            <button type="button" data-preview-zoom="actual" onclick="window.uc04.setPreviewZoom('actual')">100%</button>
+          </div>
+          <button type="button" id="preview-view-scores-btn" onclick="window.uc04.xemDiemTuPreview()" class="hidden text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-table-list"></i>
+            <span>Xem bảng điểm</span>
           </button>
-          <button onclick="window.uc04.closePreviewModal()" class="text-slate-400 hover:text-slate-600 text-sm ml-2">
+          <button type="button" onclick="window.uc04.xuatDeThi('pdf')" class="text-xs bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-regular fa-file-pdf"></i>
+            <span>Xuất PDF</span>
+          </button>
+          <button type="button" onclick="window.uc04.xuatDeThi('word')" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-regular fa-file-word"></i>
+            <span>Xuất Word</span>
+          </button>
+          <button type="button" onclick="window.uc04.closePreviewModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-grid place-items-center text-sm ml-1 cursor-pointer transition">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
       </div>
 
-      <div id="preview-dethi-content" class="p-8 overflow-y-auto flex-1 font-serif text-slate-900 bg-white">
+      <div id="preview-dethi-content" class="exam-a4-viewport overflow-auto flex-1 font-serif text-slate-900">
         <!-- Rendered by uc04.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: XEM TRƯỚC & XUẤT BÁO CÁO PDF ==================== -->
+  <div id="modal-preview-baocao" class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="glass-modal w-full max-w-[960px] h-[95vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-3 bg-white border-b border-slate-200/90 flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
+        <span class="text-xs font-bold text-slate-700 flex items-center space-x-2">
+          <i class="fa-solid fa-chart-pie text-amber-600"></i>
+          <span>XEM TRƯỚC BÁO CÁO</span>
+        </span>
+        <div class="flex items-center gap-2">
+          <div class="preview-zoom-switch" role="group" aria-label="Chế độ xem trang báo cáo">
+            <button type="button" data-bc-preview-zoom="fit" onclick="window.uc05.setPreviewZoom('fit')" class="is-active">Toàn trang</button>
+            <button type="button" data-bc-preview-zoom="actual" onclick="window.uc05.setPreviewZoom('actual')">100%</button>
+          </div>
+          <button type="button" onclick="window.uc05.taiBaoCaoPdf()" class="text-xs bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-regular fa-file-pdf"></i>
+            <span>Xuất PDF</span>
+          </button>
+          <button type="button" onclick="window.uc05.closePreviewModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-grid place-items-center text-sm ml-1 cursor-pointer transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="preview-baocao-content" class="exam-a4-viewport overflow-auto flex-1 font-serif text-slate-900">
+        <!-- Rendered by uc05.js -->
       </div>
     </div>
   </div>
@@ -1302,26 +1600,15 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: MÔN HỌC (QUẢN LÝ) ==================== -->
-  <div id="modal-monhoc" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <form onsubmit="window.uc09.save(event)" class="glass-modal bg-white w-full max-w-md p-6 space-y-4">
-      <div class="flex justify-between items-center"><h3 id="subject-modal-title" class="font-bold text-slate-800">Thêm môn học</h3><button type="button" onclick="window.uc09.close()" class="text-slate-400 hover:text-slate-700">✕</button></div>
-      <input id="subject-mode" type="hidden" value="create">
-      <label class="block text-xs font-bold text-slate-700">Mã môn học<input id="subject-code" required placeholder="VD: SE104" class="mt-1 w-full p-2.5 border rounded-xl font-mono uppercase"></label>
-      <label class="block text-xs font-bold text-slate-700">Tên môn học<input id="subject-name" required placeholder="VD: Nhập môn công nghệ phần mềm" class="mt-1 w-full p-2.5 border rounded-xl"></label>
-      <div class="flex justify-end gap-2"><button type="button" onclick="window.uc09.close()" class="px-4 py-2 text-xs bg-slate-100 rounded-xl">Hủy</button><button class="px-4 py-2 text-xs liquid-btn-primary text-white rounded-xl font-bold">Lưu môn học</button></div>
-    </form>
-  </div>
-
   <!-- ==================== MODAL: XEM ĐIỂM THI (CHỈ ĐỌC CHO QUẢN LÝ) ==================== -->
   <div id="modal-view-scores" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
     <div class="glass-modal bg-white w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 bg-slate-100/80 border-b border-slate-200 flex items-center justify-between">
         <div>
           <h3 id="scores-exam-title" class="font-extrabold text-sm text-slate-800">Bảng điểm đề thi</h3>
-          <p id="scores-exam-subtitle" class="text-xs text-slate-500 mt-0.5">Chế độ xem giám sát của Quản lý</p>
+          <p id="scores-exam-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button type="button" onclick="window.uc04.closeScoresModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+        <button type="button" onclick="window.uc04.closeScoresModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
       </div>
       <div class="p-5 space-y-4 overflow-y-auto flex-1">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1389,15 +1676,16 @@
   <div id="toast-container"></div>
 
   <!-- SCRIPTS -->
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=2"></script>
+  <script src="js/exportDoc.js?v=5"></script>
   <script src="js/uc01_cauHoi.js"></script>
-  <script src="js/uc02_deThi.js"></script>
+  <script src="js/uc02_deThi.js?v=2"></script>
   <script src="js/uc03_chamThi.js"></script>
-  <script src="js/uc04_traCuu.js"></script>
-  <script src="js/uc05_baoCao.js"></script>
+  <script src="js/uc04_traCuu.js?v=3"></script>
+  <script src="js/uc05_baoCao.js?v=5"></script>
   <script src="js/uc06_taiKhoan.js"></script>
-  <script src="js/uc07_lopHoc.js"></script>
-  <script src="js/uc08_toChuc.js"></script>
-  <script src="js/uc09_monHoc.js"></script>
+  <script src="js/uc07_lopHoc.js?v=2"></script>
+  <script src="js/uc08_toChuc.js?v=2"></script>
+  <script src="js/uc09_monHoc.js?v=2"></script>
 </body>
 </html>

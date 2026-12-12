@@ -175,15 +175,8 @@ class AppController {
     if (navLophoc) navLophoc.textContent = role === 'quanly' ? 'Lớp học' : 'Lớp phụ trách';
 
     const lopTitle = document.getElementById('lophoc-title');
-    const lopSub = document.getElementById('lophoc-subtitle');
-    if (lopTitle && lopSub) {
-      if (role === 'quanly') {
-        lopTitle.textContent = 'Quản lý lớp học & phân công';
-        lopSub.textContent = 'Tạo lớp, quản lý danh sách sinh viên và phân công nhiều giảng viên phụ trách.';
-      } else {
-        lopTitle.textContent = 'Lớp học được phân công';
-        lopSub.textContent = 'Danh sách các lớp học và sinh viên do Quản lý phân công cho bạn phụ trách/chấm thi.';
-      }
+    if (lopTitle) {
+      lopTitle.textContent = 'Danh sách lớp';
     }
 
     const tcListTitle = document.getElementById('tc-list-title');
@@ -192,15 +185,8 @@ class AppController {
     }
 
     const bcTitle = document.getElementById('bc-heading-title');
-    const bcSub = document.getElementById('bc-heading-subtitle');
-    if (bcTitle && bcSub) {
-      if (role === 'quanly') {
-        bcTitle.textContent = 'Báo cáo tổng hợp tổ chức';
-        bcSub.textContent = 'Thống kê đề thi và bài chấm toàn tổ chức hoặc lọc theo từng giảng viên';
-      } else {
-        bcTitle.textContent = 'Báo cáo khảo thí năm học';
-        bcSub.textContent = 'Tổng hợp cơ cấu đề thi và kết quả chấm điểm cá nhân';
-      }
+    if (bcTitle) {
+      bcTitle.textContent = role === 'quanly' ? 'Báo cáo tổng hợp tổ chức' : 'Báo cáo khảo thí';
     }
   }
 

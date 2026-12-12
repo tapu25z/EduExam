@@ -5,6 +5,51 @@
 class UC01Controller {
   constructor() {
     this.danhSach = [];
+    this.sort = { key: null, dir: 'asc' };
+    this.editingItem = null;
+  }
+
+  toggleSort(key) {
+    if (this.sort.key === key) {
+      this.sort.dir = this.sort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sort.key = key;
+      this.sort.dir = 'asc';
+    }
+    this.render();
+  }
+
+  getSortedList() {
+    const list = [...this.danhSach];
+    const { key, dir } = this.sort;
+    if (!key) return list;
+    const factor = dir === 'asc' ? 1 : -1;
+    const diffRank = { 'Dễ': 1, 'Trung Bình': 2, 'Phức Tạp': 3, 'Khó': 4 };
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (key === 'doKho') {
+        cmp = (diffRank[a.doKho] || 0) - (diffRank[b.doKho] || 0);
+      } else if (key === 'trangThai') {
+        cmp = Number(a.soLanDung || 0) - Number(b.soLanDung || 0);
+      } else if (key === 'ngayTao') {
+        cmp = String(a.ngayTao || '').localeCompare(String(b.ngayTao || ''));
+      } else {
+        cmp = String(a[key] || '').localeCompare(String(b[key] || ''), 'vi', { numeric: true, sensitivity: 'base' });
+      }
+      return cmp * factor;
+    });
+    return list;
+  }
+
+  updateSortHeaders() {
+    document.querySelectorAll('[data-ch-sort]').forEach((btn) => {
+      const isCurrent = btn.dataset.chSort === this.sort.key;
+      btn.classList.toggle('is-active', isCurrent);
+      const icon = btn.querySelector('.th-sort-icon');
+      if (icon) {
+        icon.className = `fa-solid ${isCurrent ? (this.sort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} th-sort-icon`;
+      }
+    });
   }
 
   async taiDanhSach() {
@@ -35,6 +80,7 @@ class UC01Controller {
     const countEl = document.getElementById('ch-total-count');
     if (countEl) countEl.textContent = `${this.danhSach.length} câu hỏi`;
 
+    this.updateSortHeaders();
     this.renderTable();
   }
 
@@ -42,25 +88,30 @@ class UC01Controller {
     const tbody = document.getElementById('ch-table-body');
     if (!tbody) return;
 
-    if (this.danhSach.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="py-14 text-center text-slate-400">Không tìm thấy câu hỏi nào phù hợp.</td></tr>';
+    const items = this.getSortedList();
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="py-14 text-center text-slate-400">Không tìm thấy câu hỏi nào phù hợp.</td></tr>';
       return;
     }
 
-    tbody.innerHTML = this.danhSach.map((item) => {
+    tbody.innerHTML = items.map((item) => {
       let badgeClass = 'badge-medium';
       if (item.doKho === 'Dễ') badgeClass = 'badge-easy';
       else if (item.doKho === 'Phức Tạp') badgeClass = 'badge-complex';
       else if (item.doKho === 'Khó') badgeClass = 'badge-hard';
 
       const isLocked = item.daDungTrongDe;
+      const safeId = this.escapeHtml(item.maCauHoi);
       return `
         <tr class="dt-table-row">
           <td class="py-3 px-5">
             <div class="flex items-center gap-3">
               <i class="fa-regular fa-file-lines ch-question-icon" aria-hidden="true"></i>
               <div class="min-w-0">
-                <span class="block font-semibold text-slate-800">${this.escapeHtml(item.maCauHoi)}</span>
+                <button type="button" onclick="window.uc01.openEditModal('${safeId}')" class="row-title-btn">
+                  <span>${safeId}</span>
+                  ${isLocked ? `<i class="fa-solid fa-lock row-lock-icon" title="Đang dùng trong đề: ${this.escapeHtml(item.danhSachMaDe || '')}"></i>` : ''}
+                </button>
                 <span class="ch-question-mobile-meta">${this.escapeHtml(item.tenMon)} · ${this.escapeHtml(item.doKho)} · ${this.formatDate(item.ngayTao)} · ${isLocked ? `Đang dùng (${item.soLanDung})` : 'Sẵn sàng sử dụng'}</span>
               </div>
             </div>
@@ -75,12 +126,6 @@ class UC01Controller {
             ${isLocked ? `<span class="dt-status dt-status-locked">Đang dùng (${item.soLanDung})</span>` : '<span class="dt-status dt-status-ready">Sẵn sàng sử dụng</span>'}
           </td>
           <td class="py-3 px-4 text-center text-slate-500">${this.formatDate(item.ngayTao)}</td>
-          <td class="py-3 px-4 text-center">
-            <div class="flex items-center justify-center gap-2">
-              <button onclick="window.uc01.openEditModal('${item.maCauHoi}')" class="dt-row-action" title="Sửa câu hỏi"><i class="fa-regular fa-pen-to-square"></i></button>
-              ${isLocked ? `<button onclick="window.uc01.thongBaoKhoa('${item.maCauHoi}', '${item.danhSachMaDe}')" class="dt-row-action" title="Câu hỏi đang dùng trong đề"><i class="fa-solid fa-lock"></i></button>` : `<button onclick="window.uc01.xacNhanXoa('${item.maCauHoi}')" class="dt-row-action dt-row-action-delete" title="Xóa câu hỏi"><i class="fa-regular fa-trash-can"></i></button>`}
-            </div>
-          </td>
         </tr>
       `;
     }).join('');
@@ -140,11 +185,11 @@ class UC01Controller {
   }
 
   openCreateModal() {
+    this.editingItem = null;
     document.getElementById('modal-ch-title').textContent = 'Soạn câu hỏi mới';
-    const sub = document.getElementById('ch-form-subtitle');
-    if (sub) sub.textContent = 'Biên soạn nội dung, đáp án chuẩn và gán phân loại cho ngân hàng câu hỏi.';
     const btnSpan = document.querySelector('#ch-submit-btn span');
     if (btnSpan) btnSpan.textContent = 'Lưu câu hỏi';
+    document.getElementById('ch-edit-danger-zone')?.classList.add('hidden');
     document.getElementById('modal-ch-mode').value = 'create';
     document.getElementById('modal-ch-made').value = '';
     document.getElementById('modal-ch-made').removeAttribute('readonly');
@@ -169,9 +214,8 @@ class UC01Controller {
       }
 
       const item = data.data;
+      this.editingItem = item;
       document.getElementById('modal-ch-title').textContent = `Chỉnh sửa câu hỏi ${item.maCauHoi}`;
-      const sub = document.getElementById('ch-form-subtitle');
-      if (sub) sub.textContent = 'Cập nhật môn học, độ khó, nội dung câu hỏi và đáp án chuẩn.';
       const btnSpan = document.querySelector('#ch-submit-btn span');
       if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
       document.getElementById('modal-ch-mode').value = 'edit';
@@ -181,6 +225,22 @@ class UC01Controller {
       document.getElementById('modal-ch-dokho').value = item.doKho;
       document.getElementById('modal-ch-noidung').value = item.noiDung;
       document.getElementById('modal-ch-dapan').value = item.dapAn || '';
+
+      const dangerZone = document.getElementById('ch-edit-danger-zone');
+      const deleteBtn = document.getElementById('ch-delete-btn');
+      const lockNotice = document.getElementById('ch-lock-notice');
+      const lockText = document.getElementById('ch-lock-notice-text');
+      if (dangerZone) dangerZone.classList.remove('hidden');
+      if (item.daDungTrongDe) {
+        deleteBtn?.classList.add('hidden');
+        lockNotice?.classList.remove('hidden');
+        if (lockText) {
+          lockText.textContent = `Câu hỏi đang dùng trong đề [${item.danhSachMaDe || ''}], không thể xóa.`;
+        }
+      } else {
+        deleteBtn?.classList.remove('hidden');
+        lockNotice?.classList.add('hidden');
+      }
 
       this.syncDifficultyPills();
       this.updateCharCounts();
@@ -248,7 +308,16 @@ class UC01Controller {
     }
   }
 
-  xacNhanXoa(maCauHoi) {
+  xoaTuTrangSua() {
+    if (!this.editingItem?.maCauHoi) return;
+    if (this.editingItem.daDungTrongDe) {
+      this.thongBaoKhoa(this.editingItem.maCauHoi, this.editingItem.danhSachMaDe);
+      return;
+    }
+    this.xacNhanXoa(this.editingItem.maCauHoi, true);
+  }
+
+  xacNhanXoa(maCauHoi, closeAfter = false) {
     window.app.confirm(
       'Xóa câu hỏi?',
       `Bạn có chắc chắn muốn xóa câu hỏi '${maCauHoi}' khỏi ngân hàng?`,
@@ -258,6 +327,7 @@ class UC01Controller {
           const result = await res.json();
           if (result.success) {
             window.app.toast(result.message, 'success');
+            if (closeAfter) this.closeModal();
             this.taiDanhSach();
             window.app.taiDashboardStats();
           } else {

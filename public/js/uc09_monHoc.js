@@ -5,6 +5,9 @@
 class UC09Controller {
   constructor() {
     this.rows = [];
+    this.searchTerm = '';
+    this.sort = { key: null, dir: 'asc' };
+    this.editingSubject = null;
   }
 
   escape(v = '') {
@@ -13,7 +16,55 @@ class UC09Controller {
     return d.innerHTML;
   }
 
+  setSearchTerm(value) {
+    this.searchTerm = value.trim().toLocaleLowerCase('vi');
+    this.render();
+  }
+
+  toggleSort(key) {
+    if (this.sort.key === key) {
+      this.sort.dir = this.sort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sort.key = key;
+      this.sort.dir = 'asc';
+    }
+    this.render();
+  }
+
+  updateSortHeaders() {
+    document.querySelectorAll('[data-mh-sort]').forEach((btn) => {
+      const isCurrent = btn.dataset.mhSort === this.sort.key;
+      btn.classList.toggle('is-active', isCurrent);
+      const icon = btn.querySelector('.th-sort-icon');
+      if (icon) {
+        icon.className = `fa-solid ${isCurrent ? (this.sort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} th-sort-icon`;
+      }
+    });
+  }
+
+  getFilteredAndSortedRows() {
+    let list = this.searchTerm
+      ? this.rows.filter((m) => `${m.maMon} ${m.tenMon}`.toLocaleLowerCase('vi').includes(this.searchTerm))
+      : [...this.rows];
+
+    const { key, dir } = this.sort;
+    if (key) {
+      const factor = dir === 'asc' ? 1 : -1;
+      list.sort((a, b) => {
+        let cmp = 0;
+        if (key === 'soCauHoi' || key === 'soDeThi') {
+          cmp = Number(a[key] || 0) - Number(b[key] || 0);
+        } else {
+          cmp = String(a[key] || '').localeCompare(String(b[key] || ''), 'vi', { numeric: true, sensitivity: 'base' });
+        }
+        return cmp * factor;
+      });
+    }
+    return list;
+  }
+
   async load() {
+    this.showListView();
     try {
       const res = await fetch('/api/mon-hoc');
       const result = await res.json();
@@ -26,52 +77,108 @@ class UC09Controller {
   }
 
   render() {
+    this.updateSortHeaders();
     const tbody = document.getElementById('subject-list');
+    const countEl = document.getElementById('monhoc-count');
     if (!tbody) return;
-    if (!this.rows.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Tổ chức chưa có môn học nào.</td></tr>';
+
+    const items = this.getFilteredAndSortedRows();
+    if (countEl) {
+      countEl.textContent = this.searchTerm ? `${items.length}/${this.rows.length} môn học` : `${this.rows.length} môn học`;
+    }
+
+    if (!items.length) {
+      const msg = this.searchTerm ? 'Không tìm thấy môn học phù hợp.' : 'Tổ chức chưa có môn học nào.';
+      tbody.innerHTML = `<tr><td colspan="4" class="py-12 text-center text-slate-400">${msg}</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = this.rows
-      .map(
-        (m, idx) => `
-      <tr class="hover:bg-slate-50/75 transition">
-        <td class="py-3 px-4 text-center font-mono text-slate-400">${idx + 1}</td>
-        <td class="py-3 px-4 font-mono font-bold text-amber-700">${this.escape(m.maMon)}</td>
-        <td class="py-3 px-4 font-semibold text-slate-800">${this.escape(m.tenMon)}</td>
-        <td class="py-3 px-4 text-center font-mono">${m.soCauHoi || 0}</td>
-        <td class="py-3 px-4 text-center font-mono">${m.soDeThi || 0}</td>
-        <td class="py-3 px-4 text-center">
-          <div class="flex items-center justify-center gap-2">
-            <button onclick="window.uc09.openEdit('${encodeURIComponent(m.maMon)}')" class="p-1.5 text-amber-700 hover:bg-amber-50 rounded-lg" title="Sửa tên môn"><i class="fa-solid fa-pen-to-square"></i></button>
-            <button onclick="window.uc09.remove('${encodeURIComponent(m.maMon)}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg" title="Xóa môn"><i class="fa-solid fa-trash-can"></i></button>
-          </div>
-        </td>
-      </tr>`
-      )
+    tbody.innerHTML = items
+      .map((m) => {
+        const isLockedDelete = Number(m.soCauHoi || 0) > 0 || Number(m.soDeThi || 0) > 0;
+        const encoded = encodeURIComponent(m.maMon);
+        return `
+        <tr class="dt-table-row">
+          <td class="py-3 px-4">
+            <button type="button" onclick="window.uc09.openEdit('${encoded}')" class="row-title-btn font-mono">
+              <span>${this.escape(m.maMon)}</span>
+              ${isLockedDelete ? '<i class="fa-solid fa-lock row-lock-icon" title="Môn học đã có câu hỏi hoặc đề thi — không thể xóa"></i>' : ''}
+            </button>
+          </td>
+          <td class="py-3 px-4">
+            <button type="button" onclick="window.uc09.openEdit('${encoded}')" class="row-title-btn">
+              <span>${this.escape(m.tenMon)}</span>
+            </button>
+          </td>
+          <td class="py-3 px-4 text-center font-mono text-slate-700">${m.soCauHoi || 0}</td>
+          <td class="py-3 px-4 text-center font-mono text-slate-700">${m.soDeThi || 0}</td>
+        </tr>`;
+      })
       .join('');
   }
 
+  showFormView(topbarTitle) {
+    const listPage = document.getElementById('monhoc-list-page');
+    const formPage = document.getElementById('monhoc-form-page');
+    if (listPage) listPage.classList.add('hidden');
+    if (formPage) formPage.classList.remove('hidden');
+    const titleEl = document.getElementById('topbar-title');
+    if (titleEl && topbarTitle) titleEl.textContent = topbarTitle;
+    const main = document.querySelector('.workspace-main');
+    if (main) main.scrollTop = 0;
+  }
+
+  showListView() {
+    const listPage = document.getElementById('monhoc-list-page');
+    const formPage = document.getElementById('monhoc-form-page');
+    if (formPage) formPage.classList.add('hidden');
+    if (listPage) listPage.classList.remove('hidden');
+  }
+
   openCreate() {
-    document.getElementById('subject-modal-title').textContent = 'Thêm môn học';
+    this.editingSubject = null;
+    document.getElementById('subject-modal-title').textContent = 'Thêm môn học mới';
+    const btnSpan = document.querySelector('#subject-submit-btn span');
+    if (btnSpan) btnSpan.textContent = 'Thêm môn học';
     document.getElementById('subject-mode').value = 'create';
     document.getElementById('subject-code').value = '';
     document.getElementById('subject-code').readOnly = false;
     document.getElementById('subject-name').value = '';
-    this.show();
+    document.getElementById('subject-delete-btn')?.classList.add('hidden');
+    document.getElementById('subject-lock-badge')?.classList.add('hidden');
+    this.showFormView('Thêm môn học');
+    setTimeout(() => document.getElementById('subject-code')?.focus(), 50);
   }
 
   openEdit(encodedCode) {
     const maMon = decodeURIComponent(encodedCode);
     const m = this.rows.find((x) => x.maMon === maMon);
     if (!m) return;
-    document.getElementById('subject-modal-title').textContent = 'Cập nhật môn học';
+    this.editingSubject = m;
+    const isLockedDelete = Number(m.soCauHoi || 0) > 0 || Number(m.soDeThi || 0) > 0;
+
+    document.getElementById('subject-modal-title').textContent = `Cập nhật môn ${m.maMon}`;
+    const btnSpan = document.querySelector('#subject-submit-btn span');
+    if (btnSpan) btnSpan.textContent = 'Lưu thay đổi';
     document.getElementById('subject-mode').value = 'edit';
     document.getElementById('subject-code').value = m.maMon;
     document.getElementById('subject-code').readOnly = true;
     document.getElementById('subject-name').value = m.tenMon;
-    this.show();
+
+    const deleteBtn = document.getElementById('subject-delete-btn');
+    const lockBadge = document.getElementById('subject-lock-badge');
+    const lockText = document.getElementById('subject-lock-badge-text');
+    if (isLockedDelete) {
+      deleteBtn?.classList.add('hidden');
+      lockBadge?.classList.remove('hidden');
+      if (lockText) lockText.textContent = `${m.soCauHoi || 0} câu hỏi · ${m.soDeThi || 0} đề thi`;
+    } else {
+      deleteBtn?.classList.remove('hidden');
+      lockBadge?.classList.add('hidden');
+    }
+
+    this.showFormView('Cập nhật môn học');
+    setTimeout(() => document.getElementById('subject-name')?.focus(), 50);
   }
 
   async save(e) {
@@ -98,7 +205,12 @@ class UC09Controller {
     }
   }
 
-  remove(encodedCode) {
+  removeCurrent() {
+    if (!this.editingSubject?.maMon) return;
+    this.remove(encodeURIComponent(this.editingSubject.maMon), true);
+  }
+
+  remove(encodedCode, closeAfter = false) {
     const maMon = decodeURIComponent(encodedCode);
     window.app.confirm(
       'Xóa môn học?',
@@ -108,6 +220,7 @@ class UC09Controller {
         const result = await res.json();
         window.app.toast(result.message, result.success ? 'success' : 'error');
         if (result.success) {
+          if (closeAfter) this.close();
           await this.load();
           await window.app.taiMetadata();
         }
@@ -116,16 +229,14 @@ class UC09Controller {
     );
   }
 
-  show() {
-    const el = document.getElementById('modal-monhoc');
-    el.classList.remove('hidden');
-    el.classList.add('flex');
-  }
-
   close() {
-    const el = document.getElementById('modal-monhoc');
-    el.classList.add('hidden');
-    el.classList.remove('flex');
+    const formPage = document.getElementById('monhoc-form-page');
+    if (!formPage || formPage.classList.contains('hidden')) return;
+    this.showListView();
+    if (window.app?.currentTab === 'monhoc') {
+      const titleEl = document.getElementById('topbar-title');
+      if (titleEl) titleEl.textContent = 'Môn học';
+    }
   }
 }
 
