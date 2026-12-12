@@ -16,11 +16,11 @@ Hệ thống được thiết kế theo mô hình kiến trúc 3 lớp (3-tier a
 
 **Lớp sinh hoạt:** SE104.R13 · **Nhóm:** 30
 
-<table>
+<table align="center" width="100%">
   <tr>
-    <td align="center" width="33%"><a href="https://github.com/tapu25z"><img src="https://avatars.githubusercontent.com/u/214850928?v=4" width="112" height="112" alt="GitHub avatar của Bùi Huỳnh Tây"></a><br><strong>Bùi Huỳnh Tây</strong><br><a href="https://github.com/tapu25z"><code>@tapu25z</code></a><br><sub>Thành viên nhóm 30</sub></td>
-    <td align="center" width="33%"><a href="https://github.com/PhamThinh-Zoro"><img src="https://avatars.githubusercontent.com/u/218640229?v=4" width="112" height="112" alt="GitHub avatar của Phạm Ngọc Phú Thịnh"></a><br><strong>Phạm Ngọc Phú Thịnh</strong><br><a href="https://github.com/PhamThinh-Zoro"><code>@PhamThinh-Zoro</code></a><br><sub>Thành viên nhóm 30</sub></td>
-    <td align="center" width="33%"><a href="https://github.com/lqhuyyyy"><img src="https://avatars.githubusercontent.com/u/192407737?v=4" width="112" height="112" alt="GitHub avatar của Lê Quang Huy"></a><br><strong>Lê Quang Huy</strong><br><a href="https://github.com/lqhuyyyy"><code>@lqhuyyyy</code></a><br><sub>Thành viên nhóm 30</sub></td>
+    <td align="center" width="33.33%"><a href="https://github.com/tapu25z"><img src="https://avatars.githubusercontent.com/u/214850928?v=4" width="112" height="112" alt="GitHub avatar của Bùi Huỳnh Tây"></a><br><strong>Bùi Huỳnh Tây</strong><br><a href="https://github.com/tapu25z"><code>@tapu25z</code></a></td>
+    <td align="center" width="33.33%"><a href="https://github.com/PhamThinh-Zoro"><img src="https://avatars.githubusercontent.com/u/218640229?v=4" width="112" height="112" alt="GitHub avatar của Phạm Ngọc Phú Thịnh"></a><br><strong>Phạm Ngọc Phú Thịnh</strong><br><a href="https://github.com/PhamThinh-Zoro"><code>@PhamThinh-Zoro</code></a></td>
+    <td align="center" width="33.33%"><a href="https://github.com/lqhuyyyy"><img src="https://avatars.githubusercontent.com/u/192407737?v=4" width="112" height="112" alt="GitHub avatar của Lê Quang Huy"></a><br><strong>Lê Quang Huy</strong><br><a href="https://github.com/lqhuyyyy"><code>@lqhuyyyy</code></a></td>
   </tr>
 </table>
 
