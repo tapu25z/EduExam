@@ -14,12 +14,21 @@ Hệ thống được thiết kế theo mô hình kiến trúc 3 lớp (3-tier a
 
 ## 2. Thông tin nhóm thực hiện
 
-* **Lớp sinh hoạt:** SE104.R13
-* **Nhóm:** 30
-* **Thành viên:**
-  * Bùi Huỳnh Tây - MSSV: 24521589
-  * Phạm Ngọc Phú Thịnh - MSSV: 24521703
-  * Lê Quang Huy - MSSV: 24520669
+**Lớp sinh hoạt:** SE104.R13 · **Nhóm:** 30
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="public/assets/team/bui-huynh-tay.svg" width="112" height="112" alt="Bùi Huỳnh Tây"><br><strong>Bùi Huỳnh Tây</strong><br><sub>Thành viên nhóm 30</sub></td>
+    <td align="center" width="33%"><img src="public/assets/team/pham-ngoc-phu-thinh.svg" width="112" height="112" alt="Phạm Ngọc Phú Thịnh"><br><strong>Phạm Ngọc Phú Thịnh</strong><br><sub>Thành viên nhóm 30</sub></td>
+    <td align="center" width="33%"><img src="public/assets/team/le-quang-huy.svg" width="112" height="112" alt="Lê Quang Huy"><br><strong>Lê Quang Huy</strong><br><sub>Thành viên nhóm 30</sub></td>
+  </tr>
+</table>
+
+| Thành viên | MSSV | Vai trò | Trường |
+| :--- | :---: | :--- | :--- |
+| **Bùi Huỳnh Tây** | 24521589 | Thành viên nhóm 30 | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
+| **Phạm Ngọc Phú Thịnh** | 24521703 | Thành viên nhóm 30 | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
+| **Lê Quang Huy** | 24520669 | Thành viên nhóm 30 | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM |
 
 ## 3. Công nghệ sử dụng
 
