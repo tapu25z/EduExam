@@ -75,7 +75,6 @@ class UC08Controller {
             Hoàn tất đăng ký tài khoản
           </span>
           <h2 class="text-xl font-extrabold text-slate-900">Chọn vai trò của bạn trên EduExam</h2>
-          <p class="text-xs text-slate-500">Vai trò sẽ gắn cố định với tài khoản sau khi xác nhận.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -115,7 +114,6 @@ class UC08Controller {
             Vai trò: Quản lý tổ chức
           </span>
           <h2 class="text-xl font-extrabold text-slate-900">Khởi tạo tổ chức của bạn</h2>
-          <p class="text-xs text-slate-500">Mỗi tài khoản Quản lý điều hành một tổ chức riêng biệt (tương ứng một trường/khoa/trung tâm).</p>
         </div>
 
         <form onsubmit="window.uc08.createOrganization(event)" class="space-y-4">
@@ -125,13 +123,8 @@ class UC08Controller {
               class="mt-1.5 w-full p-3 text-sm border border-slate-200 rounded-xl bg-white">
           </label>
 
-          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50/60 border border-amber-200 cursor-pointer text-xs text-slate-700">
-            <input id="ob-org-seed-subjects" type="checkbox" checked class="w-4 h-4 rounded">
-            <span>Tự động khởi tạo sẵn 4 môn học mẫu (IT001, IT002, IT003, SE104) để bắt đầu nhanh</span>
-          </label>
-
           <div class="flex justify-end pt-2">
-            <button type="submit" class="px-5 py-2.5 rounded-xl liquid-btn-primary text-white text-xs font-bold">
+            <button type="submit" class="px-5 py-2.5 rounded-xl liquid-btn-primary text-white text-xs font-bold cursor-pointer">
               <i class="fa-solid fa-plus mr-1"></i>Tạo tổ chức & Bắt đầu
             </button>
           </div>
@@ -203,7 +196,6 @@ class UC08Controller {
           Vai trò: Giảng viên
         </span>
         <h2 class="text-xl font-extrabold text-slate-900">Gia nhập tổ chức của bạn</h2>
-        <p class="text-xs text-slate-500">Nhập mã tham gia do Quản lý tổ chức cung cấp để gửi yêu cầu xét duyệt.</p>
       </div>
 
       ${rejectedBanner}
@@ -266,12 +258,11 @@ class UC08Controller {
   async createOrganization(e) {
     e.preventDefault();
     const tenToChuc = document.getElementById('ob-org-name')?.value.trim();
-    const khoiTaoMonMau = Boolean(document.getElementById('ob-org-seed-subjects')?.checked);
     try {
       const res = await fetch('/api/to-chuc', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenToChuc, khoiTaoMonMau })
+        body: JSON.stringify({ tenToChuc, khoiTaoMonMau: false })
       });
       const result = await res.json();
       window.app.toast(result.message, result.success ? 'success' : 'error');
