@@ -2,8 +2,9 @@
 
 Ứng dụng web hỗ trợ giảng viên và đơn vị đào tạo tổ chức, theo dõi hoạt động khảo thí trên một hệ thống.
 
-> **Đồ án môn học:** Nhập môn Công nghệ Phần mềm | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM  
-> **Giảng viên hướng dẫn:** TS. Nguyễn Thị Thu Hương
+> **Đồ án môn học:** Nhập môn Công nghệ Phần mềm | Trường Đại học Công nghệ Thông tin – ĐHQG-HCM \
+> **Giảng viên hướng dẫn:** TS. Nguyễn Thị Thu Hương \
+> **Link website:** https://eduexam-2dhz.onrender.com/
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
