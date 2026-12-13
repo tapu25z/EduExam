@@ -1286,13 +1286,10 @@
 
       <!-- ==================== TAB: QUẢN LÝ TÀI KHOẢN (ADMIN) ==================== -->
       <section id="view-taikhoan" data-roles="admin" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Quản lý tài khoản hệ thống</h2>
-            <p class="text-xs text-slate-500 mt-1">Tạo tài khoản Quản lý / Giảng viên, khóa/mở khóa và đặt lại mật khẩu.</p>
-          </div>
-          <button onclick="window.uc06.openCreate()" class="liquid-btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
-            <i class="fa-solid fa-plus mr-1"></i>Tạo tài khoản
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Quản lý tài khoản hệ thống</h2>
+          <button onclick="window.uc06.openCreate()" class="dt-create-button text-white text-xs font-bold px-4 py-2.5 rounded-lg shrink-0 flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-plus text-xs"></i><span>Tạo tài khoản</span>
           </button>
         </div>
 
@@ -1331,11 +1328,8 @@
 
       <!-- ==================== TAB: QUẢN LÝ TỔ CHỨC (ADMIN) ==================== -->
       <section id="view-tochuc" data-roles="admin" class="tab-view hidden space-y-5 animate-fade-in">
-        <div class="app-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Quản lý tổ chức / trường học</h2>
-            <p class="text-xs text-slate-500 mt-1">Theo dõi các tổ chức do Quản lý tạo lập và khóa/mở khóa hoạt động khi cần.</p>
-          </div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Quản lý tổ chức / trường học</h2>
           <div class="flex flex-wrap items-center gap-2">
             <input type="search" id="org-filter-search" oninput="window.uc08.loadAdminOrgs()" placeholder="Tìm tổ chức, mã, quản lý..." class="p-2 text-xs border border-slate-200 rounded-xl bg-white">
             <select id="org-filter-status" onchange="window.uc08.loadAdminOrgs()" class="p-2 text-xs border border-slate-200 rounded-xl bg-white">
@@ -1685,7 +1679,7 @@
   <script src="js/uc05_baoCao.js?v=5"></script>
   <script src="js/uc06_taiKhoan.js"></script>
   <script src="js/uc07_lopHoc.js?v=2"></script>
-  <script src="js/uc08_toChuc.js?v=2"></script>
+  <script src="js/uc08_toChuc.js?v=3"></script>
   <script src="js/uc09_monHoc.js?v=2"></script>
 </body>
 </html>

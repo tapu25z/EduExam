@@ -47,7 +47,7 @@ router.post('/', requireRole('quanly'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Mỗi tài khoản quản lý chỉ được tạo một tổ chức.' });
     }
 
-    const { tenToChuc, khoiTaoMonMau = true } = req.body || {};
+    const { tenToChuc, khoiTaoMonMau = false } = req.body || {};
     if (!tenToChuc?.trim() || tenToChuc.trim().length < 3) {
       return res.status(400).json({ success: false, message: 'Tên tổ chức cần có ít nhất 3 ký tự.' });
     }
@@ -62,7 +62,7 @@ router.post('/', requireRole('quanly'), async (req, res) => {
       );
       const newOrgId = result.firstRow.toChucId;
 
-      if (khoiTaoMonMau !== false) {
+      if (khoiTaoMonMau === true) {
         for (const m of DEFAULT_SUBJECTS) {
           await run(`INSERT INTO "MonHoc" ("toChucId", "maMon", "tenMon") VALUES (?, ?, ?)`, [
             newOrgId,
